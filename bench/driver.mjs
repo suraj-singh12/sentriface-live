@@ -13,7 +13,8 @@ export class AppDriver {
     this.ffmpeg = ffmpeg;
     this.window = window;
     this.env = env;
-    this.extraArgs = extraArgs;
+    // SFL_DECODER_PREFERENCE=prefer-hardware measures hardware-only decoding (SL-A01b).
+    this.extraArgs = process.env.SFL_DECODER_PREFERENCE ? [...extraArgs, `--decoder-preference=${process.env.SFL_DECODER_PREFERENCE}`] : extraArgs;
     this.log = log;
     this.seq = 0;
     this.waiters = new Map();

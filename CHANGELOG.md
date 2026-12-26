@@ -1,0 +1,27 @@
+# Changelog
+
+Unreleased engineering history. There are no releases.
+
+## SL-A01a · hosted synthetic media prototype · 26 December 2026
+
+### Added
+
+- Electron host with `app://live`, strict CSP, in-memory session, denied permissions and navigation, and a ten-operation typed preload bridge.
+- Per-camera Rust ingest worker with the retina engine (selected) and a test-only FFmpeg remux engine; bounded output queue, IP-literal destination policy, secrets on stdin only, self-applied OS restrictions.
+- React and Mantine interface using SentriFace Edge's r4 tokens: 1, 2 and 4 layouts, full screen, connection states, unsupported-stream guidance, manual and inactivity lock, demonstration session, camera management, light and dark appearance.
+- WebCodecs decoding with a bounded decode queue, Canvas 2D painter and a WebGL painter for comparison.
+- Synthetic camera lab (MediaMTX on loopback, stamped generator frames) with SHA-256-pinned test binaries.
+- Unit tests, a real-window end-to-end smoke test, the bench harness, showcase capture, a CI workflow prepared for Windows, macOS and Linux, launchers for PowerShell and POSIX shells.
+- Continuity records: tracker, handoff, roadmap, decisions, architecture, testing, performance, security model, Edge integration proposal, limitations and operator guide.
+
+### Fixed during qualification
+
+- Asset paths with encoded dots were normalised instead of refused.
+- Network data directories (`//server/share`) were accepted on POSIX.
+- H.265 open-GOP (CRA) key frames were not recognised, so no H.265 frame reached the decoder.
+- The bench under-reported delivered frame rate (22 of 25 fps).
+- The bench did not count the FFmpeg engine's child process or apportion shared memory.
+- A worker crash after earlier outages waited the full 5 s backoff (6.07 s measured, now 2.07 s).
+- WebGL fallback to Canvas 2D was reported as WebGL.
+- The narrow-window sidebar showed a horizontal scrollbar and clipped status dots.
+- Synthetic camera labels wrapped onto the next pixel row.
