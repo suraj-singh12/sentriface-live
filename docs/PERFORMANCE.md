@@ -134,7 +134,7 @@ A 60-minute run was not possible: one command in this environment is limited to 
 
 ## Disk writes
 
-During 65 measurement windows the Electron processes and workers wrote 0 bytes to block devices (`/proc/<pid>/io write_bytes`). The data directory was on tmpfs in those runs, which `write_bytes` does not count, so this is partial evidence. The file inventory after every run held only `cameras.json`, `workspace.json` and small Chromium bookkeeping files (none above 300 KiB, no media), which the next launch sweeps. Workers run with a zero-byte file-size limit on Linux and macOS.
+During 65 measurement windows the Electron processes and workers wrote 0 bytes to block devices (`/proc/<pid>/io write_bytes`), but the data directory was on tmpfs, which `write_bytes` does not count. A final run at `76d147a` with the data directory on the XFS workspace disk measured 16,384 bytes written by all Live processes during a 7-second, 2 × 720p window (one second of one 720p stream is about 250 KB encoded and 34 MB decoded), consistent with Chromium bookkeeping rather than media. This is still partial evidence; Windows and macOS need their own measurement. The file inventory after every run held only `cameras.json`, `workspace.json` and small Chromium bookkeeping files (none above 300 KiB, no media), which the next launch sweeps. Workers run with a zero-byte file-size limit on Linux and macOS.
 
 ## Hardware decoding
 
