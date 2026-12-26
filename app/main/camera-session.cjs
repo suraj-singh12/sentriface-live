@@ -13,7 +13,6 @@ const PERMANENT = new Set(['unsupported_codec', 'no_video_stream', 'destination_
   'scheme_not_rtsp', 'host_not_ip_literal', 'url_invalid', 'url_too_long', 'credentials_unsupported_by_engine',
   'engine_unknown', 'config_invalid', 'decoder_unsupported']);
 const PERMANENT_RETRY_MS = 60_000;
-const HEALTHY_RESET_MS = 30_000;
 const WATCHDOG_MS = 8_000;
 
 class CameraSession extends EventEmitter {
@@ -160,7 +159,10 @@ class CameraSession extends EventEmitter {
     if (m.type === 'status') {
       if (v.state === 'sandbox') this.sandbox = Array.isArray(v.applied) ? v.applied.slice(0, 16) : [];
       else if (v.state === 'streaming') {
+        // Backoff counts consecutive failures. A successful connection resets it,
+        // so a single later failure (for example a worker crash) restarts quickly.
         this.streamingSince = this.now();
+        this.attempt = 0;
         this.setState('streaming');
       } else if (v.state === 'error' || v.state === 'ended') setReason(typeof v.reason === 'string' ? v.reason.slice(0, 48) : 'stream_error');
     } else if (m.type === 'config') {
@@ -185,7 +187,6 @@ class CameraSession extends EventEmitter {
     this.counters.bytes += m.data.length;
     this.armWatchdog();
     if (this.firstFrameAt === null) this.firstFrameAt = this.now();
-    if (this.streamingSince && this.now() - this.streamingSince > HEALTHY_RESET_MS) this.attempt = 0;
     if (this.paused || !this.port) {
       this.counters.droppedPaused += 1;
       this.needKey = true;

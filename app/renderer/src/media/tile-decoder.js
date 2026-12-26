@@ -4,7 +4,7 @@
 // after painting. The decode queue is bounded: when it backs up, frames are
 // dropped until the next key frame. Nothing is stored.
 import { readStamp, stampGeometry, unwrapWallMs } from '../../../../shared/stamp.js';
-import { createPainter } from './painters.js';
+import { WebGLPainter, createPainter } from './painters.js';
 
 const MAX_DECODE_QUEUE = 3;
 const RING = 900;
@@ -24,9 +24,11 @@ export class TileDecoder {
     this.canvas = canvas;
     this.cameraId = cameraId;
     this.measure = measure;
-    this.painterKind = painter;
     this.preference = preference;
     this.painter = createPainter(painter, canvas);
+    // Report the painter actually in use: WebGL falls back to 2D when unavailable.
+    this.painterKind = this.painter instanceof WebGLPainter ? 'webgl' : '2d';
+    this.requestedPainter = painter;
     this.onState = onState;
     this.onConfig = onConfig;
     this.onUnsupported = onUnsupported;
@@ -234,7 +236,7 @@ export class TileDecoder {
     const s = this.stats;
     return {
       cameraId: this.cameraId, codec: this.config?.codec ?? null, kind: this.config?.kind ?? null, engine: this.config?.engine ?? null,
-      painter: this.painterKind, preference: this.preference, presented: s.presented, received: s.received, decodeErrors: s.decodeErrors, droppedQueue: s.droppedQueue,
+      painter: this.painterKind, requestedPainter: this.requestedPainter, preference: this.preference, presented: s.presented, received: s.received, decodeErrors: s.decodeErrors, droppedQueue: s.droppedQueue,
       droppedWaitingKey: s.droppedWaitingKey, gaps: s.gaps, duplicates: s.duplicates, stampMisses: s.stampMisses, openFrames: s.openFrames,
       maxOpenFrames: s.maxOpenFrames, decodeQueueSize: this.decoder?.decodeQueueSize ?? 0, size: this.lastSize,
       latency: s.latency.drain().map((v) => Math.round(v * 10) / 10), workerToPaint: s.workerToPaint.drain().map((v) => Math.round(v * 10) / 10),

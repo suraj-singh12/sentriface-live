@@ -226,3 +226,29 @@ test('camera session restarts with bounded backoff and stops retrying unsupporte
   session.stop();
   assert.ok(states.includes('reconnecting:connection_refused'));
 });
+
+test('a successful connection resets the backoff so a later crash restarts quickly', async () => {
+  // Regression (SL-A01a faults run): after earlier outages a killed worker waited the
+  // full 5 s backoff because the attempt counter only reset after 30 s of streaming.
+  const spawned = [];
+  const session = new CameraSession({ id: 'cam1', url: 'rtsp://127.0.0.1:1/cam1', engine: 'retina' }, {
+    workerPath: '/worker', spawnImpl: () => { const c = fakeChild(); spawned.push(c); return c; },
+  });
+  session.start();
+  for (let i = 0; i < 4; i++) {
+    const c = spawned.at(-1);
+    c.stdout.write(json(3, { state: 'error', reason: 'connection_refused' }));
+    await new Promise((r) => setImmediate(r));
+    c.emit('exit', 3, null);
+    session.launch();
+  }
+  assert.ok(session.attempt >= 4);
+  spawned.at(-1).stdout.write(json(3, { state: 'streaming' }));
+  await new Promise((r) => setImmediate(r));
+  assert.equal(session.attempt, 0);
+  const before = spawned.length;
+  spawned.at(-1).emit('exit', null, 'SIGKILL');
+  await new Promise((r) => setTimeout(r, 700));
+  assert.equal(spawned.length, before + 1, 'restarted within the first backoff step');
+  session.stop();
+});
