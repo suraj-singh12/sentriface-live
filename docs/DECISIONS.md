@@ -24,7 +24,7 @@ Decisions are engineering choices unless marked **owner**. Each can be reopened 
 | D-L16 | 26 Dec 2026 | Mantine 9.3.0 to match Edge rather than 9.9.2 | Identical rendering of the accepted design | Adopted |
 | D-L17 | 26 Dec 2026 | Stall tolerance: host in-flight 24 frames, decoder backlog 12 frames (480 ms at 25 fps) | Hosted Windows and macOS runs showed that each overflow freezes a tile until the next key frame. The first bounds (6 and 3) turned one short stall into up to 2 s of frozen video. Latency in steady state is unchanged | Adopted |
 | D-L18 | 26 Dec 2026 | Bench control over a private named pipe or Unix socket, not stdio | Electron's stdout did not carry bench messages on Windows. No TCP is opened. Bench mode only | Adopted |
-| D-L19 | 26 Dec 2026 | Hosted measurement through `bench/*` branches as well as manual dispatch | GitHub offers manual dispatch only for workflows on the default branch, which stays governance-only. Branch names select platform (`-windows`) and suite (`-diag` smoke, `-compare` painter comparison) for small targeted runs | Adopted |
+| D-L19 | 26 Dec 2026 | Hosted measurement through `bench/*` branches as well as manual dispatch | GitHub offers manual dispatch only for workflows on the default branch, which stays governance-only. Branch names select platform (`-windows`) and suite (`-diag` smoke, `-compare` painter comparison, `-endurance` 60-minute stability) for small targeted runs | Adopted |
 
 ## Open owner decisions carried from SL-F01
 

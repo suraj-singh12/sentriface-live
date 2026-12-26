@@ -11,7 +11,7 @@
 | End-to-end smoke | `node tests/e2e/smoke.mjs` | Real window and authenticated synthetic RTSP: video renders, stamps decode, frames are closed, workers report restrictions, no secret in worker argv or environment, lock within 100 ms with zero canvases, unlock restores, no surviving processes, only configuration files written, no credential in host output |
 | Measurements | `node bench/run.mjs --suite …` | See below |
 | Hosted CI | PRs into and pushes to `integration/standalone-live` | Unit tests and the smoke test on `windows-latest`, `macos-15` and `ubuntu-24.04` |
-| Hosted measurement | Push to `bench/<name>` (all platforms, full suites), `bench/<name>-windows-…` (Windows only), `bench/…-diag…` (smoke suite only), `bench/…-compare…` (painter comparison only) | Artifacts for 30 days; copy accepted results to an `evidence/*` branch |
+| Hosted measurement | Push to `bench/<name>` (all platforms, full suites), `bench/<name>-windows-…` (Windows only), `bench/…-diag…` (smoke suite only), `bench/…-compare…` (painter comparison only), `bench/…-endurance…` (60-minute 4 × 1080p stability only) | Artifacts for 30 days; copy accepted results to an `evidence/*` branch |
 
 `./run.sh test` and `.\run.ps1 test` run all three test layers. On Linux without a display use `xvfb-run -a`.
 
