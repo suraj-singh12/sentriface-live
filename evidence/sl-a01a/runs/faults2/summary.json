@@ -1,0 +1,22 @@
+{
+ "environment": {
+  "platform": "linux",
+  "arch": "x64",
+  "release": "6.1.193-244.421.amzn2023.x86_64",
+  "cpus": 8,
+  "cpuModel": "Intel(R) Xeon(R) Platinum 8488C",
+  "totalMemGiB": 30.8,
+  "node": "v24.24.0",
+  "ci": false,
+  "runner": null,
+  "container": true,
+  "gitRevision": "39f3e89c72f8474a61d9fcde038f5ba4fc70d2fb"
+ },
+ "suite": "faults",
+ "results": [
+  "faults-2x720p-h264-retina",
+  "idle-lock-2x720p",
+  "missing-stream",
+  "launch-cycles"
+ ]
+}

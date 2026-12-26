@@ -1,0 +1,34 @@
+08:18:27 SentriFace Live bench · engines,codecs · output <workspace>/runs/engines
+08:18:27 engine retina 1x720p25 h264-high-gop2 rep 1
+08:18:50 engine retina 1x720p25 h264-high-gop2 rep 2
+08:19:12 engine retina 1x720p25 h264-high-gop2 rep 3
+08:19:35 engine retina 4x720p25 h264-high-gop2 rep 1
+08:19:57 engine retina 4x720p25 h264-high-gop2 rep 2
+08:20:20 engine retina 4x720p25 h264-high-gop2 rep 3
+08:20:43 engine retina 4x1080p25 h264-high-gop2 rep 1
+08:21:05 engine retina 4x1080p25 h264-high-gop2 rep 2
+08:21:28 engine retina 4x1080p25 h264-high-gop2 rep 3
+08:21:51 engine retina 1x720p25 h264-baseline rep 1
+08:22:13 engine retina 1x720p25 h264-main rep 1
+08:22:36 engine retina 1x720p25 h264-main-bframes2 rep 1
+08:22:58 engine retina 1x720p25 h264-high-gop1 rep 1
+08:23:20 engine retina 1x720p25 h264-high-gop4 rep 1
+08:23:42 engine retina 1x720p15 h264-high-15fps rep 1
+08:24:05 engine retina 1x720p30 h264-high-30fps rep 1
+08:24:27 engine ffmpeg 1x720p25 h264-high-gop2 rep 1
+08:24:52 engine ffmpeg 1x720p25 h264-high-gop2 rep 2
+08:25:15 engine ffmpeg 1x720p25 h264-high-gop2 rep 3
+08:25:39 engine ffmpeg 4x720p25 h264-high-gop2 rep 1
+08:26:02 engine ffmpeg 4x720p25 h264-high-gop2 rep 2
+08:26:27 engine ffmpeg 4x720p25 h264-high-gop2 rep 3
+08:26:51 engine ffmpeg 4x1080p25 h264-high-gop2 rep 1
+08:27:14 engine ffmpeg 4x1080p25 h264-high-gop2 rep 2
+08:27:39 engine ffmpeg 4x1080p25 h264-high-gop2 rep 3
+08:28:03 engine ffmpeg 1x720p25 h264-baseline rep 1
+08:28:26 engine ffmpeg 1x720p25 h264-main rep 1
+08:28:49 engine ffmpeg 1x720p25 h264-main-bframes2 rep 1
+08:29:11 engine ffmpeg 1x720p25 h264-high-gop1 rep 1
+08:29:34 engine ffmpeg 1x720p25 h264-high-gop4 rep 1
+08:30:01 engine ffmpeg 1x720p15 h264-high-15fps rep 1
+08:30:25 engine ffmpeg 1x720p30 h264-high-30fps rep 1
+08:31:57 done

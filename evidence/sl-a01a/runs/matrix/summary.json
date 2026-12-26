@@ -1,0 +1,39 @@
+{
+ "environment": {
+  "platform": "linux",
+  "arch": "x64",
+  "release": "6.1.193-244.421.amzn2023.x86_64",
+  "cpus": 8,
+  "cpuModel": "Intel(R) Xeon(R) Platinum 8488C",
+  "totalMemGiB": 30.8,
+  "node": "v24.24.0",
+  "ci": false,
+  "runner": null,
+  "container": true,
+  "gitRevision": "9e405cbf03f2de46320e90575c199651547bf76e"
+ },
+ "suite": "matrix",
+ "results": [
+  "matrix-1x720p25-h264-retina-r1",
+  "matrix-1x720p25-h264-retina-r2",
+  "matrix-1x720p25-h264-retina-r3",
+  "matrix-1x720p25-h264-retina-r4",
+  "matrix-1x720p25-h264-retina-r5",
+  "matrix-4x720p25-h264-retina-r1",
+  "matrix-4x720p25-h264-retina-r2",
+  "matrix-4x720p25-h264-retina-r3",
+  "matrix-4x720p25-h264-retina-r4",
+  "matrix-4x720p25-h264-retina-r5",
+  "matrix-4x1080p25-h264-retina-r1",
+  "matrix-4x1080p25-h264-retina-r2",
+  "matrix-4x1080p25-h264-retina-r3",
+  "matrix-4x1080p25-h264-retina-r4",
+  "matrix-4x1080p25-h264-retina-r5",
+  "matrix-2x720p25-h264-retina-r1",
+  "matrix-1x1080p25-h264-retina-r1",
+  "matrix-2x1080p25-h264-retina-r1",
+  "matrix-1x720p30-h264-retina-r1",
+  "matrix-4x720p15-h264-retina-r1",
+  "matrix-2x1080p30-h264-retina-r1"
+ ]
+}

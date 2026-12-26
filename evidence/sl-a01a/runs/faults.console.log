@@ -1,0 +1,20 @@
+08:33:04 SentriFace Live bench · enginecore,faults,compare · output <workspace>/runs/faults
+08:33:04 engine-core retina 1x720p25
+08:33:25 engine-core retina 4x720p25
+08:33:45 engine-core retina 4x1080p25
+08:34:06 engine-core ffmpeg 1x720p25
+08:34:29 engine-core ffmpeg 4x720p25
+08:34:51 engine-core ffmpeg 4x1080p25
+08:35:17 fault: interrupt 5s
+08:35:28 fault: interrupt 60s
+08:36:30 fault: source restart
+08:36:30 fault: worker kill
+08:36:36 fault: renderer crash
+08:37:20 fault: lock cycles, layout and fullscreen churn
+08:38:14 renderer 2d rep 1
+08:38:35 renderer 2d rep 2
+08:38:56 renderer 2d rep 3
+08:39:17 renderer webgl rep 1
+08:39:37 renderer webgl rep 2
+08:39:58 renderer webgl rep 3
+08:40:19 done

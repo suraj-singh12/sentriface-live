@@ -1,0 +1,19 @@
+{
+ "environment": {
+  "platform": "linux",
+  "arch": "x64",
+  "release": "6.1.193-244.421.amzn2023.x86_64",
+  "cpus": 8,
+  "cpuModel": "Intel(R) Xeon(R) Platinum 8488C",
+  "totalMemGiB": 30.8,
+  "node": "v24.24.0",
+  "ci": false,
+  "runner": null,
+  "container": true,
+  "gitRevision": "76d147ad14bea245747562eee284a77dc4f7e4a0"
+ },
+ "suite": "smoke",
+ "results": [
+  "smoke-2x720p-h264-retina"
+ ]
+}

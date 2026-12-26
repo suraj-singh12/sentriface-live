@@ -1,0 +1,120 @@
+{
+ "name": "launch-cycles",
+ "at": "2026-12-26T08:38:14.690Z",
+ "environment": {
+  "platform": "linux",
+  "arch": "x64",
+  "release": "6.1.193-244.421.amzn2023.x86_64",
+  "cpus": 8,
+  "cpuModel": "Intel(R) Xeon(R) Platinum 8488C",
+  "totalMemGiB": 30.8,
+  "node": "v24.24.0",
+  "ci": false,
+  "runner": null,
+  "container": true,
+  "gitRevision": "9e405cbf03f2de46320e90575c199651547bf76e+bench-accounting"
+ },
+ "ok": true,
+ "runs": [
+  {
+   "run": 1,
+   "kind": "cold",
+   "readyToShowMs": 263,
+   "loadedMs": 262,
+   "rendererReadyMs": 1268,
+   "rendererWaitMs": 1002,
+   "sessionToFirstFrameMs": 130.1,
+   "shutdownMs": 118,
+   "survivingProcesses": 0,
+   "exit": {
+    "code": 0,
+    "signal": null
+   }
+  },
+  {
+   "run": 2,
+   "kind": "warm",
+   "readyToShowMs": 272,
+   "loadedMs": 272,
+   "rendererReadyMs": 1276,
+   "rendererWaitMs": 1001,
+   "sessionToFirstFrameMs": 1592.1,
+   "shutdownMs": 126,
+   "survivingProcesses": 0,
+   "exit": {
+    "code": 0,
+    "signal": null
+   }
+  },
+  {
+   "run": 3,
+   "kind": "warm",
+   "readyToShowMs": 260,
+   "loadedMs": 260,
+   "rendererReadyMs": 1266,
+   "rendererWaitMs": 1002,
+   "sessionToFirstFrameMs": 1542.3,
+   "shutdownMs": 129,
+   "survivingProcesses": 0,
+   "exit": {
+    "code": 0,
+    "signal": null
+   }
+  },
+  {
+   "run": 4,
+   "kind": "warm",
+   "readyToShowMs": 261,
+   "loadedMs": 261,
+   "rendererReadyMs": 1266,
+   "rendererWaitMs": 1002,
+   "sessionToFirstFrameMs": 1582,
+   "shutdownMs": 140,
+   "survivingProcesses": 0,
+   "exit": {
+    "code": 0,
+    "signal": null
+   }
+  },
+  {
+   "run": 5,
+   "kind": "warm",
+   "readyToShowMs": 265,
+   "loadedMs": 265,
+   "rendererReadyMs": 1271,
+   "rendererWaitMs": 1003,
+   "sessionToFirstFrameMs": 1508.6,
+   "shutdownMs": 121,
+   "survivingProcesses": 0,
+   "exit": {
+    "code": 0,
+    "signal": null
+   }
+  },
+  {
+   "run": 6,
+   "kind": "warm",
+   "readyToShowMs": 271,
+   "loadedMs": 271,
+   "rendererReadyMs": 1276,
+   "rendererWaitMs": 1002,
+   "sessionToFirstFrameMs": 1551.5,
+   "shutdownMs": 129,
+   "survivingProcesses": 0,
+   "exit": {
+    "code": 0,
+    "signal": null
+   }
+  }
+ ],
+ "dataFiles": [
+  {
+   "file": "cameras.json",
+   "bytes": 132
+  },
+  {
+   "file": "workspace.json",
+   "bytes": 111
+  }
+ ]
+}

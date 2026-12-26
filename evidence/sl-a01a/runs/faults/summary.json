@@ -1,0 +1,34 @@
+{
+ "environment": {
+  "platform": "linux",
+  "arch": "x64",
+  "release": "6.1.193-244.421.amzn2023.x86_64",
+  "cpus": 8,
+  "cpuModel": "Intel(R) Xeon(R) Platinum 8488C",
+  "totalMemGiB": 30.8,
+  "node": "v24.24.0",
+  "ci": false,
+  "runner": null,
+  "container": true,
+  "gitRevision": "9e405cbf03f2de46320e90575c199651547bf76e+bench-accounting"
+ },
+ "suite": "enginecore,faults,compare",
+ "results": [
+  "enginecore-retina-1x720p25-h264-high",
+  "enginecore-retina-4x720p25-h264-high",
+  "enginecore-retina-4x1080p25-h264-high",
+  "enginecore-ffmpeg-1x720p25-h264-high",
+  "enginecore-ffmpeg-4x720p25-h264-high",
+  "enginecore-ffmpeg-4x1080p25-h264-high",
+  "faults-2x720p-h264-retina",
+  "idle-lock-2x720p",
+  "missing-stream",
+  "launch-cycles",
+  "renderer-2d-4x1080p25-r1",
+  "renderer-2d-4x1080p25-r2",
+  "renderer-2d-4x1080p25-r3",
+  "renderer-webgl-4x1080p25-r1",
+  "renderer-webgl-4x1080p25-r2",
+  "renderer-webgl-4x1080p25-r3"
+ ]
+}

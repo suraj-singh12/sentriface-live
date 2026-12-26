@@ -1,0 +1,1 @@
+smoke-2x720p-h264-retina | fps 25/25 | drop% 0 | lat p50 53.2 p95 56.4 | int p95 45.8 | w2p p95 10.3 | tree cpu 5.5% mem 757.6MiB peak 772.6 | workers cpu 0.7% mem 2.7 | tab 3.2%/569.6 | gpu 0.8%/33 | lab cpu 43.9% | first {"cam1":119.9,"cam2":113.5} | fs enter 18 fps 25 lat95 53.1 | lock 18.4 unlock 128 layout 34/26.7 | shutdown 129 surv 0 | ready 275

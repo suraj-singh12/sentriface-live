@@ -1,0 +1,27 @@
+09:16:18 SentriFace Live bench · stability · output <workspace>/runs/stability
+09:17:24 stability minute 1/25 {"minute":1,"deliveredFpsMean":25,"latencyP95Max":77.5,"gaps":0,"appTreeMemMiB":722.3,"workersMemMiB":4.4,"rendererMemMiB":532.1,"gpuMemMiB":35.3,"appTreeCpu":18.8,"labCpu":175.8}
+09:18:24 stability minute 2/25 {"minute":2,"deliveredFpsMean":25,"latencyP95Max":78.7,"gaps":0,"appTreeMemMiB":712.9,"workersMemMiB":4.4,"rendererMemMiB":523.2,"gpuMemMiB":35.2,"appTreeCpu":19,"labCpu":178.8}
+09:19:24 stability minute 3/25 {"minute":3,"deliveredFpsMean":25,"latencyP95Max":77.9,"gaps":0,"appTreeMemMiB":724.8,"workersMemMiB":4.5,"rendererMemMiB":533.2,"gpuMemMiB":35.5,"appTreeCpu":19.1,"labCpu":179.2}
+09:20:24 stability minute 4/25 {"minute":4,"deliveredFpsMean":25,"latencyP95Max":77.1,"gaps":0,"appTreeMemMiB":756.3,"workersMemMiB":4.7,"rendererMemMiB":564.7,"gpuMemMiB":35.5,"appTreeCpu":18.8,"labCpu":177.2}
+09:21:24 stability minute 5/25 {"minute":5,"deliveredFpsMean":25,"latencyP95Max":78.8,"gaps":0,"appTreeMemMiB":720.4,"workersMemMiB":4.7,"rendererMemMiB":525.5,"gpuMemMiB":35.5,"appTreeCpu":19.1,"labCpu":179.3}
+09:22:24 stability minute 6/25 {"minute":6,"deliveredFpsMean":25,"latencyP95Max":78.1,"gaps":0,"appTreeMemMiB":733,"workersMemMiB":4.7,"rendererMemMiB":538,"gpuMemMiB":35.6,"appTreeCpu":18.9,"labCpu":178}
+09:23:24 stability minute 7/25 {"minute":7,"deliveredFpsMean":25,"latencyP95Max":78,"gaps":0,"appTreeMemMiB":727.4,"workersMemMiB":4.8,"rendererMemMiB":534.3,"gpuMemMiB":35.6,"appTreeCpu":18.9,"labCpu":177.9}
+09:24:24 stability minute 8/25 {"minute":8,"deliveredFpsMean":25,"latencyP95Max":79.6,"gaps":0,"appTreeMemMiB":732.2,"workersMemMiB":4.8,"rendererMemMiB":539.5,"gpuMemMiB":35.6,"appTreeCpu":19.2,"labCpu":179.1}
+09:25:24 stability minute 9/25 {"minute":9,"deliveredFpsMean":25,"latencyP95Max":78,"gaps":0,"appTreeMemMiB":715.7,"workersMemMiB":4.8,"rendererMemMiB":523.9,"gpuMemMiB":35.7,"appTreeCpu":18.8,"labCpu":177.3}
+09:26:25 stability minute 10/25 {"minute":10,"deliveredFpsMean":25,"latencyP95Max":78.3,"gaps":0,"appTreeMemMiB":726.4,"workersMemMiB":4.8,"rendererMemMiB":532,"gpuMemMiB":35.7,"appTreeCpu":19,"labCpu":177}
+09:27:25 stability minute 11/25 {"minute":11,"deliveredFpsMean":25,"latencyP95Max":78.4,"gaps":0,"appTreeMemMiB":717,"workersMemMiB":4.8,"rendererMemMiB":523.5,"gpuMemMiB":35.7,"appTreeCpu":19,"labCpu":177.2}
+09:28:25 stability minute 12/25 {"minute":12,"deliveredFpsMean":25,"latencyP95Max":78.9,"gaps":0,"appTreeMemMiB":732.5,"workersMemMiB":4.8,"rendererMemMiB":539.4,"gpuMemMiB":36.1,"appTreeCpu":19,"labCpu":176.7}
+09:29:25 stability minute 13/25 {"minute":13,"deliveredFpsMean":25,"latencyP95Max":78.6,"gaps":0,"appTreeMemMiB":740.7,"workersMemMiB":4.8,"rendererMemMiB":548.1,"gpuMemMiB":36.1,"appTreeCpu":19,"labCpu":176.8}
+09:30:25 stability minute 14/25 {"minute":14,"deliveredFpsMean":25,"latencyP95Max":77.2,"gaps":0,"appTreeMemMiB":737.4,"workersMemMiB":4.8,"rendererMemMiB":544,"gpuMemMiB":36.1,"appTreeCpu":18.8,"labCpu":175.5}
+09:31:25 stability minute 15/25 {"minute":15,"deliveredFpsMean":25,"latencyP95Max":77.8,"gaps":0,"appTreeMemMiB":730.3,"workersMemMiB":4.8,"rendererMemMiB":535.2,"gpuMemMiB":36.1,"appTreeCpu":19,"labCpu":176.9}
+09:32:25 stability minute 16/25 {"minute":16,"deliveredFpsMean":25,"latencyP95Max":79.8,"gaps":0,"appTreeMemMiB":731.6,"workersMemMiB":4.8,"rendererMemMiB":540.4,"gpuMemMiB":36.1,"appTreeCpu":19,"labCpu":177.2}
+09:33:25 stability minute 17/25 {"minute":17,"deliveredFpsMean":25,"latencyP95Max":77.4,"gaps":0,"appTreeMemMiB":711,"workersMemMiB":4.8,"rendererMemMiB":518.1,"gpuMemMiB":36.1,"appTreeCpu":19,"labCpu":177.3}
+09:34:25 stability minute 18/25 {"minute":18,"deliveredFpsMean":25,"latencyP95Max":79.1,"gaps":0,"appTreeMemMiB":733.9,"workersMemMiB":4.8,"rendererMemMiB":540.4,"gpuMemMiB":36.1,"appTreeCpu":19,"labCpu":176.2}
+09:35:25 stability minute 19/25 {"minute":19,"deliveredFpsMean":25,"latencyP95Max":77.3,"gaps":0,"appTreeMemMiB":725.2,"workersMemMiB":4.8,"rendererMemMiB":531.1,"gpuMemMiB":36.1,"appTreeCpu":18.9,"labCpu":175.7}
+09:36:26 stability minute 20/25 {"minute":20,"deliveredFpsMean":25,"latencyP95Max":79.1,"gaps":0,"appTreeMemMiB":710.6,"workersMemMiB":4.8,"rendererMemMiB":517.3,"gpuMemMiB":36.5,"appTreeCpu":19,"labCpu":177.5}
+09:37:26 stability minute 21/25 {"minute":21,"deliveredFpsMean":25,"latencyP95Max":77,"gaps":0,"appTreeMemMiB":712.2,"workersMemMiB":4.8,"rendererMemMiB":516.6,"gpuMemMiB":36.6,"appTreeCpu":19,"labCpu":177}
+09:38:26 stability minute 22/25 {"minute":22,"deliveredFpsMean":25,"latencyP95Max":79.3,"gaps":0,"appTreeMemMiB":727.1,"workersMemMiB":4.8,"rendererMemMiB":532.3,"gpuMemMiB":36.6,"appTreeCpu":19,"labCpu":176.7}
+09:39:26 stability minute 23/25 {"minute":23,"deliveredFpsMean":25,"latencyP95Max":79.8,"gaps":0,"appTreeMemMiB":727.4,"workersMemMiB":4.8,"rendererMemMiB":530.2,"gpuMemMiB":36.6,"appTreeCpu":19.2,"labCpu":178.2}
+09:40:26 stability minute 24/25 {"minute":24,"deliveredFpsMean":25,"latencyP95Max":78.6,"gaps":0,"appTreeMemMiB":719.9,"workersMemMiB":4.8,"rendererMemMiB":526.4,"gpuMemMiB":36.6,"appTreeCpu":19,"labCpu":176.3}
+09:41:26 stability minute 25/25 {"minute":25,"deliveredFpsMean":25,"latencyP95Max":78.5,"gaps":0,"appTreeMemMiB":710,"workersMemMiB":4.8,"rendererMemMiB":517.9,"gpuMemMiB":36.6,"appTreeCpu":19.2,"labCpu":177.8}
+09:41:27 done
