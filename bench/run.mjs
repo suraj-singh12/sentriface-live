@@ -53,22 +53,22 @@ async function withLab(cams, fn, { auth = false } = {}) {
   }
 }
 
-function writeCameras(dataDir, lab, cams, engine) {
+function writeCameras(dataDir, lab, cams, engine, renderer = "2d") {
   const data = cams.map((c, i) => ({ id: c.id, name: `Synthetic camera ${i + 1}`, url: lab.url(c.id), engine: c.engine || engine, enabled: true }));
   fs.writeFileSync(path.join(dataDir, "cameras.json"), JSON.stringify({ format: 1, data }));
   const ids = data.map((d) => d.id);
   const layout = ids.length >= 4 ? 4 : ids.length >= 2 ? 2 : 1;
-  fs.writeFileSync(path.join(dataDir, "workspace.json"), JSON.stringify({ format: 1, data: { layout, tiles: [0, 1, 2, 3].map((i) => ids[i] ?? null), theme: "dark", idleMinutes: 5, renderer: "2d" } }));
+  fs.writeFileSync(path.join(dataDir, "workspace.json"), JSON.stringify({ format: 1, data: { layout, tiles: [0, 1, 2, 3].map((i) => ids[i] ?? null), theme: "dark", idleMinutes: 5, renderer } }));
 }
 
-async function launch(lab, cams, { engine = "retina", dataDir = null, window = "1440x900", extraArgs = [], env = {} } = {}) {
+async function launch(lab, cams, { engine = "retina", renderer = "2d", dataDir = null, window = "1440x900", extraArgs = [], env = {} } = {}) {
   dataDir = dataDir || tempDataDir("bench");
-  if (!fs.existsSync(path.join(dataDir, "cameras.json"))) writeCameras(dataDir, lab, cams, engine);
+  if (!fs.existsSync(path.join(dataDir, "cameras.json"))) writeCameras(dataDir, lab, cams, engine, renderer);
   const app = new AppDriver({ dataDir, labPort: lab.port, ffmpeg: lab.runtime.ffmpeg, window, extraArgs, env }).start();
   const ready = await app.waitMark("ready-to-show", 60000);
   const loaded = await app.waitMark("loaded", 60000);
-  const renderer = await app.send("wait-renderer");
-  return { app, dataDir, startup: { readyToShowMs: ready.sinceSpawn, loadedMs: loaded.sinceSpawn, rendererReadyMs: Date.now() - app.spawnedAt, rendererWaitMs: renderer.waitedMs } };
+  const rendererWait = await app.send("wait-renderer");
+  return { app, dataDir, startup: { readyToShowMs: ready.sinceSpawn, loadedMs: loaded.sinceSpawn, rendererReadyMs: Date.now() - app.spawnedAt, rendererWaitMs: rendererWait.waitedMs } };
 }
 
 async function startAndStream(app, cams, timeoutMs = 30000) {
@@ -146,9 +146,10 @@ const camsFor = (n, preset, extra = {}) => Array.from({ length: n }, (_, i) => (
 async function scenario(name, { cams, engine = "retina", seconds = 15, fullscreen = true, timings = true, renderer = null, shot = null, randomStartMs = 0 }) {
   const fps = PRESETS[cams[0].preset].fps;
   return withLab(cams, async (lab) => {
-    const { app, dataDir, startup } = await launch(lab, cams, { engine });
+    // The painter is part of the saved workspace, so it applies from the first frame.
+    // (The host refuses workspace changes before a session starts.)
+    const { app, dataDir, startup } = await launch(lab, cams, { engine, renderer: renderer || "2d" });
     try {
-      if (renderer) await app.send("renderer", { renderer });
       // Sample the GOP phase: first frame depends on when the next key frame arrives.
       const startDelayMs = Math.round(Math.random() * randomStartMs);
       if (startDelayMs) await sleep(startDelayMs);
@@ -183,7 +184,10 @@ async function scenario(name, { cams, engine = "retina", seconds = 15, fullscree
       }
       const diagnostics = await app.send("diagnostics");
       const end = await finish(app, dataDir);
-      return save(name, { ok: true, startDelayMs, gopSeconds: cams[0].gop ?? 2, cams: cams.length, preset: cams[0].preset, codec: cams[0].codec, profile: cams[0].profile, engine, renderer: renderer || "2d", startup, stream, grid, fullscreen: fs1, timing, diagnostics, end });
+      // The painter each tile actually used: WebGL falls back to 2D where it is unavailable.
+      const painterInUse = [...new Set(Object.values(grid.tiles).map((t) => t.painter))].join(",");
+      if (renderer && painterInUse !== renderer) log(`${name}: requested painter ${renderer}, in use ${painterInUse}`);
+      return save(name, { ok: true, startDelayMs, gopSeconds: cams[0].gop ?? 2, cams: cams.length, preset: cams[0].preset, codec: cams[0].codec, profile: cams[0].profile, engine, renderer: renderer || "2d", painterInUse, startup, stream, grid, fullscreen: fs1, timing, diagnostics, end });
     } catch (error) {
       try { await app.quit(); } catch { /* gone */ }
       return save(name, { ok: false, error: String(error.message || error), stderr: app.stderr.slice(-1500) });

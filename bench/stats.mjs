@@ -35,7 +35,7 @@ export function summariseTiles(reports, seconds, sourceFps) {
     const gaps = c.last.gaps - c.first.gaps;
     const delivered = presented / spanS;
     out[id] = {
-      codec: c.last.codec, engine: c.last.engine, painter: c.last.painter, size: c.last.size,
+      codec: c.last.codec, engine: c.last.engine, painter: c.last.painter, requestedPainter: c.last.requestedPainter ?? null, size: c.last.size,
       deliveredFps: round(delivered), sourceFps, windowSeconds: round(spanS), deliveredRatio: round(delivered / sourceFps, 3),
       droppedPct: round((100 * gaps) / Math.max(1, presented + gaps), 2), gaps, duplicates: c.last.duplicates - c.first.duplicates,
       received: c.last.received - c.first.received, decodeErrors: c.last.decodeErrors, droppedQueue: c.last.droppedQueue - c.first.droppedQueue, stampMisses: c.last.stampMisses - c.first.stampMisses,
