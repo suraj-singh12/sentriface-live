@@ -81,6 +81,7 @@ jobs:
       - name: End-to-end smoke
         shell: bash
         env:
+          ELECTRON_ENABLE_LOGGING: "1"
           SFL_WORKER: ${{ github.workspace }}/worker/target/release/sentriface-live-camera${{ runner.os == 'Windows' && '.exe' || '' }}
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a -s "-screen 0 1920x1200x24" node tests/e2e/smoke.mjs; else node tests/e2e/smoke.mjs; fi

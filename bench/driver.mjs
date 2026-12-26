@@ -1,5 +1,7 @@
 // Drives one Electron launch of the prototype in bench mode over stdin/stdout.
 import { spawn, execFileSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import net from "node:net";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -20,18 +22,43 @@ export class AppDriver {
     this.waiters = new Map();
     this.marks = [];
     this.stderr = "";
+    this.stdoutTail = "";
   }
 
   start() {
     const { binary, extra } = electronCommand();
+    // Private control channel: a named pipe on Windows, a Unix socket elsewhere. No TCP.
+    const id = randomBytes(8).toString("hex");
+    this.pipePath = process.platform === "win32" ? `\\\\.\\pipe\\sfl-bench-${id}` : path.join(os.tmpdir(), `sfl-bench-${id}.sock`);
+    this.pending = [];
+    this.server = net.createServer((socket) => {
+      if (this.socket) { socket.destroy(); return; }
+      this.socket = socket;
+      for (const line of this.pending) socket.write(line);
+      this.pending = [];
+      this.attach(socket);
+    });
+    this.server.listen(this.pipePath);
     this.spawnedAt = Date.now();
     this.proc = spawn(binary, [...extra, ROOT, "--bench=stdio", `--data-dir=${this.dataDir}`, `--lab-port=${this.labPort}`, `--window=${this.window}`, ...this.extraArgs], {
       cwd: ROOT,
-      env: { ...process.env, SFL_WORKER: workerBinary(), SFL_FFMPEG_ENGINE: this.ffmpeg, ...this.env },
-      stdio: ["pipe", "pipe", "pipe"],
+      env: { ...process.env, SFL_WORKER: workerBinary(), SFL_FFMPEG_ENGINE: this.ffmpeg, SFL_BENCH_PIPE: this.pipePath, ...this.env },
+      stdio: ["ignore", "pipe", "pipe"],
     });
+    this.proc.stdout.on("data", (chunk) => { this.stdoutTail = (this.stdoutTail + chunk).slice(-2000); });
+    this.proc.stderr.on("data", (c) => { this.stderr = (this.stderr + c).slice(-4000); });
+    this.exited = new Promise((resolve) => this.proc.on("exit", (code, signal) => {
+      this.exitedAt = Date.now(); this.exitInfo = { code, signal };
+      this.server.close();
+      if (process.platform !== "win32") fs.rmSync(this.pipePath, { force: true });
+      resolve({ code, signal });
+    }));
+    return this;
+  }
+
+  attach(socket) {
     let buf = "";
-    this.proc.stdout.on("data", (chunk) => {
+    socket.on("data", (chunk) => {
       buf += chunk;
       let i;
       while ((i = buf.indexOf("\n")) >= 0) {
@@ -49,16 +76,17 @@ export class AppDriver {
         }
       }
     });
-    this.proc.stderr.on("data", (c) => { this.stderr = (this.stderr + c).slice(-4000); });
-    this.exited = new Promise((resolve) => this.proc.on("exit", (code, signal) => { this.exitedAt = Date.now(); resolve({ code, signal }); }));
-    return this;
+    socket.on("error", () => {});
   }
 
   waitMark(name, timeoutMs = 60000) {
     const hit = this.marks.find((m) => m.name === name);
     if (hit) return Promise.resolve(hit);
     return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error(`timeout waiting for ${name}: ${this.stderr.slice(-800)}`)), timeoutMs);
+      const timer = setTimeout(() => {
+        const exit = this.exitedAt ? `exited after ${this.exitedAt - this.spawnedAt} ms with ${JSON.stringify(this.exitInfo)}` : "still running";
+        reject(new Error(`timeout waiting for ${name}; process ${exit}; marks ${JSON.stringify(this.marks.map((m) => m.name))}; stdout tail ${JSON.stringify(this.stdoutTail.slice(-300))}; stderr ${this.stderr.slice(-1200)}`));
+      }, timeoutMs);
       this.waiters.set(`mark:${name}`, (m) => { clearTimeout(timer); resolve({ ...m, sinceSpawn: m.wall - this.spawnedAt }); });
     });
   }
@@ -68,7 +96,8 @@ export class AppDriver {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => { this.waiters.delete(seq); reject(new Error(`timeout for ${cmd}`)); }, timeoutMs);
       this.waiters.set(seq, (r) => { clearTimeout(timer); resolve(r.result); });
-      this.proc.stdin.write(`${JSON.stringify({ seq, cmd, args })}\n`);
+      const line = `${JSON.stringify({ seq, cmd, args })}\n`;
+      if (this.socket) this.socket.write(line); else this.pending.push(line);
     });
   }
 

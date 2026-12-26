@@ -1,11 +1,14 @@
 'use strict';
 // Measurement control for unpackaged bench launches only (`--bench=stdio`).
-// The harness writes one JSON command per line to stdin and reads results from
-// stdout lines that start with "SFLBENCH ". Nothing here exists in normal use.
+// The harness listens on a private local pipe (Windows named pipe or Unix
+// socket) named in SFL_BENCH_PIPE; this process connects to it. One JSON
+// command per line in, "SFLBENCH " lines out. No TCP. Not present in normal use.
+// Electron's stdout is not reliable on Windows, which is why stdio is not used.
 const { app } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const readline = require('node:readline');
+const net = require('node:net');
 
 function childPidsOf(parents) {
   if (!parents.length) return [];
@@ -34,7 +37,12 @@ function create(host, mode) {
   let latestTiles = [];
   const childCache = new Map();
 
-  const out = (record) => process.stdout.write(`SFLBENCH ${JSON.stringify(record)}\n`);
+  const pipePath = process.env.SFL_BENCH_PIPE;
+  if (!pipePath) throw new Error('SFL_BENCH_PIPE is required in bench mode');
+  const channel = net.connect(pipePath);
+  channel.setNoDelay?.(true);
+  channel.on('error', () => { if (!host.closing) app.quit(); });
+  const out = (record) => { if (!channel.destroyed) channel.write(`SFLBENCH ${JSON.stringify(record)}\n`); };
   const at = () => Date.now() - t0;
 
   function mark(name, extra = {}) {
@@ -220,7 +228,7 @@ function create(host, mode) {
     quit: () => { setTimeout(() => app.quit(), 10); return { ok: true }; },
   };
 
-  const rl = readline.createInterface({ input: process.stdin });
+  const rl = readline.createInterface({ input: channel });
   rl.on('line', async (line) => {
     let command;
     try { command = JSON.parse(line); } catch { return out({ type: 'error', error: 'bad_command' }); }

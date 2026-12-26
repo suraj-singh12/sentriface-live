@@ -37,7 +37,10 @@ try {
     const pid = statuses.cam1.worker.pid;
     const cmdline = fs.existsSync(`/proc/${pid}/cmdline`) ? fs.readFileSync(`/proc/${pid}/cmdline`, "utf8") : "";
     assert.ok(!cmdline.includes(lab.credentials.password));
-    const env = fs.existsSync(`/proc/${pid}/environ`) ? fs.readFileSync(`/proc/${pid}/environ`, "utf8") : "";
+    // The worker marks itself non-dumpable, so other processes of the same
+    // (non-root) user cannot read its environment at all. That is stronger.
+    let env = "";
+    try { env = fs.readFileSync(`/proc/${pid}/environ`, "utf8"); } catch (error) { if (error.code !== "EACCES" && error.code !== "ENOENT") throw error; }
     assert.ok(!env.includes(lab.credentials.password));
   });
   const lock = await app.send("lock");
