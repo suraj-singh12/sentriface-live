@@ -53,6 +53,14 @@ pub fn is_key(kind: Kind, nals: &[&[u8]]) -> bool {
     })
 }
 
+/// True when the access unit carries its own parameter sets (SPS for H.264; VPS and SPS for H.265).
+pub fn has_parameter_sets(kind: Kind, nals: &[&[u8]]) -> bool {
+    match kind {
+        Kind::H264 => nals.iter().any(|n| n[0] & 0x1f == 7),
+        Kind::H265 => nals.iter().any(|n| (n[0] >> 1) & 0x3f == 32) && nals.iter().any(|n| (n[0] >> 1) & 0x3f == 33),
+    }
+}
+
 pub fn codec_string(kind: Kind, nals: &[&[u8]]) -> Option<String> {
     match kind {
         Kind::H264 => nals.iter().find(|n| n.len() >= 4 && n[0] & 0x1f == 7).map(|sps| {
@@ -130,5 +138,18 @@ mod tests {
         assert!(is_key(Kind::H265, &nal_units(&cra)));
         let trail = [0, 0, 0, 1, 0x02, 0x01, 0xaf];
         assert!(!is_key(Kind::H265, &nal_units(&trail)));
+    }
+
+    #[test]
+    fn detects_missing_parameter_sets() {
+        // Regression (SL-A01a hosted macOS run): retina strips in-band VPS/SPS/PPS and
+        // re-inserts them only on frames it flags as random access points, so CRA frames
+        // reached the decoder without parameter sets and nothing decoded.
+        let cra = [0, 0, 0, 1, 0x2a, 0x01, 0xaf];
+        assert!(!has_parameter_sets(Kind::H265, &nal_units(&cra)));
+        let with = [0, 0, 0, 1, 0x40, 0x01, 1, 0, 0, 0, 1, 0x42, 0x01, 1, 0, 0, 0, 1, 0x44, 0x01, 1, 0, 0, 0, 1, 0x2a, 0x01, 0xaf];
+        assert!(has_parameter_sets(Kind::H265, &nal_units(&with)));
+        let idr = [0, 0, 0, 1, 0x65, 0x88];
+        assert!(!has_parameter_sets(Kind::H264, &nal_units(&idr)));
     }
 }

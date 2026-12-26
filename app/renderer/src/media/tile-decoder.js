@@ -6,11 +6,16 @@
 import { readStamp, stampGeometry, unwrapWallMs } from '../../../../shared/stamp.js';
 import { WebGLPainter, createPainter } from './painters.js';
 
-const MAX_DECODE_QUEUE = 3;
+// Absorb short stalls: each overflow forces a wait for the next key frame (up to
+// one GOP of frozen video), so the bound is set by latency, not by a tiny count.
+// 8 frames is 320 ms at 25 fps, inside the 500 ms target.
+const MAX_DECODE_QUEUE = 8;
 const RING = 900;
 
+// Wall clock for comparisons with timestamps from other processes (generator,
+// worker). performance.timeOrigin + now() drifts from the wall clock on macOS.
 function now() {
-  return performance.timeOrigin + performance.now();
+  return Date.now();
 }
 
 class Ring {
@@ -175,9 +180,10 @@ export class TileDecoder {
     }
     this.painter.draw(source, w, h);
     const t = now();
+    const mono = performance.now();
     const s = this.stats;
-    if (s.lastPresentAt !== null) s.intervals.push(t - s.lastPresentAt);
-    s.lastPresentAt = t;
+    if (s.lastPresentAt !== null) s.intervals.push(mono - s.lastPresentAt);
+    s.lastPresentAt = mono;
     s.presented += 1;
     if (recv) s.workerToPaint.push(t - recv);
     if (this.firstPresentedAt === null) {

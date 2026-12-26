@@ -280,11 +280,25 @@ async fn run_retina(url: url::Url, config: &Config, out: &mut Out) -> Result<(),
             }
             let ts = frame.timestamp();
             let ts_us = (ts.elapsed() as i128 * 1_000_000 / ts.clock_rate().get() as i128) as i64;
+            if kind == "jpeg" {
+                out.frame(true, ts_us, frame.data());
+                continue;
+            }
             // CRA and BLA pictures are random access points too; check the NAL types as well.
-            let key = kind == "jpeg" || frame.is_random_access_point() || match kind {
-                "h264" => h26x::is_key(h26x::Kind::H264, &h26x::nal_units(frame.data())),
-                _ => h26x::is_key(h26x::Kind::H265, &h26x::nal_units(frame.data())),
-            };
+            let h = if kind == "h264" { h26x::Kind::H264 } else { h26x::Kind::H265 };
+            let nals = h26x::nal_units(frame.data());
+            let key = frame.is_random_access_point() || h26x::is_key(h, &nals);
+            // retina strips in-band parameter sets and re-inserts them only on frames it
+            // flags as random access points. A key frame without them cannot start a decoder.
+            if key && !h26x::has_parameter_sets(h, &nals) {
+                if let Some(ParametersRef::Video(p)) = demuxed.streams()[index].parameters() {
+                    let mut joined = Vec::with_capacity(p.extra_data().len() + frame.data().len());
+                    joined.extend_from_slice(p.extra_data());
+                    joined.extend_from_slice(frame.data());
+                    out.frame(true, ts_us, &joined);
+                    continue;
+                }
+            }
             out.frame(key, ts_us, frame.data());
         }
     }
