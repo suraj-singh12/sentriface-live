@@ -53,6 +53,6 @@ Generated output (`dist/`, `worker/target/`) is never committed.
 | Chromium OS sandbox | Disabled (container runs as root only; explicit `SFL_CONTAINER_NO_OS_SANDBOX=1`) |
 | Toolchain | Node 24.24.0, npm 11.4.2, Rust 1.92.0 |
 | Network | Package registries and GitHub release downloads only |
-| GitHub | Read access to Edge. Repository creation for `sentriface-live` refused (HTTP 403). No billing information available |
-| Hosted runners | None available without a repository |
+| GitHub | Read access to Edge. Repository creation for `sentriface-live` refused (HTTP 403); the owner then created it (public). Branch pushes, issues, PRs and Actions work through the REST API |
+| Hosted runners | `windows-latest` (Windows Server 2025 build 26100, AMD EPYC 7763, 4 vCPU, 16 GiB, Hyper-V video adapter, no GPU), `macos-15` (Apple M1 virtual, 3 vCPU, 7 GiB, Metal), `ubuntu-24.04` (AMD EPYC 7763, 4 vCPU, 16 GiB, no GPU). Free for public repositories |
 | Limits | One command may run at most 30 minutes; background processes do not survive between commands |

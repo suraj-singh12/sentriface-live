@@ -25,3 +25,14 @@ Unreleased engineering history. There are no releases.
 - WebGL fallback to Canvas 2D was reported as WebGL.
 - The narrow-window sidebar showed a horizontal scrollbar and clipped status dots.
 - Synthetic camera labels wrapped onto the next pixel row.
+
+### Fixed during hosted qualification (Windows, macOS, Linux runners)
+
+- Electron 45 no longer downloads its runtime on install; setup and CI now fetch it explicitly.
+- Bench messages over Electron's stdout did not arrive on Windows; the bench uses a private named pipe or Unix socket.
+- The smoke test failed on non-root Linux because the non-dumpable worker's environment is unreadable; that is now accepted as the stronger outcome.
+- retina H.265 key frames lacked parameter sets, so retina H.265 never decoded where hardware HEVC exists (macOS).
+- One short stall froze a tile for up to a GOP; stall tolerance widened (host 24 frames, decoder backlog 12).
+- The bench's synchronous PowerShell call blocked the main process on Windows and caused the drops it measured.
+- Renderer and generator clocks: latency now uses the wall clock (macOS drift).
+- Switching to the WebGL painter at run time reused a canvas that already held a 2D context, so WebGL silently fell back to 2D (seen on macOS, where WebGL is enabled). Each painter now gets a fresh canvas, and the smoke test checks the painter in use.

@@ -10,6 +10,8 @@
 | Node unit tests | `node --test tests/unit/*.test.cjs tests/unit/*.test.mjs` | Framing parser, window and asset policy, CSP, validation, store, launch options, camera session backpressure and backoff, measurement stamp, bench statistics |
 | End-to-end smoke | `node tests/e2e/smoke.mjs` | Real window and authenticated synthetic RTSP: video renders, stamps decode, frames are closed, workers report restrictions, no secret in worker argv or environment, lock within 100 ms with zero canvases, unlock restores, no surviving processes, only configuration files written, no credential in host output |
 | Measurements | `node bench/run.mjs --suite …` | See below |
+| Hosted CI | PRs into and pushes to `integration/standalone-live` | Unit tests and the smoke test on `windows-latest`, `macos-15` and `ubuntu-24.04` |
+| Hosted measurement | Push to `bench/<name>` (all platforms, full suites), `bench/<name>-windows-…` (Windows only), `bench/…-diag…` (smoke suite only), `bench/…-compare…` (painter comparison only) | Artifacts for 30 days; copy accepted results to an `evidence/*` branch |
 
 `./run.sh test` and `.\run.ps1 test` run all three test layers. On Linux without a display use `xvfb-run -a`.
 
@@ -25,6 +27,8 @@
 | `faults` | 5 s and 60 s outages, source restart, worker kill, renderer crash, lock cycles, layout and full-screen churn, idle lock, missing stream, six launch cycles | 6 min |
 | `compare` | Canvas 2D versus WebGL at 4 × 1080p, three runs each | 4 min |
 | `stability` | 4 × 1080p25 (`--stability-preset`) for `--stability-minutes` | as set |
+
+Each measurement window also records where frames went missing: generator frames and lag, worker drops, host credit drops and renderer receipts (`grid.pipeline`).
 
 Outputs go to `.bench/<timestamp>/` (or `--out DIR`): one JSON per scenario and `summary.json`. Aggregate several directories with `node bench/aggregate.mjs OUT.json DIR…` and print a digest with `node bench/digest.mjs DIR`. Screenshots and the walkthrough come from `node bench/showcase.mjs --out DIR`.
 
@@ -44,6 +48,9 @@ Outputs go to `.bench/<timestamp>/` (or `--out DIR`): one JSON per scenario and 
 | H.265 CRA key frames not recognised, so every H.265 frame was dropped | `hevc_cra_pictures_are_random_access_points` (Rust) | Observed 0 of 76 frames delivered before the fix |
 | Delivered fps under-reported | `delivered fps uses the span between the first and last report` | Yes (22 instead of 25) |
 | Worker crash after earlier outages waited the full 5 s backoff | `a successful connection resets the backoff so a later crash restarts quickly` | Yes |
+| retina H.265 key frames reached WebCodecs without VPS/SPS/PPS (macOS hosted: retina H.265 never decoded, FFmpeg did) | `detects_missing_parameter_sets` (Rust); hosted macOS rerun decoded retina H.265 at 25 fps | Shown on hosted macOS before and after |
+| Worker environment unreadable on non-root Linux made the smoke check fail | Smoke test accepts EACCES (the worker is non-dumpable) | Failed on the first Linux PR run |
+| Short stalls froze tiles for a GOP; the bench's synchronous PowerShell call caused such stalls on Windows | Pipeline counters; Windows diagnostic rerun 25 of 25 fps, 0 gaps | Windows diag run before: 24 host drops per camera in 9 s |
 
 ## Evidence custody
 

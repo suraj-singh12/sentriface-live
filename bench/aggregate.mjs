@@ -10,7 +10,11 @@ const [outFile, ...dirs] = process.argv.slice(2);
 const records = [];
 for (const dir of dirs) {
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".json") && !x.startsWith("summary"))) {
-    records.push({ dir: path.basename(dir), ...JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")) });
+    let record;
+    try { record = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); } catch { continue; }
+    // Only scenario records: other JSON (telemetry, earlier summaries) is skipped.
+    if (!record || typeof record.name !== "string" || !record.environment) continue;
+    records.push({ dir: path.basename(dir), ...record });
   }
 }
 const byName = (prefix) => records.filter((r) => r.name.startsWith(prefix) && r.ok && r.grid);
@@ -32,7 +36,7 @@ function configSummary(group) {
     gpuCpu: v((r) => r.grid.processes.byType.GPU?.cpuMean ?? 0), browserCpu: v((r) => r.grid.processes.byType.Browser?.cpuMean ?? 0),
     workersCpu: v((r) => r.grid.processes.workers.cpuMean), workersMemMiB: v((r) => r.grid.processes.workers.memMeanMiB),
     labCpu: v((r) => r.grid.processes.lab?.cpuMean ?? 0), memoryBasis: group[0].grid.processes.memoryBasis,
-    firstFrameMs: v((r) => Math.max(...Object.values(r.stream.sessionToFirstFrameMs || { x: 0 }))),
+    firstFrameMs: v((r) => Math.max(...Object.values(r.stream?.sessionToFirstFrameMs || { x: 0 }))),
     readyToShowMs: v((r) => r.startup.readyToShowMs), rendererReadyMs: v((r) => r.startup.rendererReadyMs),
     lockToHiddenMs: v((r) => r.timing?.lockToHiddenMs ?? null), unlockToVideoMs: v((r) => r.timing?.unlockToVideoMs ?? null),
     layoutMs: v((r) => Math.max(r.timing?.layoutToOneMs ?? 0, r.timing?.layoutBackMs ?? 0)), fullscreenEnterMs: v((r) => r.fullscreen?.enterMs ?? null),

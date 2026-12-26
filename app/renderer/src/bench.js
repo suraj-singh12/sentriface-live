@@ -19,7 +19,15 @@ export function unregisterTile(cameraId, decoder) {
 }
 
 export function tileStates() {
-  return [...tiles.values()].map((d) => ({ cameraId: d.cameraId, presented: d.stats.presented, firstPresentedAt: d.firstPresentedAt }));
+  return [...tiles.values()].map((d) => ({ cameraId: d.cameraId, presented: d.stats.presented, firstPresentedAt: d.firstPresentedAt, painter: d.painterKind, requestedPainter: d.requestedPainter }));
+}
+
+// Whether a fresh canvas can create a WebGL context on this machine.
+export function webglAvailable() {
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl');
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return Boolean(gl);
 }
 
 export function setBenchHandlers(next) {

@@ -49,6 +49,22 @@ try {
   await app.send("unlock");
   const back = await app.send("wait-streaming", { cameras: ["cam1", "cam2"], timeoutMs: 20000 });
   check("unlock restores the configured cameras", () => assert.equal(back.ok, true));
+  // Switching painter at run time must give each tile a fresh canvas. A reused
+  // canvas keeps its 2D context and WebGL silently falls back to 2D.
+  await app.send("renderer", { renderer: "webgl" });
+  let switched = null;
+  for (let i = 0; i < 100 && !switched; i++) {
+    const r = await app.send("tiles");
+    const tiles = r.tiles.filter((t) => t.cameraId === "cam1" || t.cameraId === "cam2");
+    if (tiles.length === 2 && tiles.every((t) => t.requestedPainter === "webgl" && t.firstPresentedAt)) switched = r;
+    else await sleep(200);
+  }
+  check("a painter switch uses WebGL wherever a fresh canvas can", () => {
+    assert.ok(switched, "tiles did not restart with the WebGL painter");
+    const expected = switched.webglAvailable ? "webgl" : "2d";
+    for (const t of switched.tiles) assert.equal(t.painter, expected, `${t.cameraId} painter ${t.painter}, WebGL available ${switched.webglAvailable}`);
+  });
+  console.log(`painter check: WebGL available ${switched?.webglAvailable}`);
   const quit = await app.quit();
   await sleep(1000);
   check("shutdown leaves no worker or Electron process", () => assert.deepEqual(survivingProcesses(), []));

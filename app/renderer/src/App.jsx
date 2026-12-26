@@ -11,7 +11,7 @@ import { CameraTile } from './components/CameraTile.jsx';
 import { LockScreen, StartScreen } from './components/SessionScreens.jsx';
 import { ManageCameras } from './components/ManageCameras.jsx';
 import { useIdleLock } from './useIdleLock.js';
-import { nextPaint, probeDecoders, setBenchHandlers, startBench, tileStates } from './bench.js';
+import { nextPaint, probeDecoders, setBenchHandlers, startBench, tileStates, webglAvailable } from './bench.js';
 
 const LAYOUTS = [
   { value: '1', label: <span className="seg-label"><IconSquare size={14} />1</span>, aria: 'One camera' },
@@ -111,7 +111,7 @@ export function App() {
       },
       lock: () => lock('bench'),
       unlock: async () => { const t0 = performance.now(); await unlock(); return { unlockMs: (await nextPaint()) - t0 }; },
-      tiles: () => ({ tiles: tileStates(), canvases: document.querySelectorAll('canvas').length, lockVisible: Boolean(document.querySelector('.lock-screen')) }),
+      tiles: () => ({ tiles: tileStates(), webglAvailable: webglAvailable(), canvases: document.querySelectorAll('canvas').length, lockVisible: Boolean(document.querySelector('.lock-screen')) }),
       renderer: async ({ renderer }) => { await updateWorkspace({ renderer }); return { ok: true }; },
       theme: async ({ theme }) => { await updateWorkspace({ theme }); await nextPaint(); return { ok: true }; },
       'manage-cameras': async ({ open }) => { setManageOpen(Boolean(open)); await nextPaint(); return { ok: true }; },

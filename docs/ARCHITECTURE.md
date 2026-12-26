@@ -24,22 +24,22 @@ flowchart LR
 |---|---|---|
 | Camera worker | [worker/src/](../worker/src/) | Connect to one RTSP source, depacketise, frame access units onto stdout, report status. Never decodes, never writes files. Two engines: `retina` (in-process Rust RTSP) and `ffmpeg` (test-only FFmpeg CLI remuxing to MPEG-TS, demuxed by [ts.rs](../worker/src/ts.rs)) |
 | Host | [app/main/main.cjs](../app/main/main.cjs) | Window, `app://live` protocol, session policy, bridge handlers, lock, shutdown |
-| Camera session | [app/main/camera-session.cjs](../app/main/camera-session.cjs) | Spawn and supervise one worker, parse framing, forward with at most six frames in flight, drop to the next key frame, restart with 0.5 to 5 s backoff |
+| Camera session | [app/main/camera-session.cjs](../app/main/camera-session.cjs) | Spawn and supervise one worker, parse framing, forward with at most 24 frames in flight, drop to the next key frame beyond that, restart with 0.5 to 5 s backoff |
 | Policy and validation | [policy.cjs](../app/main/policy.cjs), [validate.cjs](../app/main/validate.cjs) | Request, navigation, permission and asset rules; schema checks for every renderer input |
 | Store | [store.cjs](../app/main/store.cjs) | Camera list and workspace only, atomic writes, mode 0600 |
 | Preload | [app/preload/preload.cjs](../app/preload/preload.cjs) | Named operations only, ports handed to the page by same-window message |
 | Renderer | [app/renderer/src/](../app/renderer/src/) | Interface, tiles, decode and paint, idle lock |
-| Tile decoder | [tile-decoder.js](../app/renderer/src/media/tile-decoder.js) | Configure WebCodecs from the stream, bound the decode queue to three, close every frame, measure in bench mode |
+| Tile decoder | [tile-decoder.js](../app/renderer/src/media/tile-decoder.js) | Configure WebCodecs from the stream, bound the decode backlog to 12 frames, close every frame, measure in bench mode |
 | Lab | [lab/](../lab/) | Test-only MediaMTX and generators on loopback |
-| Bench | [bench/](../bench/) | Drives real windows over stdin/stdout and records measurements |
+| Bench | [bench/](../bench/) | Drives real windows over a private named pipe or Unix socket and records measurements |
 
 ## Data path for one frame
 
-1. retina receives RTP over the RTSP TCP connection and assembles an access unit in Annex B form, with parameter sets on key frames.
+1. retina receives RTP over the RTSP TCP connection and assembles an access unit in Annex B form. The worker makes sure every key frame carries its parameter sets (retina re-inserts them only on frames it flags as random access points).
 2. The worker frames it (`SL` · type · flags · length · timestamp · receive time · data). If its 4 MiB output queue would overflow, it drops frames until the next key frame.
-3. The host parses the frame. If the camera is paused (locked), has no tile, or six frames are already in flight, the frame is dropped and the next forwarded frame must be a key frame.
+3. The host parses the frame. If the camera is paused (locked), has no tile, or 24 frames are already in flight, the frame is dropped and the next forwarded frame must be a key frame.
 4. The frame crosses the MessagePort to the renderer as a copied `Uint8Array`. The renderer acknowledges it.
-5. If the decoder queue holds more than three chunks, the tile drops until the next key frame. Otherwise it decodes.
+5. If the decoder backlog exceeds 12 chunks (480 ms at 25 fps), the tile drops until the next key frame. Otherwise it decodes.
 6. On output the frame is painted letterboxed into a canvas no larger than the tile (and never larger than the video), then closed.
 
 ## Lifecycle

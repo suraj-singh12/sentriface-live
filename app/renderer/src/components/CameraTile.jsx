@@ -99,7 +99,8 @@ export function CameraTile({ index, camera, status, cameras, fullscreen, onToggl
       onDoubleClick={() => onToggleFullscreen(index)}
       onKeyDown={(e) => { if (e.key === 'f' || e.key === 'F' || e.key === 'Enter') { e.preventDefault(); onToggleFullscreen(index); } }}
     >
-      <canvas ref={canvasRef} className="tile-canvas" data-visible={showVideo || undefined} aria-hidden="true" />
+      {/* A canvas keeps its first context type, so a painter change needs a new element. */}
+      <canvas key={painter} ref={canvasRef} className="tile-canvas" data-visible={showVideo || undefined} aria-hidden="true" />
       <div className="tile-bar">
         <span className="tile-name">{camera.name}</span>
         <span className="tile-status" data-state={state}>
