@@ -58,6 +58,9 @@ jobs:
           path: .lab-runtime
           key: lab-${{ runner.os }}-${{ hashFiles('lab/runtime.json') }}
       - run: npm ci --no-audit --no-fund
+      # Electron 45 downloads its runtime lazily on first launch; fetch it now
+      # (verified against the package's checksums.json) so tests do not time out.
+      - run: node node_modules/electron/install.js
       - name: Linux display and Chromium sandbox helper
         if: runner.os == 'Linux'
         run: |
@@ -107,6 +110,9 @@ jobs:
           path: .lab-runtime
           key: lab-${{ runner.os }}-${{ hashFiles('lab/runtime.json') }}
       - run: npm ci --no-audit --no-fund
+      # Electron 45 downloads its runtime lazily on first launch; fetch it now
+      # (verified against the package's checksums.json) so tests do not time out.
+      - run: node node_modules/electron/install.js
       - name: Linux display and Chromium sandbox helper
         if: runner.os == 'Linux'
         run: |

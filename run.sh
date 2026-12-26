@@ -26,6 +26,8 @@ setup() {
   need node "Node.js 22.12 or later"
   need cargo "Rust 1.88 or later (https://rustup.rs)"
   [[ -d node_modules/electron ]] || npm ci --no-audit --no-fund
+  # Electron 45 fetches its runtime lazily; fetch it now (checksum-verified, skipped if present).
+  node node_modules/electron/install.js
   build
   node lab/lab.mjs fetch >/dev/null
 }

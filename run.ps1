@@ -27,6 +27,8 @@ function Setup {
   Need node "Node.js 22.12 or later"
   Need cargo "Rust 1.88 or later (https://rustup.rs)"
   if (-not (Test-Path node_modules\electron)) { Invoke-Checked { npm ci --no-audit --no-fund } }
+  # Electron 45 fetches its runtime lazily; fetch it now (checksum-verified, skipped if present).
+  Invoke-Checked { node node_modules/electron/install.js }
   Build
   Invoke-Checked { node lab/lab.mjs fetch | Out-Null }
 }
