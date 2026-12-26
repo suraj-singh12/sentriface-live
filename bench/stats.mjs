@@ -38,7 +38,7 @@ export function summariseTiles(reports, seconds, sourceFps) {
       codec: c.last.codec, engine: c.last.engine, painter: c.last.painter, size: c.last.size,
       deliveredFps: round(delivered), sourceFps, windowSeconds: round(spanS), deliveredRatio: round(delivered / sourceFps, 3),
       droppedPct: round((100 * gaps) / Math.max(1, presented + gaps), 2), gaps, duplicates: c.last.duplicates - c.first.duplicates,
-      decodeErrors: c.last.decodeErrors, droppedQueue: c.last.droppedQueue - c.first.droppedQueue, stampMisses: c.last.stampMisses - c.first.stampMisses,
+      received: c.last.received - c.first.received, decodeErrors: c.last.decodeErrors, droppedQueue: c.last.droppedQueue - c.first.droppedQueue, stampMisses: c.last.stampMisses - c.first.stampMisses,
       latencyP50: pct(c.latency, 50), latencyP95: pct(c.latency, 95), latencyP99: pct(c.latency, 99), latencySamples: c.latency.length,
       workerToPaintP50: pct(c.workerToPaint, 50), workerToPaintP95: pct(c.workerToPaint, 95),
       intervalP50: pct(c.intervals, 50), intervalP95: pct(c.intervals, 95), intervalTargetMs: round(1000 / sourceFps),

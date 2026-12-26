@@ -91,7 +91,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.platforms || '["windows-latest","macos-15","ubuntu-24.04"]') }}
+        # bench/*-windows-* branches measure on Windows only; bench/*-diag* branches run the smoke suite only.
+        os: ${{ fromJSON(inputs.platforms || (contains(github.ref_name, '-windows') && '["windows-latest"]' || '["windows-latest","macos-15","ubuntu-24.04"]')) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     steps:
@@ -132,7 +133,7 @@ jobs:
           SFL_WORKER: ${{ github.workspace }}/worker/target/release/sentriface-live-camera${{ runner.os == 'Windows' && '.exe' || '' }}
           SFL_REVISION: ${{ github.sha }}
         run: |
-          args="--suite ${{ inputs.suite || 'matrix,enginecore,codecs,faults,compare,stability' }} --stability-minutes ${{ inputs.stability_minutes || '15' }} --out bench-out"
+          args="--suite ${{ inputs.suite || (contains(github.ref_name, '-diag') && 'smoke' || 'matrix,enginecore,codecs,faults,compare,stability') }} --stability-minutes ${{ inputs.stability_minutes || '15' }} --out bench-out"
           mkdir -p bench-out
           # Windows: sample the GPU Video Decode engine during the first ten minutes of measurement.
           if [ "$RUNNER_OS" = "Windows" ]; then pwsh -File scripts/windows-gpu-telemetry.ps1 -Seconds 600 -Out bench-out/windows-gpu-telemetry.json & fi

@@ -79,11 +79,40 @@ async function startAndStream(app, cams, timeoutMs = 30000) {
   return { ok: s.ok, sessionToFirstFrameMs: first, sessionToAllFramesMs: s.ok ? Date.now() - t0 : null };
 }
 
+// Where frames go missing: generator lag, worker queue drops, host credit drops,
+// renderer receipts. Counters are cumulative; the window delta is reported.
+async function pipelineCounters(app, lab) {
+  const statuses = await app.send("statuses");
+  const out = {};
+  for (const [id, st] of Object.entries(statuses)) {
+    const gen = lab.cameras.get(id)?.events.filter((e) => e.event === "stats").at(-1) || null;
+    out[id] = { host: st.counters, worker: st.workerStats, generator: gen && { frames: gen.frames, lagMaxMs: gen.lagMaxMs, blocked: gen.blocked } };
+  }
+  return out;
+}
+
+function counterDelta(before, after) {
+  const out = {};
+  for (const [id, a] of Object.entries(after)) {
+    const b = before[id] || {};
+    const d = (x, y) => (typeof x === "number" && typeof y === "number" ? x - y : x);
+    out[id] = {
+      hostReceived: d(a.host?.received, b.host?.received), hostForwarded: d(a.host?.forwarded, b.host?.forwarded),
+      hostDroppedBackpressure: d(a.host?.droppedBackpressure, b.host?.droppedBackpressure), hostDroppedPaused: d(a.host?.droppedPaused, b.host?.droppedPaused),
+      workerFramesIn: d(a.worker?.framesIn, b.worker?.framesIn), workerDropped: d(a.worker?.dropped, b.worker?.dropped),
+      generatorFrames: d(a.generator?.frames, b.generator?.frames), generatorLagMaxMs: a.generator?.lagMaxMs ?? null, generatorBlocked: d(a.generator?.blocked, b.generator?.blocked),
+    };
+  }
+  return out;
+}
+
 async function collect(app, lab, seconds, fps) {
   const sampler = labSampler(lab);
+  const before = await pipelineCounters(app, lab);
   const c = await app.send("collect", { seconds }, (seconds + 30) * 1000);
   const labSamples = sampler.stop();
-  return { tiles: summariseTiles(c.tiles, seconds, fps), processes: summariseProcesses(c.samples, labSamples), rawSamples: c.samples.length, ioBytes: ioDelta(c.samples) };
+  const pipeline = counterDelta(before, await pipelineCounters(app, lab));
+  return { tiles: summariseTiles(c.tiles, seconds, fps), pipeline, processes: summariseProcesses(c.samples, labSamples), rawSamples: c.samples.length, ioBytes: ioDelta(c.samples) };
 }
 
 function ioDelta(samples) {
