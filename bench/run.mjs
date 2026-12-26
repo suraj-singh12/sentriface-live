@@ -19,6 +19,7 @@ const { values: opt } = parseArgs({ options: {
   reps: { type: "string", default: "" },
   seconds: { type: "string", default: "" },
   "stability-minutes": { type: "string", default: "15" },
+  "stability-preset": { type: "string", default: "1080p25" },
   screenshots: { type: "boolean", default: true },
 } });
 
@@ -352,14 +353,17 @@ async function suiteCompare() {
 
 async function suiteStability() {
   const minutes = Number(opt["stability-minutes"]);
-  const cams = camsFor(4, "720p25");
+  const preset = opt["stability-preset"];
+  const fps = PRESETS[preset].fps;
+  const cams = camsFor(4, preset);
   await withLab(cams, async (lab) => {
-    const { app, dataDir } = await launch(lab, cams);
+    // No operator input during an endurance run, so disable the inactivity lock for it.
+    const { app, dataDir } = await launch(lab, cams, { extraArgs: ["--idle-seconds=3600"] });
     await startAndStream(app, cams);
     await sleep(3000);
     const windows = [];
     for (let m = 0; m < minutes; m++) {
-      const w = await collect(app, lab, 60, 25);
+      const w = await collect(app, lab, 60, fps);
       const tiles = Object.values(w.tiles);
       windows.push({ minute: m + 1, deliveredFpsMean: mean(tiles.map((t) => t.deliveredFps)), latencyP95Max: Math.max(...tiles.map((t) => t.latencyP95 ?? 0)),
         gaps: tiles.reduce((a, t) => a + t.gaps, 0), appTreeMemMiB: w.processes.appTree.memMeanMiB, workersMemMiB: w.processes.workers.memMeanMiB,
@@ -375,7 +379,7 @@ async function suiteStability() {
       const b = mean(last);
       return { firstMiB: a, lastMiB: b, growthPct: a ? round((100 * (b - a)) / a, 2) : null };
     };
-    save(`stability-4x720p-${minutes}min`, { ok: true, minutes, windows, workerGrowth: growth("workersMemMiB"), treeGrowth: growth("appTreeMemMiB"), restarts: Object.fromEntries(Object.entries(statuses).map(([id, s]) => [id, s.counters.restarts])), end });
+    save(`stability-4x${preset}-${minutes}min`, { ok: true, preset, minutes, windows, workerGrowth: growth("workersMemMiB"), treeGrowth: growth("appTreeMemMiB"), restarts: Object.fromEntries(Object.entries(statuses).map(([id, s]) => [id, s.counters.restarts])), end });
   });
 }
 

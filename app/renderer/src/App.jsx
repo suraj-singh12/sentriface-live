@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
+import { useMediaQuery } from '@mantine/hooks';
 import { ActionIcon, Badge, Button, Menu, SegmentedControl, Tooltip, UnstyledButton, useMantineColorScheme } from '@mantine/core';
 import {
   IconCamera, IconChevronDown, IconLayoutGrid, IconLayoutSidebar, IconLock, IconMoon, IconSettings, IconSquare, IconSun,
@@ -22,7 +23,10 @@ const STATUS_DOT = { streaming: 'positive', connecting: 'info', reconnecting: 'w
 export function App() {
   const { state, statuses, apply, lockEvent } = useLiveState();
   const [fullscreen, setFullscreen] = useState(null);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsedByUser, setCollapsed] = useState(false);
+  // Narrow windows use the icon rail automatically; the toggle still works on wide ones.
+  const narrow = useMediaQuery('(max-width: 860px)');
+  const collapsed = collapsedByUser || Boolean(narrow);
   const [manageOpen, setManageOpen] = useState(false);
   const { setColorScheme } = useMantineColorScheme();
   const lockedAtRef = useRef(null);
@@ -131,7 +135,7 @@ export function App() {
           <img src="sentriface-icon-64.png" alt="" width="28" height="28" />
           <div className="shell-brand-copy"><strong>SentriFace Live</strong><small>Engineering prototype</small></div>
           <Tooltip label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} position="right">
-            <ActionIcon variant="subtle" color="gray" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} onClick={() => setCollapsed((c) => !c)}>
+            <ActionIcon variant="subtle" color="gray" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!collapsed} onClick={() => setCollapsed((c) => !c)} disabled={Boolean(narrow)}>
               <IconLayoutSidebar size={17} />
             </ActionIcon>
           </Tooltip>

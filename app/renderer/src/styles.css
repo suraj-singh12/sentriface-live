@@ -14,7 +14,7 @@ body { font-family: var(--sf-font); background: var(--sf-bg); color: var(--sf-te
 }
 .live-shell[data-collapsed] { --sf-sidebar-width: var(--sf-rail); }
 @media (max-width: 1100px) { .live-shell { --sf-sidebar-width: 204px; } }
-@media (max-width: 860px) { .live-shell:not([data-collapsed]) { --sf-sidebar-width: var(--sf-rail); } .live-shell .shell-brand-copy, .live-shell .shell-group-title, .live-shell .shell-nav-label, .live-shell .shell-soon, .live-shell .shell-account-copy, .live-shell .shell-account-chevron, .live-shell .demo-badge { display: none; } }
+@media (max-width: 860px) { .live-shell .demo-badge { display: none; } }
 
 .shell-sidebar { grid-row: 1 / -1; display: flex; flex-direction: column; min-height: 0; padding: 10px; background: var(--sf-sidebar); border-right: 1px solid var(--sf-line); }
 .shell-brand, .shell-destination, .shell-account { display: flex; align-items: center; gap: var(--sf-space-2); }
@@ -24,7 +24,7 @@ body { font-family: var(--sf-font); background: var(--sf-bg); color: var(--sf-te
 .shell-brand-copy strong, .shell-brand-copy small, .shell-account-copy strong, .shell-account-copy small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .shell-brand-copy strong { font-size: 14px; font-weight: 650; }
 .shell-brand-copy small, .shell-account-copy small { color: var(--sf-muted); font-size: 11px; line-height: 1.3; }
-.shell-groups { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; padding: 3px; }
+.shell-groups { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 3px; }
 .shell-group + .shell-group { margin-top: var(--sf-space-4); }
 .shell-group-title { padding: 0 var(--sf-space-2) var(--sf-space-1); color: var(--sf-muted); font-size: 11px; font-weight: 600; }
 .shell-destination, .shell-account { position: relative; width: 100%; min-height: var(--sf-control); padding: var(--sf-space-1) var(--sf-space-2); border-radius: var(--sf-radius); font-size: 13.5px; color: var(--sf-text); }
@@ -45,7 +45,7 @@ body { font-family: var(--sf-font); background: var(--sf-bg); color: var(--sf-te
 .shell-account-icon { color: var(--sf-accent); flex: none; }
 .shell-account-copy strong { font-size: 13px; font-weight: 600; }
 .shell-account-chevron { color: var(--sf-muted); flex: none; }
-[data-collapsed] .shell-brand { flex-direction: column; }
+[data-collapsed] .shell-brand { flex-direction: column; gap: 6px; }
 [data-collapsed] :is(.shell-brand-copy, .shell-group-title, .shell-nav-label, .shell-soon, .shell-account-copy, .shell-account-chevron) { display: none; }
 [data-collapsed] :is(.shell-destination, .shell-account) { justify-content: center; min-height: 38px; }
 [data-collapsed] .camera-dot { position: absolute; right: 6px; top: 7px; }
