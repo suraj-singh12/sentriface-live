@@ -1,7 +1,9 @@
 # SentriFace Live prototype qualification (SL-A01a).
 # Pull requests into the integration branch run unit tests and the end-to-end
 # smoke test on Windows, macOS Apple Silicon and Linux. The measured matrix runs
-# only on manual dispatch so that ordinary changes do not spend runner minutes.
+# only on manual dispatch or on a push to a dedicated bench/* branch, so that
+# ordinary changes do not spend runner minutes. (GitHub only offers manual
+# dispatch for workflows on the default branch, which stays governance-only.)
 # Synthetic streams only. Test-only FFmpeg and MediaMTX binaries are downloaded
 # by SHA-256 inside the job and never published.
 name: qualification
@@ -10,7 +12,7 @@ on:
   pull_request:
     branches: [integration/standalone-live]
   push:
-    branches: [integration/standalone-live]
+    branches: [integration/standalone-live, 'bench/**']
   workflow_dispatch:
     inputs:
       suite:
@@ -32,7 +34,7 @@ concurrency:
 
 jobs:
   test:
-    if: github.event_name != 'workflow_dispatch'
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/integration/standalone-live')
     strategy:
       fail-fast: false
       matrix:
@@ -81,11 +83,11 @@ jobs:
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a -s "-screen 0 1920x1200x24" node tests/e2e/smoke.mjs; else node tests/e2e/smoke.mjs; fi
 
   bench:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/bench/'))
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.platforms) }}
+        os: ${{ fromJSON(inputs.platforms || '["windows-latest","macos-15","ubuntu-24.04"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     steps:
@@ -123,12 +125,23 @@ jobs:
           SFL_WORKER: ${{ github.workspace }}/worker/target/release/sentriface-live-camera${{ runner.os == 'Windows' && '.exe' || '' }}
           SFL_REVISION: ${{ github.sha }}
         run: |
-          args="--suite ${{ inputs.suite }} --stability-minutes ${{ inputs.stability_minutes }} --out bench-out"
+          args="--suite ${{ inputs.suite || 'matrix,enginecore,codecs,faults,compare,stability' }} --stability-minutes ${{ inputs.stability_minutes || '15' }} --out bench-out"
+          mkdir -p bench-out
+          # Windows: sample the GPU Video Decode engine during the first ten minutes of measurement.
+          if [ "$RUNNER_OS" = "Windows" ]; then pwsh -File scripts/windows-gpu-telemetry.ps1 -Seconds 600 -Out bench-out/windows-gpu-telemetry.json & fi
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a -s "-screen 0 1920x1200x24" node bench/run.mjs $args; else node bench/run.mjs $args; fi
-      - name: Windows GPU decode telemetry (if any GPU engine exists)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: pwsh -File scripts/windows-gpu-telemetry.ps1 -Seconds 5 -Out bench-out/windows-gpu-telemetry.json
+          wait || true
+      - name: Screenshots and walkthrough
+        if: always()
+        shell: bash
+        env:
+          SFL_WORKER: ${{ github.workspace }}/worker/target/release/sentriface-live-camera${{ runner.os == 'Windows' && '.exe' || '' }}
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a -s "-screen 0 1920x1200x24" node bench/showcase.mjs --out bench-out/showcase; else node bench/showcase.mjs --out bench-out/showcase; fi
+      - name: Aggregate
+        if: always()
+        shell: bash
+        run: node bench/aggregate.mjs bench-out/summary-all.json bench-out || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
