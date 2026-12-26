@@ -1,0 +1,41 @@
+{
+  "comment": "Test-only synthetic laboratory binaries. Downloaded into .lab-runtime/ (ignored by Git), verified by SHA-256 before extraction, never redistributed and never part of the Live application.",
+  "ffmpeg": {
+    "linux-x64": {
+      "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-25-12-42/ffmpeg-n8.1.4-49-gaa9f7a5289-linux64-gpl-8.1.tar.xz",
+      "sha256": "9bc5ced59b0e478138c204d305d855a154219a205baccbcb9a9d240aa20c984c",
+      "binary": "ffmpeg-n8.1.4-49-gaa9f7a5289-linux64-gpl-8.1/bin/ffmpeg",
+      "licence": "GPL-3.0 build (x264, x265). Test generator only"
+    },
+    "win32-x64": {
+      "url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-25-12-42/ffmpeg-n8.1.4-49-gaa9f7a5289-win64-gpl-8.1.zip",
+      "sha256": "c6c56d330a9f9e3c494a5a4218fdb797b9dbb97ef2859c8087c57f283ddf5d40",
+      "binary": "ffmpeg-n8.1.4-49-gaa9f7a5289-win64-gpl-8.1/bin/ffmpeg.exe",
+      "licence": "GPL-3.0 build (x264, x265). Test generator only"
+    },
+    "darwin-arm64": {
+      "url": "https://files.pythonhosted.org/packages/dc/4d/6dd3d55215c69761ffcdd5042ac761cc8b70f2777f363e0e7850336523d0/imageio_ffmpeg-0.8.2-py3-none-macosx_12_0_arm64.whl",
+      "sha256": "113f7c0b6ea4bbc67005ddb0d8b63ed27a35b01c13c79ea9c459442f627aa4f3",
+      "binaryPattern": "imageio_ffmpeg/binaries/ffmpeg-",
+      "licence": "GPL build shipped in the imageio-ffmpeg wheel. libx265 availability unverified. Test generator only"
+    }
+  },
+  "mediamtx": {
+    "version": "v1.23.0",
+    "linux-x64": {
+      "url": "https://github.com/bluenviron/mediamtx/releases/download/v1.23.0/mediamtx_v1.23.0_linux_amd64.tar.gz",
+      "sha256": "cd82c51ba450f2a495a54e3a2780c63cfe06fc2686ef453171b71759f1c30bbc",
+      "binary": "mediamtx"
+    },
+    "win32-x64": {
+      "url": "https://github.com/bluenviron/mediamtx/releases/download/v1.23.0/mediamtx_v1.23.0_windows_amd64.zip",
+      "sha256": "4bd2a2d5347c9644faa1479aacfb6bd7d376870f4b27a60de829ac8d3c5a1534",
+      "binary": "mediamtx.exe"
+    },
+    "darwin-arm64": {
+      "url": "https://github.com/bluenviron/mediamtx/releases/download/v1.23.0/mediamtx_v1.23.0_darwin_arm64.tar.gz",
+      "sha256": "b1de2d7b13fa7c902c1bbd484f8ac90ff2b53cade58b1b893192aa734914b80a",
+      "binary": "mediamtx"
+    }
+  }
+}
