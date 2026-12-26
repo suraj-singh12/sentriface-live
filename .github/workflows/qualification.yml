@@ -1,0 +1,137 @@
+# SentriFace Live prototype qualification (SL-A01a).
+# Pull requests into the integration branch run unit tests and the end-to-end
+# smoke test on Windows, macOS Apple Silicon and Linux. The measured matrix runs
+# only on manual dispatch so that ordinary changes do not spend runner minutes.
+# Synthetic streams only. Test-only FFmpeg and MediaMTX binaries are downloaded
+# by SHA-256 inside the job and never published.
+name: qualification
+
+on:
+  pull_request:
+    branches: [integration/standalone-live]
+  push:
+    branches: [integration/standalone-live]
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: "Bench suites (comma separated): smoke, matrix, engines, codecs, faults, compare, stability"
+        default: "matrix,engines,codecs,faults,compare"
+      stability_minutes:
+        description: "Stability test length in minutes (15 to 60)"
+        default: "15"
+      platforms:
+        description: "Platforms to measure (JSON list)"
+        default: '["windows-latest","macos-15","ubuntu-24.04"]'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qualification-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    if: github.event_name != 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            worker/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('worker/Cargo.lock') }}
+      - uses: actions/cache@v4
+        with:
+          path: .lab-runtime
+          key: lab-${{ runner.os }}-${{ hashFiles('lab/runtime.json') }}
+      - run: npm ci --no-audit --no-fund
+      - name: Linux display and Chromium sandbox helper
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+          sudo chown root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+      - name: Build
+        shell: bash
+        run: |
+          (cd worker && cargo build --release --locked)
+          npx vite build --config vite.config.mjs --logLevel warn
+          node lab/lab.mjs fetch
+      - name: Unit tests
+        shell: bash
+        run: |
+          (cd worker && cargo test --release --locked)
+          node --test tests/unit/*.test.cjs tests/unit/*.test.mjs
+      - name: End-to-end smoke
+        shell: bash
+        env:
+          SFL_WORKER: ${{ github.workspace }}/worker/target/release/sentriface-live-camera${{ runner.os == 'Windows' && '.exe' || '' }}
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a -s "-screen 0 1920x1200x24" node tests/e2e/smoke.mjs; else node tests/e2e/smoke.mjs; fi
+
+  bench:
+    if: github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.platforms) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            worker/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('worker/Cargo.lock') }}
+      - uses: actions/cache@v4
+        with:
+          path: .lab-runtime
+          key: lab-${{ runner.os }}-${{ hashFiles('lab/runtime.json') }}
+      - run: npm ci --no-audit --no-fund
+      - name: Linux display and Chromium sandbox helper
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb
+          sudo chown root node_modules/electron/dist/chrome-sandbox
+          sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
+      - name: Build
+        shell: bash
+        run: |
+          (cd worker && cargo build --release --locked)
+          npx vite build --config vite.config.mjs --logLevel warn
+          node lab/lab.mjs fetch
+      - name: Measure
+        shell: bash
+        env:
+          SFL_WORKER: ${{ github.workspace }}/worker/target/release/sentriface-live-camera${{ runner.os == 'Windows' && '.exe' || '' }}
+          SFL_REVISION: ${{ github.sha }}
+        run: |
+          args="--suite ${{ inputs.suite }} --stability-minutes ${{ inputs.stability_minutes }} --out bench-out"
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a -s "-screen 0 1920x1200x24" node bench/run.mjs $args; else node bench/run.mjs $args; fi
+      - name: Windows GPU decode telemetry (if any GPU engine exists)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: pwsh -File scripts/windows-gpu-telemetry.ps1 -Seconds 5 -Out bench-out/windows-gpu-telemetry.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-${{ matrix.os }}-${{ github.sha }}
+          path: bench-out
+          retention-days: 30
