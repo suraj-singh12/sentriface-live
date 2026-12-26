@@ -7,6 +7,19 @@ const fs = require('node:fs');
 const path = require('node:path');
 const readline = require('node:readline');
 
+function childPidsOf(parents) {
+  if (!parents.length) return [];
+  const { execFileSync } = require('node:child_process');
+  try {
+    if (process.platform === 'win32') {
+      const filter = parents.map((p) => `ParentProcessId=${p}`).join(' or ');
+      return execFileSync('powershell.exe', ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "${filter}").ProcessId`], { encoding: 'utf8' }).split(/\s+/).filter(Boolean).map(Number);
+    }
+    const set = new Set(parents);
+    return execFileSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' }).split('\n').map((l) => l.trim().split(/\s+/).map(Number)).filter(([, pp]) => set.has(pp)).map(([p]) => p);
+  } catch { return []; }
+}
+
 function create(host, mode) {
   if (mode !== 'stdio' || app.isPackaged) throw new Error('bench mode requires an unpackaged stdio launch');
   let pidusage = null;
@@ -19,6 +32,7 @@ function create(host, mode) {
   let nextId = 1;
   let collecting = null;
   let latestTiles = [];
+  const childCache = new Map();
 
   const out = (record) => process.stdout.write(`SFLBENCH ${JSON.stringify(record)}\n`);
   const at = () => Date.now() - t0;
@@ -67,7 +81,13 @@ function create(host, mode) {
       pid: m.pid, type: m.type, name: m.name || m.serviceName || null, cpu: m.cpu.percentCPUUsage,
       workingSetKiB: m.memory.workingSetSize, peakKiB: m.memory.peakWorkingSetSize, privateKiB: m.memory.privateBytes ?? null,
     }));
-    const pids = Object.values(workerPids()).filter(Boolean);
+    // Include the worker's own children (the FFmpeg engine runs ffmpeg under it).
+    const direct = Object.values(workerPids()).filter(Boolean);
+    for (const p of direct) {
+      const cached = childCache.get(p);
+      if (!cached || cached.at < Date.now() - 15000) childCache.set(p, { at: Date.now(), kids: childPidsOf([p]) });
+    }
+    const pids = [...direct, ...direct.flatMap((p) => childCache.get(p)?.kids ?? [])];
     let workers = {};
     if (pidusage && pids.length) {
       try { workers = await pidusage(pids); } catch { workers = {}; }
@@ -176,12 +196,17 @@ function create(host, mode) {
     },
     async 'crash-renderer'() {
       const crashedAt = Date.now();
+      const phases = {};
+      const wc = host.window.webContents;
+      wc.once('render-process-gone', () => { phases.goneMs = Date.now() - crashedAt; });
+      wc.once('did-start-loading', () => { phases.startLoadingMs = Date.now() - crashedAt; });
+      wc.once('dom-ready', () => { phases.domReadyMs = Date.now() - crashedAt; });
       const loaded = new Promise((r) => host.window.webContents.once('did-finish-load', r));
       host.window.webContents.forcefullyCrashRenderer();
       await loaded;
       await new Promise((r) => setTimeout(r, 300));
       const lockedAfter = (await renderer('tiles')).lockVisible;
-      return { crashedAt, reloadedAt: Date.now(), reloadMs: Date.now() - crashedAt, lockedAfterReload: lockedAfter };
+      return { crashedAt, reloadedAt: Date.now(), reloadMs: Date.now() - crashedAt, phases, lockedAfterReload: lockedAfter };
     },
     async screenshot({ file }) {
       const image = await host.window.webContents.capturePage();

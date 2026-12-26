@@ -113,12 +113,15 @@ function listFiles(dir) {
 const camsFor = (n, preset, extra = {}) => Array.from({ length: n }, (_, i) => ({ id: `cam${i + 1}`, number: i + 1, preset, codec: "h264", profile: "high", ...extra }));
 
 // One measured configuration: launch, stream, measure grid, optionally fullscreen and layout/lock timings.
-async function scenario(name, { cams, engine = "retina", seconds = 15, fullscreen = true, timings = true, renderer = null, shot = null }) {
+async function scenario(name, { cams, engine = "retina", seconds = 15, fullscreen = true, timings = true, renderer = null, shot = null, randomStartMs = 0 }) {
   const fps = PRESETS[cams[0].preset].fps;
   return withLab(cams, async (lab) => {
     const { app, dataDir, startup } = await launch(lab, cams, { engine });
     try {
       if (renderer) await app.send("renderer", { renderer });
+      // Sample the GOP phase: first frame depends on when the next key frame arrives.
+      const startDelayMs = Math.round(Math.random() * randomStartMs);
+      if (startDelayMs) await sleep(startDelayMs);
       const stream = await startAndStream(app, cams);
       if (!stream.ok) return save(name, { ok: false, cams: cams.length, engine, startup, stream, diag: await app.send("statuses") });
       await sleep(1500);
@@ -150,7 +153,7 @@ async function scenario(name, { cams, engine = "retina", seconds = 15, fullscree
       }
       const diagnostics = await app.send("diagnostics");
       const end = await finish(app, dataDir);
-      return save(name, { ok: true, cams: cams.length, preset: cams[0].preset, codec: cams[0].codec, profile: cams[0].profile, engine, renderer: renderer || "2d", startup, stream, grid, fullscreen: fs1, timing, diagnostics, end });
+      return save(name, { ok: true, startDelayMs, gopSeconds: cams[0].gop ?? 2, cams: cams.length, preset: cams[0].preset, codec: cams[0].codec, profile: cams[0].profile, engine, renderer: renderer || "2d", startup, stream, grid, fullscreen: fs1, timing, diagnostics, end });
     } catch (error) {
       try { await app.quit(); } catch { /* gone */ }
       return save(name, { ok: false, error: String(error.message || error), stderr: app.stderr.slice(-1500) });
@@ -186,8 +189,21 @@ async function suiteEngines() {
       [1, "720p25", { profile: "main", bframes: 2 }, "h264-main-bframes2"], [1, "720p25", { gop: 1 }, "h264-high-gop1"], [1, "720p25", { gop: 4 }, "h264-high-gop4"],
       [1, "720p15", {}, "h264-high-15fps"], [1, "720p30", {}, "h264-high-30fps"],
     ]) {
-      log(`engine ${engine} ${n}x${preset} ${tag}`);
-      await scenario(`engine-${engine}-${n}x${preset}-${tag}`, { cams: camsFor(n, preset, extra), engine, seconds: secs, fullscreen: false, timings: false });
+      const reps = tag === "h264-high-gop2" && !opt.quick ? 3 : 1;
+      for (let r = 1; r <= reps; r++) {
+      log(`engine ${engine} ${n}x${preset} ${tag} rep ${r}`);
+      await scenario(`engine-${engine}-${n}x${preset}-${tag}-r${r}`, { cams: camsFor(n, preset, extra), engine, seconds: secs, fullscreen: false, timings: false, randomStartMs: 1000 * (extra.gop ?? 2) });
+      }
+    }
+  }
+}
+
+// Resource comparison with worker child processes counted (FFmpeg engine runs ffmpeg under the worker).
+async function suiteEngineCore() {
+  for (const engine of ["retina", "ffmpeg"]) {
+    for (const [n, preset] of [[1, "720p25"], [4, "720p25"], [4, "1080p25"]]) {
+      log(`engine-core ${engine} ${n}x${preset}`);
+      await scenario(`enginecore-${engine}-${n}x${preset}-h264-high`, { cams: camsFor(n, preset), engine, seconds: opt.quick ? 8 : 15, fullscreen: false, timings: false });
     }
   }
 }
@@ -363,7 +379,7 @@ async function suiteStability() {
   });
 }
 
-const suites = { smoke: [suiteSmoke], matrix: [suiteMatrix], engines: [suiteEngines], codecs: [suiteCodecs], faults: [suiteFaults], compare: [suiteCompare], stability: [suiteStability],
+const suites = { smoke: [suiteSmoke], matrix: [suiteMatrix], engines: [suiteEngines], enginecore: [suiteEngineCore], codecs: [suiteCodecs], faults: [suiteFaults], compare: [suiteCompare], stability: [suiteStability],
   all: [suiteMatrix, suiteEngines, suiteCodecs, suiteFaults, suiteCompare, suiteStability] };
 const chosen = opt.suite.split(",").flatMap((s) => suites[s] || (() => { throw new Error(`Unknown suite ${s}`); })());
 log(`SentriFace Live bench · ${opt.suite} · output ${opt.out}`);
