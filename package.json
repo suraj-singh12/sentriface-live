@@ -1,0 +1,33 @@
+{
+  "name": "sentriface-live",
+  "version": "0.1.0-dev",
+  "private": true,
+  "description": "SentriFace Live engineering prototype. Local camera viewing companion to SentriFace Edge.",
+  "license": "UNLICENSED",
+  "main": "app/main/main.cjs",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "dependencies": {
+    "@mantine/core": "9.3.0",
+    "@mantine/hooks": "9.3.0",
+    "@tabler/icons-react": "3.44.0",
+    "electron": "45.8.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.4.0",
+    "pidusage": "4.1.1",
+    "vite": "8.4.6"
+  },
+  "scripts": {
+    "build:ui": "vite build --config vite.config.mjs",
+    "test:unit": "node --test tests/unit/*.test.cjs tests/unit/*.test.mjs",
+    "test:e2e": "node tests/e2e/smoke.mjs",
+    "lab": "node lab/lab.mjs start",
+    "bench": "node bench/run.mjs"
+  },
+  "productName": "SentriFace Live"
+}

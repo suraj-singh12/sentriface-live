@@ -1,0 +1,218 @@
+'use strict';
+// Measurement control for unpackaged bench launches only (`--bench=stdio`).
+// The harness writes one JSON command per line to stdin and reads results from
+// stdout lines that start with "SFLBENCH ". Nothing here exists in normal use.
+const { app } = require('electron');
+const fs = require('node:fs');
+const path = require('node:path');
+const readline = require('node:readline');
+
+function create(host, mode) {
+  if (mode !== 'stdio' || app.isPackaged) throw new Error('bench mode requires an unpackaged stdio launch');
+  let pidusage = null;
+  try { pidusage = require('pidusage'); } catch { /* optional */ }
+  const t0 = Date.now();
+  const marks = [];
+  const notes = [];
+  const transitions = [];
+  const pending = new Map();
+  let nextId = 1;
+  let collecting = null;
+  let latestTiles = [];
+
+  const out = (record) => process.stdout.write(`SFLBENCH ${JSON.stringify(record)}\n`);
+  const at = () => Date.now() - t0;
+
+  function mark(name, extra = {}) {
+    const m = { name, at: at(), wall: Date.now(), ...extra };
+    marks.push(m);
+    out({ type: 'mark', ...m });
+  }
+
+  function note(kind, data) {
+    notes.push({ kind, at: at(), ...data });
+    if (notes.length > 2000) notes.shift();
+  }
+
+  function status(s) {
+    transitions.push({ id: s.id, state: s.state, reason: s.reason, wall: Date.now() });
+    if (transitions.length > 5000) transitions.shift();
+  }
+
+  function report(value) {
+    if (value.kind === 'tiles') {
+      latestTiles = value.payload.tiles;
+      if (collecting) collecting.tiles.push(value.payload);
+    } else if (value.kind === 'result') {
+      const waiter = pending.get(value.payload.id);
+      if (waiter) { pending.delete(value.payload.id); waiter(value.payload.result); }
+    }
+  }
+
+  function renderer(op, args = {}, timeoutMs = 15000) {
+    const id = nextId++;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => { pending.delete(id); resolve({ error: 'renderer_timeout' }); }, timeoutMs);
+      pending.set(id, (r) => { clearTimeout(timer); resolve(r); });
+      host.window?.webContents.send('live-event', { type: 'bench', id, op, args });
+    });
+  }
+
+  function workerPids() {
+    return Object.fromEntries([...host.sessions].map(([id, s]) => [id, s.child?.pid ?? null]));
+  }
+
+  async function sample() {
+    const metrics = app.getAppMetrics().map((m) => ({
+      pid: m.pid, type: m.type, name: m.name || m.serviceName || null, cpu: m.cpu.percentCPUUsage,
+      workingSetKiB: m.memory.workingSetSize, peakKiB: m.memory.peakWorkingSetSize, privateKiB: m.memory.privateBytes ?? null,
+    }));
+    const pids = Object.values(workerPids()).filter(Boolean);
+    let workers = {};
+    if (pidusage && pids.length) {
+      try { workers = await pidusage(pids); } catch { workers = {}; }
+    }
+    // Memory basis: Linux PSS (shared pages apportioned) where readable; otherwise
+    // Electron's private bytes (Windows, macOS) or working set as a last resort.
+    const pss = (pid) => {
+      try { return Number(/Pss:\s+(\d+) kB/.exec(fs.readFileSync(`/proc/${pid}/smaps_rollup`, 'utf8'))[1]); } catch { return null; }
+    };
+    let memoryBasis = 'workingSet';
+    if (process.platform === 'linux') {
+      for (const m of metrics) m.pssKiB = pss(m.pid);
+      for (const pid of pids) if (workers[pid]) workers[pid].pssKiB = pss(pid);
+      memoryBasis = metrics.every((m) => m.pssKiB != null) ? 'pss' : 'workingSet';
+    } else if (metrics.every((m) => m.privateKiB != null)) memoryBasis = 'private';
+    const io = {};
+    if (process.platform === 'linux') {
+      for (const pid of [...metrics.map((m) => m.pid), ...pids]) {
+        try {
+          const text = fs.readFileSync(`/proc/${pid}/io`, 'utf8');
+          io[pid] = Number(/write_bytes: (\d+)/.exec(text)[1]);
+        } catch { /* gone */ }
+      }
+    }
+    return { wall: Date.now(), memoryBasis, metrics, workers: Object.fromEntries(Object.entries(workers).map(([pid, v]) => [pid, { cpu: v.cpu, memory: v.memory, pssKiB: v.pssKiB ?? null }])), workerPids: workerPids(), io };
+  }
+
+  async function waitStreaming(cameras, timeoutMs) {
+    const start = Date.now();
+    for (;;) {
+      const r = await renderer('tiles');
+      const tiles = r.tiles || [];
+      const ready = cameras.every((id) => tiles.some((t) => t.cameraId === id && t.firstPresentedAt));
+      if (ready) {
+        return { ok: true, waitedMs: Date.now() - start, firstPresented: Object.fromEntries(tiles.map((t) => [t.cameraId, t.firstPresentedAt])), wall: Date.now() };
+      }
+      if (Date.now() - start > timeoutMs) return { ok: false, waitedMs: Date.now() - start, tiles };
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+
+  async function presentedIncrease(cameraId, timeoutMs) {
+    const first = (await renderer('tiles')).tiles?.find((t) => t.cameraId === cameraId)?.presented ?? 0;
+    const start = Date.now();
+    for (;;) {
+      const now = (await renderer('tiles')).tiles?.find((t) => t.cameraId === cameraId)?.presented ?? 0;
+      if (now > first) return Date.now();
+      if (Date.now() - start > timeoutMs) return null;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  }
+
+  // Hardware decoding evidence available inside the application: Chromium's GPU
+  // feature status, the GPU devices, and a support probe per codec and preference.
+  // A decode that succeeds under prefer-hardware is recorded separately by the
+  // bench. OS telemetry (Windows GPU Video Decode engine) is sampled by the harness.
+  async function diagnostics() {
+    const gpu = await app.getGPUInfo('basic').catch(() => null);
+    const devices = gpu?.gpuDevice?.map((d) => ({ vendorId: d.vendorId, deviceId: d.deviceId, active: d.active, driverVendor: d.driverVendor || null, driverVersion: d.driverVersion || null })) ?? [];
+    const probe = await renderer('decoder-probe', {}, 20000);
+    return { featureStatus: app.getGPUFeatureStatus(), gpuDevices: devices, decoderSupport: probe, decoderPreference: host.launch.decoderPreference };
+  }
+
+  const commands = {
+    async 'wait-renderer'({ timeoutMs = 30000 }) {
+      const start = Date.now();
+      while (Date.now() - start < timeoutMs) {
+        const r = await renderer('tiles', {}, 1000);
+        if (!r.error) return { ok: true, waitedMs: Date.now() - start };
+      }
+      return { ok: false };
+    },
+    'start-demo': () => renderer('start-demo'),
+    'wait-streaming': ({ cameras, timeoutMs = 30000 }) => waitStreaming(cameras, timeoutMs),
+    layout: ({ layout }) => renderer('layout', { layout }),
+    fullscreen: ({ index }) => renderer('fullscreen', { index }),
+    lock: () => renderer('lock'),
+    unlock: () => renderer('unlock'),
+    tiles: () => renderer('tiles'),
+    theme: ({ theme }) => renderer('theme', { theme }),
+    renderer: ({ renderer: kind }) => renderer('renderer', { renderer: kind }),
+    'manage-cameras': ({ open }) => renderer('manage-cameras', { open }),
+    'idle-state': () => renderer('idle-state'),
+    statuses: () => Object.fromEntries([...host.sessions].map(([id, s]) => [id, s.snapshot()])),
+    session: () => host.session,
+    transitions: ({ since = 0 }) => transitions.filter((t) => t.wall >= since),
+    async collect({ seconds }) {
+      collecting = { tiles: [], samples: [] };
+      await sample();
+      const end = Date.now() + seconds * 1000;
+      while (Date.now() < end) {
+        await new Promise((r) => setTimeout(r, 1000));
+        collecting.samples.push(await sample());
+      }
+      const result = collecting;
+      collecting = null;
+      return result;
+    },
+    async 'kill-worker'({ camera }) {
+      const s = host.sessions.get(camera);
+      if (!s?.child) return { error: 'no_worker' };
+      const killedAt = Date.now();
+      s.child.kill('SIGKILL');
+      const resumed = await presentedIncrease(camera, 30000);
+      return { killedAt, resumedAt: resumed, recoveryMs: resumed ? resumed - killedAt : null };
+    },
+    async 'crash-renderer'() {
+      const crashedAt = Date.now();
+      const loaded = new Promise((r) => host.window.webContents.once('did-finish-load', r));
+      host.window.webContents.forcefullyCrashRenderer();
+      await loaded;
+      await new Promise((r) => setTimeout(r, 300));
+      const lockedAfter = (await renderer('tiles')).lockVisible;
+      return { crashedAt, reloadedAt: Date.now(), reloadMs: Date.now() - crashedAt, lockedAfterReload: lockedAfter };
+    },
+    async screenshot({ file }) {
+      const image = await host.window.webContents.capturePage();
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, image.toPNG());
+      return { file, size: image.getSize() };
+    },
+    diagnostics,
+    resize: ({ width, height }) => { host.window.setContentSize(width, height); return { ok: true }; },
+    sample,
+    quit: () => { setTimeout(() => app.quit(), 10); return { ok: true }; },
+  };
+
+  const rl = readline.createInterface({ input: process.stdin });
+  rl.on('line', async (line) => {
+    let command;
+    try { command = JSON.parse(line); } catch { return out({ type: 'error', error: 'bad_command' }); }
+    const fn = commands[command.cmd];
+    const started = Date.now();
+    let result;
+    try { result = fn ? await fn(command.args || {}) : { error: 'unknown_command' }; } catch (error) { result = { error: String(error.message || error) }; }
+    out({ type: 'result', seq: command.seq, cmd: command.cmd, startedAt: started, endedAt: Date.now(), result });
+  });
+  rl.on('close', () => { if (!host.closing) app.quit(); });
+
+  mark('main-start', { since: host.startedAt, osSandbox: host.osSandbox, platform: process.platform, arch: process.arch, electron: process.versions.electron, chrome: process.versions.chrome });
+  return {
+    mark, note, status, report,
+    async finish() { mark('shutdown-end', { notes: notes.slice(-50) }); },
+    get latestTiles() { return latestTiles; },
+  };
+}
+
+module.exports = { create };
