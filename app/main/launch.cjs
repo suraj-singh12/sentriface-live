@@ -40,7 +40,9 @@ function parseLaunch(argv, { packaged, env }) {
     bench: value(argv, 'bench'),
     hidden: argv.includes('--hidden'),
     allowDebug: env.SFL_ALLOW_DEVTOOLS === '1',
-    idleSeconds: idleSeconds ? Math.max(1, Math.min(3600, Number(idleSeconds))) : null,
+    // Unpackaged test override of the inactivity limit, up to 48 hours so a
+    // 24-hour endurance run is not cut short by the lock it is not measuring.
+    idleSeconds: idleSeconds ? Math.max(1, Math.min(172800, Number(idleSeconds))) : null,
     lockedDisconnectMs: value(argv, 'locked-disconnect-ms') ? Number(value(argv, 'locked-disconnect-ms')) : null,
     credentials,
     decoderPreference,

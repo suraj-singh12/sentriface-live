@@ -132,6 +132,14 @@ test('store writes only configuration, atomically, and recovers from corrupt fil
   assert.equal(ws.renderer, 'webgl');
 });
 
+test('the inactivity override is bounded to between 1 second and 48 hours', () => {
+  const env = { SFL_WORKER: '/w' };
+  assert.equal(parseLaunch(['--idle-seconds=0.2'], { packaged: false, env }).idleSeconds, 1);
+  assert.equal(parseLaunch(['--idle-seconds=7800'], { packaged: false, env }).idleSeconds, 7800);
+  assert.equal(parseLaunch(['--idle-seconds=999999'], { packaged: false, env }).idleSeconds, 172800);
+  assert.equal(parseLaunch([], { packaged: false, env }).idleSeconds, null);
+});
+
 test('launch options refuse packaged runs, network data paths and unknown scopes', () => {
   const env = { SFL_WORKER: '/w' };
   assert.throws(() => parseLaunch([], { packaged: true, env }), /Packaged/);

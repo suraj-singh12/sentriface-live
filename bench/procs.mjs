@@ -45,9 +45,12 @@ export async function usage(pids) {
 export function labSampler(lab) {
   const samples = [];
   let running = true;
+  // Look the lab processes up once per window: on Windows each child lookup is a
+  // synchronous PowerShell query that would stall the bench every sample.
+  const pids = labPids(lab);
   (async () => {
     while (running) {
-      samples.push(await usage(labPids(lab)));
+      samples.push(await usage(pids));
       // On Windows every sample starts a PowerShell WMI query; sample less often there.
       await new Promise((r) => setTimeout(r, process.platform === "win32" ? 5000 : 1000));
     }

@@ -28,7 +28,7 @@ Nothing is installed globally. JavaScript packages go to `node_modules/`, the wo
 
 `dev` starts the lab on `127.0.0.1:8554` (set `SFL_LAB_PORT` to change it) and opens the window. Choose **Start demonstration session**. Close the window or press Ctrl-C to stop; the lab stops with it.
 
-Useful launch options (after `npx electron .`): `--data-dir=PATH`, `--lab-port=N`, `--idle-seconds=N` (testing only), `--decoder-preference=prefer-hardware|no-preference|prefer-software`, `--scope=private` (allows private-range camera addresses for hardware trials), `--window=WxH`.
+Useful launch options (after `npx electron .`): `--data-dir=PATH`, `--lab-port=N`, `--idle-seconds=N` (testing only, 1 s to 48 h), `--decoder-preference=prefer-hardware|no-preference|prefer-software`, `--scope=private` (allows private-range camera addresses for hardware trials), `--window=WxH`.
 
 ## Where to change what
 

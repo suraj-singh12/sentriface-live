@@ -390,8 +390,9 @@ async function suiteStability() {
   const fps = PRESETS[preset].fps;
   const cams = camsFor(4, preset);
   await withLab(cams, async (lab) => {
-    // No operator input during an endurance run, so disable the inactivity lock for it.
-    const { app, dataDir } = await launch(lab, cams, { extraArgs: ["--idle-seconds=3600"] });
+    // No operator input during an endurance run, so keep the inactivity lock out of
+    // it: twice the planned duration plus an hour, because windows can overrun.
+    const { app, dataDir } = await launch(lab, cams, { extraArgs: [`--idle-seconds=${minutes * 120 + 3600}`] });
     await startAndStream(app, cams);
     await sleep(3000);
     const windows = [];

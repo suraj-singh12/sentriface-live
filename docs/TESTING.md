@@ -37,7 +37,7 @@ Outputs go to `.bench/<timestamp>/` (or `--out DIR`): one JSON per scenario and 
 - Timing and stamp methodology: [PERFORMANCE · method](PERFORMANCE.md#method).
 - Frame rate uses the time actually spanned by the reports. The first version used the nominal window and under-reported (22 of 25 fps); the regression test in `tests/unit/stats.test.mjs` fails on that formula.
 - Engine first-frame runs randomise the start phase within one GOP.
-- Endurance runs disable the inactivity lock (`--idle-seconds=3600`) because nobody touches the window.
+- Endurance runs set the inactivity limit to twice the planned duration plus an hour (`--idle-seconds`, at most 48 hours) because nobody touches the window. A hosted Windows run whose measurement windows overran (about 87 s each) was locked by the earlier fixed 3600 s limit at minute 41, as designed.
 
 ## Regression tests added for defects found here
 

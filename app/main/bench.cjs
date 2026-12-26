@@ -112,6 +112,11 @@ function create(host, mode) {
       // pidusage starts a PowerShell WMI query per call on Windows, which takes
       // seconds on a loaded machine. Refresh in the background every 5 s and use
       // the latest answer, so sampling never waits on it.
+      // The first answer is awaited, so no window starts without worker figures.
+      if (!workerUsage.at && !workerUsage.pending) {
+        try { workerUsage.value = await pidusage(pids); } catch { /* retried below */ }
+        workerUsage.at = Date.now();
+      }
       if (!workerUsage.pending && workerUsage.at < Date.now() - 5000) {
         workerUsage.pending = true;
         pidusage(pids).then((v) => { workerUsage.value = v; }).catch(() => {}).finally(() => { workerUsage.at = Date.now(); workerUsage.pending = false; });
