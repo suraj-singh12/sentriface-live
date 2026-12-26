@@ -7,8 +7,10 @@ const { EventEmitter } = require('node:events');
 const { FrameParser } = require('./framing.cjs');
 
 // Frames in flight to the renderer before new non-key frames are dropped.
-// Each drop costs up to one GOP, so tolerate short renderer stalls.
-const MAX_IN_FLIGHT = 10;
+// Each drop freezes the tile until the next key frame (up to one GOP). After a
+// short stall frames arrive in a burst that the decoder clears quickly, so
+// tolerate about one second of frames rather than dropping at once.
+const MAX_IN_FLIGHT = 24;
 const BACKOFF_MS = [500, 1000, 2000, 4000, 5000];
 const PERMANENT = new Set(['unsupported_codec', 'no_video_stream', 'destination_not_allowed', 'credentials_in_url',
   'scheme_not_rtsp', 'host_not_ip_literal', 'url_invalid', 'url_too_long', 'credentials_unsupported_by_engine',

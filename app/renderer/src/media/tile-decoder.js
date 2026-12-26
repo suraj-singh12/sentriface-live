@@ -8,8 +8,8 @@ import { WebGLPainter, createPainter } from './painters.js';
 
 // Absorb short stalls: each overflow forces a wait for the next key frame (up to
 // one GOP of frozen video), so the bound is set by latency, not by a tiny count.
-// 8 frames is 320 ms at 25 fps, inside the 500 ms target.
-const MAX_DECODE_QUEUE = 8;
+// 12 frames is 480 ms at 25 fps; a backlog that large means decoding cannot keep up.
+const MAX_DECODE_QUEUE = 12;
 const RING = 900;
 
 // Wall clock for comparisons with timestamps from other processes (generator,

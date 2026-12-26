@@ -10,17 +10,23 @@ const path = require('node:path');
 const readline = require('node:readline');
 const net = require('node:net');
 
+// Asynchronous on purpose: a synchronous PowerShell call here blocked the main
+// process for about a second on Windows and caused the frame drops it measured.
 function childPidsOf(parents) {
-  if (!parents.length) return [];
-  const { execFileSync } = require('node:child_process');
-  try {
+  if (!parents.length) return Promise.resolve([]);
+  const { execFile } = require('node:child_process');
+  return new Promise((resolve) => {
+    const done = (error, stdout) => resolve(error ? [] : stdout);
     if (process.platform === 'win32') {
       const filter = parents.map((p) => `ParentProcessId=${p}`).join(' or ');
-      return execFileSync('powershell.exe', ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "${filter}").ProcessId`], { encoding: 'utf8' }).split(/\s+/).filter(Boolean).map(Number);
+      execFile('powershell.exe', ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "${filter}").ProcessId`], { encoding: 'utf8', windowsHide: true },
+        (e, out) => done(e, String(out || '').split(/\s+/).filter(Boolean).map(Number)));
+    } else {
+      const set = new Set(parents);
+      execFile('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' },
+        (e, out) => done(e, String(out || '').split('\n').map((l) => l.trim().split(/\s+/).map(Number)).filter(([, pp]) => set.has(pp)).map(([p]) => p)));
     }
-    const set = new Set(parents);
-    return execFileSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' }).split('\n').map((l) => l.trim().split(/\s+/).map(Number)).filter(([, pp]) => set.has(pp)).map(([p]) => p);
-  } catch { return []; }
+  });
 }
 
 function create(host, mode) {
@@ -93,7 +99,10 @@ function create(host, mode) {
     const direct = Object.values(workerPids()).filter(Boolean);
     for (const p of direct) {
       const cached = childCache.get(p);
-      if (!cached || cached.at < Date.now() - 15000) childCache.set(p, { at: Date.now(), kids: childPidsOf([p]) });
+      if (!cached || cached.at < Date.now() - 15000) {
+        childCache.set(p, { at: Date.now(), kids: cached?.kids ?? [] });
+        childPidsOf([p]).then((kids) => { childCache.set(p, { at: Date.now(), kids }); });
+      }
     }
     const pids = [...direct, ...direct.flatMap((p) => childCache.get(p)?.kids ?? [])];
     let workers = {};

@@ -185,7 +185,7 @@ test('camera session sends secrets only on stdin and bounds frames in flight', a
   c.stdout.write(frame(false, 1, [1]));
   await new Promise((r) => setImmediate(r));
   assert.equal(port.messages.filter((m) => m.type === 'chunk').length, 0, 'waits for a key frame');
-  for (let i = 0; i < 20; i++) c.stdout.write(frame(i === 0, i, [i]));
+  for (let i = 0; i < MAX_IN_FLIGHT + 14; i++) c.stdout.write(frame(i === 0, i, [i]));
   await new Promise((r) => setImmediate(r));
   assert.equal(port.messages.filter((m) => m.type === 'chunk').length, MAX_IN_FLIGHT, 'no more than the in-flight limit without acks');
   port.ack(MAX_IN_FLIGHT);
