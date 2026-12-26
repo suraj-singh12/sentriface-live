@@ -90,6 +90,8 @@ function create(host, mode) {
     return Object.fromEntries([...host.sessions].map(([id, s]) => [id, s.child?.pid ?? null]));
   }
 
+  const workerUsage = { at: 0, pending: false, value: {} };
+
   async function sample() {
     const metrics = app.getAppMetrics().map((m) => ({
       pid: m.pid, type: m.type, name: m.name || m.serviceName || null, cpu: m.cpu.percentCPUUsage,
@@ -106,7 +108,16 @@ function create(host, mode) {
     }
     const pids = [...direct, ...direct.flatMap((p) => childCache.get(p)?.kids ?? [])];
     let workers = {};
-    if (pidusage && pids.length) {
+    if (pidusage && pids.length && process.platform === 'win32') {
+      // pidusage starts a PowerShell WMI query per call on Windows, which takes
+      // seconds on a loaded machine. Refresh in the background every 5 s and use
+      // the latest answer, so sampling never waits on it.
+      if (!workerUsage.pending && workerUsage.at < Date.now() - 5000) {
+        workerUsage.pending = true;
+        pidusage(pids).then((v) => { workerUsage.value = v; }).catch(() => {}).finally(() => { workerUsage.at = Date.now(); workerUsage.pending = false; });
+      }
+      workers = Object.fromEntries(pids.filter((p) => workerUsage.value[p]).map((p) => [p, workerUsage.value[p]]));
+    } else if (pidusage && pids.length) {
       try { workers = await pidusage(pids); } catch { workers = {}; }
     }
     // Memory basis: Linux PSS (shared pages apportioned) where readable; otherwise

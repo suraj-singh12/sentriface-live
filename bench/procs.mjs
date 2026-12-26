@@ -48,7 +48,8 @@ export function labSampler(lab) {
   (async () => {
     while (running) {
       samples.push(await usage(labPids(lab)));
-      await new Promise((r) => setTimeout(r, 1000));
+      // On Windows every sample starts a PowerShell WMI query; sample less often there.
+      await new Promise((r) => setTimeout(r, process.platform === "win32" ? 5000 : 1000));
     }
   })();
   return { stop: () => { running = false; return samples; } };

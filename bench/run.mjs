@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { Lab, PRESETS, sleep } from "../lab/labctl.mjs";
-import { AppDriver, survivingProcesses, tempDataDir } from "./driver.mjs";
+import { AppDriver, quitAllApps, survivingProcesses, tempDataDir } from "./driver.mjs";
 import { labSampler } from "./procs.mjs";
 import { mean, median, pct, round, summariseProcesses, summariseTiles } from "./stats.mjs";
 import { ROOT } from "../scripts/paths.mjs";
@@ -395,16 +395,6 @@ async function suiteStability() {
     await startAndStream(app, cams);
     await sleep(3000);
     const windows = [];
-    for (let m = 0; m < minutes; m++) {
-      const w = await collect(app, lab, 60, fps);
-      const tiles = Object.values(w.tiles);
-      windows.push({ minute: m + 1, deliveredFpsMean: mean(tiles.map((t) => t.deliveredFps)), latencyP95Max: Math.max(...tiles.map((t) => t.latencyP95 ?? 0)),
-        gaps: tiles.reduce((a, t) => a + t.gaps, 0), appTreeMemMiB: w.processes.appTree.memMeanMiB, workersMemMiB: w.processes.workers.memMeanMiB,
-        rendererMemMiB: w.processes.byType.Tab?.memMeanMiB ?? null, gpuMemMiB: w.processes.byType.GPU?.memMeanMiB ?? null, appTreeCpu: w.processes.appTree.cpuMean, labCpu: w.processes.lab?.cpuMean ?? null });
-      log(`stability minute ${m + 1}/${minutes}`, JSON.stringify(windows.at(-1)));
-    }
-    const statuses = await app.send("statuses");
-    const end = await finish(app, dataDir);
     const growth = (key) => {
       const first = windows.slice(0, Math.min(3, windows.length)).map((w) => w[key]);
       const last = windows.slice(-3).map((w) => w[key]);
@@ -412,6 +402,18 @@ async function suiteStability() {
       const b = mean(last);
       return { firstMiB: a, lastMiB: b, growthPct: a ? round((100 * (b - a)) / a, 2) : null };
     };
+    for (let m = 0; m < minutes; m++) {
+      const w = await collect(app, lab, 60, fps);
+      const tiles = Object.values(w.tiles);
+      windows.push({ minute: m + 1, deliveredFpsMean: mean(tiles.map((t) => t.deliveredFps)), latencyP95Max: Math.max(...tiles.map((t) => t.latencyP95 ?? 0)),
+        gaps: tiles.reduce((a, t) => a + t.gaps, 0), appTreeMemMiB: w.processes.appTree.memMeanMiB, workersMemMiB: w.processes.workers.memMeanMiB,
+        rendererMemMiB: w.processes.byType.Tab?.memMeanMiB ?? null, gpuMemMiB: w.processes.byType.GPU?.memMeanMiB ?? null, appTreeCpu: w.processes.appTree.cpuMean, labCpu: w.processes.lab?.cpuMean ?? null });
+      log(`stability minute ${m + 1}/${minutes}`, JSON.stringify(windows.at(-1)));
+      // Keep what has been measured if a later window fails or the job is stopped.
+      save(`stability-4x${preset}-${minutes}min`, { ok: false, partial: true, preset, minutes, windowsCompleted: windows.length, windows, workerGrowth: growth("workersMemMiB"), treeGrowth: growth("appTreeMemMiB") });
+    }
+    const statuses = await app.send("statuses");
+    const end = await finish(app, dataDir);
     save(`stability-4x${preset}-${minutes}min`, { ok: true, preset, minutes, windows, workerGrowth: growth("workersMemMiB"), treeGrowth: growth("appTreeMemMiB"), restarts: Object.fromEntries(Object.entries(statuses).map(([id, s]) => [id, s.counters.restarts])), end });
   });
 }
@@ -424,4 +426,8 @@ for (const fn of chosen) {
   try { await fn(); } catch (error) { log(`suite error: ${error.stack}`); save(`suite-error-${fn.name}`, { ok: false, error: String(error.stack || error) }); }
 }
 fs.writeFileSync(path.join(opt.out, "summary.json"), JSON.stringify({ environment, suite: opt.suite, results: results.map((r) => r.name) }, null, 1));
+// A suite that failed part-way may have left its application running.
+await quitAllApps();
 log("done");
+// Suite errors are recorded in the output; do not let a stray handle keep the job alive.
+process.exit(0);

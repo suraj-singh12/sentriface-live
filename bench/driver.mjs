@@ -8,6 +8,15 @@ import path from "node:path";
 import { electronCommand } from "../scripts/electron-cmd.mjs";
 import { ROOT, workerBinary } from "../scripts/paths.mjs";
 
+// Launches still running, so a failed suite cannot leave Electron behind.
+const running = new Set();
+
+export async function quitAllApps() {
+  for (const app of [...running]) {
+    try { await app.quit(10000); } catch { /* already gone */ }
+  }
+}
+
 export class AppDriver {
   constructor({ dataDir, labPort, ffmpeg, window = "1440x900", env = {}, extraArgs = [], log = () => {} }) {
     this.dataDir = dataDir;
@@ -26,6 +35,7 @@ export class AppDriver {
   }
 
   start() {
+    running.add(this);
     const { binary, extra } = electronCommand();
     // Private control channel: a named pipe on Windows, a Unix socket elsewhere. No TCP.
     const id = randomBytes(8).toString("hex");
@@ -106,6 +116,7 @@ export class AppDriver {
     try { await this.send("quit", {}, 5000); } catch { /* exiting */ }
     const result = await Promise.race([this.exited, new Promise((r) => setTimeout(() => r(null), timeoutMs))]);
     if (!result) this.proc.kill("SIGKILL");
+    running.delete(this);
     return { shutdownMs: (this.exitedAt || Date.now()) - asked, exit: result };
   }
 }
