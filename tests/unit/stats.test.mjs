@@ -1,0 +1,28 @@
+// Regression: delivered frame rate must use the time the reports span, not the
+// nominal window. The first harness version divided by the nominal seconds and
+// reported 22 of 25 fps with zero gaps (fixed in SL-A01a, see docs/TESTING.md).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { pct, summariseTiles } from "../../bench/stats.mjs";
+
+const tile = (presented, gaps = 0) => ({ cameraId: "cam1", presented, gaps, duplicates: 0, decodeErrors: 0, droppedQueue: 0, stampMisses: 0, maxOpenFrames: 1, latency: [50], workerToPaint: [5], intervals: [40] });
+
+test("delivered fps uses the span between the first and last report", () => {
+  const reports = Array.from({ length: 8 }, (_, i) => ({ at: 1000 * i, tiles: [tile(25 * i)] }));
+  const s = summariseTiles(reports, 8, 25).cam1;
+  assert.equal(s.deliveredFps, 25);
+  assert.equal(s.deliveredRatio, 1);
+  assert.equal(s.windowSeconds, 7);
+});
+
+test("drop percentage counts frame-counter gaps against presented frames", () => {
+  const s = summariseTiles([{ at: 0, tiles: [tile(0, 0)] }, { at: 1000, tiles: [tile(24, 1)] }], 1, 25).cam1;
+  assert.equal(s.gaps, 1);
+  assert.equal(s.droppedPct, 4);
+});
+
+test("percentiles use the nearest-rank method", () => {
+  assert.equal(pct([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 95), 10);
+  assert.equal(pct([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 50), 5);
+  assert.equal(pct([], 50), null);
+});
