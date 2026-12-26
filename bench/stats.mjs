@@ -67,7 +67,11 @@ export function summariseProcesses(samples, labSamples = []) {
     }
     let wcpu = 0;
     let wmem = 0;
-    for (const w of Object.values(s.workers || {})) { wcpu += w.cpu; wmem += (w.pssKiB != null ? w.pssKiB * 1024 : w.memory) / 1048576; }
+    const ws = Object.values(s.workers || {});
+    for (const w of ws) { wcpu += w.cpu; wmem += (w.pssKiB != null ? w.pssKiB * 1024 : w.memory) / 1048576; }
+    // On Windows worker figures arrive in the background; a sample taken before
+    // the first answer has none and would understate the mean.
+    if (!ws.length && s.workerPids && Object.values(s.workerPids).some(Boolean)) continue;
     workers.cpu.push(wcpu);
     workers.mem.push(wmem);
     tree.cpu.push(cpu + wcpu);

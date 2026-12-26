@@ -3,7 +3,7 @@
 // reported 22 of 25 fps with zero gaps (fixed in SL-A01a, see docs/TESTING.md).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { pct, summariseTiles } from "../../bench/stats.mjs";
+import { pct, summariseProcesses, summariseTiles } from "../../bench/stats.mjs";
 
 const tile = (presented, gaps = 0) => ({ cameraId: "cam1", presented, gaps, duplicates: 0, decodeErrors: 0, droppedQueue: 0, stampMisses: 0, maxOpenFrames: 1, latency: [50], workerToPaint: [5], intervals: [40] });
 
@@ -25,4 +25,18 @@ test("percentiles use the nearest-rank method", () => {
   assert.equal(pct([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 95), 10);
   assert.equal(pct([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 50), 5);
   assert.equal(pct([], 50), null);
+});
+
+// Regression: on Windows worker figures arrive in the background, so the first
+// samples of a run can have running workers but no figures yet. Counting them
+// as zero understated minute 1 and inflated memory growth (hosted run 81deba5).
+test("samples without worker figures do not count as zero worker memory", () => {
+  const metric = { pid: 1, type: "Browser", cpu: 1, workingSetKiB: 102400 };
+  const withWorkers = { metrics: [metric], workerPids: { cam1: 7 }, workers: { 7: { cpu: 1, memory: 10 * 1048576 } } };
+  const pending = { metrics: [metric], workerPids: { cam1: 7 }, workers: {} };
+  const p = summariseProcesses([pending, withWorkers, withWorkers]);
+  assert.equal(p.workers.memMeanMiB, 10);
+  assert.equal(p.appTree.memMeanMiB, 110);
+  const none = summariseProcesses([{ metrics: [metric], workerPids: {}, workers: {} }]);
+  assert.equal(none.workers.memMeanMiB, 0);
 });
