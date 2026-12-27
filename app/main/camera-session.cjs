@@ -45,10 +45,14 @@ class CameraSession extends EventEmitter {
     this.sandbox = null;
     this.firstFrameAt = null;
     this.streamingSince = null;
+    this.variant = camera.variant || 'main';
+    this.switchStartedAt = null;
+    this.switching = false;
+    this.lastSwitchMs = null;
   }
 
   snapshot() {
-    return { id: this.camera.id, state: this.state, reason: this.reason, attempt: this.attempt, config: this.config, counters: { ...this.counters },
+    return { id: this.camera.id, state: this.state, reason: this.reason, attempt: this.attempt, config: this.config, counters: { ...this.counters }, variant: this.variant, lastSwitchMs: this.lastSwitchMs,
       worker: this.child ? { pid: this.child.pid, sandbox: this.sandbox } : null, workerStats: this.workerStats };
   }
 
@@ -116,9 +120,28 @@ class CameraSession extends EventEmitter {
     try { this.port.postMessage(message); } catch { this.port = null; }
   }
 
+  // Switch between main stream and substream without a visible reconnect: the tile
+  // keeps its last picture until the other stream's first key frame is painted.
+  switchVariant(url, variant) {
+    if (this.variant === variant && this.camera.url === url) return;
+    this.variant = variant;
+    this.camera = { ...this.camera, url, variant };
+    if (this.stopped) return;
+    const old = this.child;
+    this.child = null;
+    clearTimeout(this.timer);
+    this.stopChild(old);
+    this.switchStartedAt = this.now();
+    this.switching = this.state === 'streaming';
+    this.attempt = 0;
+    this.config = null;
+    this.needKey = true;
+    this.launch();
+  }
+
   launch() {
     if (this.stopped) return;
-    this.setState(this.attempt === 0 ? 'connecting' : 'reconnecting', this.reason);
+    if (!this.switching) this.setState(this.attempt === 0 ? 'connecting' : 'reconnecting', this.reason);
     const env = {};
     if (process.platform === 'win32' && process.env.SystemRoot) env.SystemRoot = process.env.SystemRoot;
     const child = this.spawnImpl(this.workerPath, [], { stdio: ['pipe', 'pipe', 'ignore'], env, windowsHide: true });
@@ -180,7 +203,18 @@ class CameraSession extends EventEmitter {
       this.post({ type: 'config', config: this.config });
       this.emit('status', this.snapshot());
     } else if (m.type === 'stats') {
-      this.workerStats = { framesIn: v.framesIn, dropped: v.dropped, peakQueueBytes: v.peakQueueBytes };
+      const num = (x) => (Number.isFinite(x) && x >= 0 ? x : null);
+      const at = this.now();
+      const prev = this.workerStats;
+      const cpuMs = num(v.cpuMs);
+      // CPU as percent of one core, from the worker's own cumulative CPU time.
+      const cpuPercent = prev && prev.cpuMs !== null && cpuMs !== null && at > prev.at ? Math.max(0, (100 * (cpuMs - prev.cpuMs)) / (at - prev.at)) : null;
+      this.workerStats = {
+        at, framesIn: v.framesIn, dropped: v.dropped, peakQueueBytes: v.peakQueueBytes, queueBytes: num(v.queueBytes),
+        memOfficialBytes: num(v.memOfficialBytes), memOfficialBasis: typeof v.memOfficialBasis === 'string' ? v.memOfficialBasis.slice(0, 16) : null,
+        memPrivateBytes: num(v.memPrivateBytes), memPrivateBasis: typeof v.memPrivateBasis === 'string' ? v.memPrivateBasis.slice(0, 16) : null,
+        heapLiveBytes: num(v.heapLiveBytes), heapPeakBytes: num(v.heapPeakBytes), allocations: num(v.allocations), cpuMs, cpuPercent,
+      };
       this.counters.workerDropped = Number(v.dropped) || 0;
     }
   }
@@ -205,6 +239,12 @@ class CameraSession extends EventEmitter {
       return;
     }
     this.needKey = false;
+    if (this.switchStartedAt !== null) {
+      this.lastSwitchMs = this.now() - this.switchStartedAt;
+      this.switchStartedAt = null;
+      this.switching = false;
+      this.emit('status', this.snapshot());
+    }
     this.inFlight += 1;
     this.counters.forwarded += 1;
     // A copy the renderer owns; the worker buffer is not shared.
@@ -214,6 +254,8 @@ class CameraSession extends EventEmitter {
 
   scheduleRestart(reason) {
     if (this.stopped) return;
+    this.switching = false;
+    this.switchStartedAt = null;
     this.reason = reason;
     this.config = null;
     this.counters.restarts += 1;
@@ -242,7 +284,10 @@ class CameraSession extends EventEmitter {
 
   killWorker() {
     clearTimeout(this.watchdog);
-    const child = this.child;
+    this.stopChild(this.child);
+  }
+
+  stopChild(child) {
     if (!child) return;
     try { child.stdin.end(); } catch { /* gone */ }
     // End of stdin stops the worker. Kill if it has not gone shortly afterwards.

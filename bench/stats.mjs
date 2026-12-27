@@ -41,7 +41,10 @@ export function summariseTiles(reports, seconds, sourceFps) {
       received: c.last.received - c.first.received, decodeErrors: c.last.decodeErrors, droppedQueue: c.last.droppedQueue - c.first.droppedQueue, stampMisses: c.last.stampMisses - c.first.stampMisses,
       latencyP50: pct(c.latency, 50), latencyP95: pct(c.latency, 95), latencyP99: pct(c.latency, 99), latencySamples: c.latency.length,
       workerToPaintP50: pct(c.workerToPaint, 50), workerToPaintP95: pct(c.workerToPaint, 95),
-      intervalP50: pct(c.intervals, 50), intervalP95: pct(c.intervals, 95), intervalTargetMs: round(1000 / sourceFps),
+      intervalP50: pct(c.intervals, 50), intervalP95: pct(c.intervals, 95), intervalP99: pct(c.intervals, 99), intervalTargetMs: round(1000 / sourceFps),
+      intervalMax: c.intervals.length ? round(Math.max(...c.intervals)) : null, stallsOver2s: c.intervals.filter((v) => v > 2000).length,
+      stampMissPct: round((100 * (c.last.stampMisses - c.first.stampMisses)) / Math.max(1, presented), 1), superseded: (c.last.superseded ?? 0) - (c.first.superseded ?? 0),
+      presentation: c.last.presentation ?? null, stampPaths: c.last.stampPaths ?? null,
       maxOpenFrames: c.last.maxOpenFrames,
     };
   }
@@ -53,14 +56,21 @@ export function summariseProcesses(samples, labSamples = []) {
   const types = {};
   const tree = { cpu: [], mem: [] };
   const workers = { cpu: [], mem: [] };
+  const workersPrivate = [];
+  const workersHeap = [];
+  const treeWorkingSet = [];
+  const gpuUtil = [];
   for (const s of samples) {
+    if (Number.isFinite(s.gpu?.deviceUtilization)) gpuUtil.push(s.gpu.deviceUtilization);
     let cpu = 0;
     let mem = 0;
+    let wsTotal = 0;
     for (const m of s.metrics) {
       const key = m.type === 'Utility' && m.name ? `Utility:${m.name}` : m.type;
       types[key] ??= { cpu: [], mem: [] };
       types[key].cpu.push(m.cpu);
-      const kib = m.pssKiB ?? m.privateKiB ?? m.workingSetKiB;
+      const kib = m.pssKiB ?? m.footprintKiB ?? m.privateKiB ?? m.workingSetKiB;
+      wsTotal += m.workingSetKiB / 1024;
       types[key].mem.push(kib / 1024);
       cpu += m.cpu;
       mem += kib / 1024;
@@ -76,6 +86,12 @@ export function summariseProcesses(samples, labSamples = []) {
     workers.mem.push(wmem);
     tree.cpu.push(cpu + wcpu);
     tree.mem.push(mem + wmem);
+    // Diagnostics: worker private memory and live heap (self-reported), and the tree's working set.
+    const priv = ws.filter((w) => w.privateBytes != null);
+    if (priv.length) workersPrivate.push(priv.reduce((a, w) => a + w.privateBytes, 0) / 1048576);
+    const heap = ws.filter((w) => w.heapLive != null);
+    if (heap.length) workersHeap.push(heap.reduce((a, w) => a + w.heapLive, 0) / 1048576);
+    treeWorkingSet.push(wsTotal + wmem);
   }
   const summary = (v) => ({ cpuMean: mean(v.cpu), cpuP95: pct(v.cpu, 95), memMeanMiB: mean(v.mem), memPeakMiB: v.mem.length ? round(Math.max(...v.mem)) : null });
   const lab = { cpu: labSamples.map((s) => s.cpu), mem: labSamples.map((s) => s.mem) };
@@ -84,6 +100,10 @@ export function summariseProcesses(samples, labSamples = []) {
     workers: summary(workers),
     appTree: summary(tree),
     memoryBasis: samples[0]?.memoryBasis ?? null,
+    workersPrivateMiB: workersPrivate.length ? round(mean(workersPrivate)) : null,
+    workersHeapLiveMiB: workersHeap.length ? round(mean(workersHeap), 3) : null,
+    appTreeWorkingSetMiB: treeWorkingSet.length ? round(mean(treeWorkingSet)) : null,
+    gpuUtilizationPct: gpuUtil.length ? round(mean(gpuUtil)) : null,
     lab: labSamples.length ? summary(lab) : null,
   };
 }
