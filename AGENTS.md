@@ -59,3 +59,12 @@ Rules:
 ```
 
 Windows: `.\run.ps1 test`. Details and the full matrix: [docs/TESTING.md](docs/TESTING.md).
+
+## Evidence handoff for every agent
+
+Applies to Codex, Kiro, Devin and other operators on every OS. At start and before declaring completion, inventory existing local evidence, including interrupted and failed runs. The producing agent uploads it and verifies remote readback. The receiving agent retrieves and verifies it. Never assign routine file transfers to the owner.
+
+- Keep sanitized, durable results on the relevant project's append-only `evidence/<initiative>` branch, in a unique revision/run directory. Reuse existing evidence branches where appropriate. Preserve provenance, exact commands, environment, pass/fail/blocked counts, limitations, logs, checksums and reproduction instructions. Link the commit in the tracker or handoff. Never merge evidence into product branches.
+- Route large or sensitive authorized test artifacts through private `suraj-singh12/sentriface-research-assets`. Read `AGENTS.md` on `handoff/agent-transfers` first. Use `evidence/<project>/<initiative>` for permanent manifests and `temp/<project>/<run>` for disposable manifests and work. Use separate unpublished private draft assets for large payloads. Record asset IDs, size, SHA-256, revision, retention and recipient verification. Keep temporary and permanent assets separate. Never put large binaries in Git history.
+- Before any public push inspect contents, screenshots, nested files and metadata. Keep secrets, personal paths, credentials, private photos, biometric outputs and model weights out of transfers. Existing stricter data policies apply. Confirm visibility and access first.
+- Preserve originals until independent retrieval and hash verification. Never overwrite, force-push or delete without explicit approval. Report exact missing access or failed transfers and continue independent work. Never mark a local path, checksum alone or expiring CI artifact as archived. No changes to product approval gates.
