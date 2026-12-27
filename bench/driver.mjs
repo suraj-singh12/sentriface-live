@@ -121,6 +121,15 @@ export class AppDriver {
   }
 }
 
+// Command lines (first 160 characters) of the given processes, for diagnosis.
+export function survivorCommands(pids) {
+  try {
+    if (process.platform === "win32") return pids.map((pid) => ({ pid }));
+    const out = execFileSync("ps", ["-o", "pid=,ppid=,args=", "-p", pids.join(",")], { encoding: "utf8" });
+    return out.split("\n").filter(Boolean).map((l) => l.trim().slice(0, 160));
+  } catch { return pids.map((pid) => ({ pid })); }
+}
+
 // Processes whose command line or executable mentions our worker or Electron from this checkout.
 export function survivingProcesses() {
   const worker = path.basename(workerBinary());
@@ -130,13 +139,21 @@ export function survivingProcesses() {
         `Get-CimInstance Win32_Process | Where-Object { $_.Name -eq '${worker}' -or ($_.Name -eq 'electron.exe' -and $_.CommandLine -like '*sentriface-live*') } | Select-Object -ExpandProperty ProcessId`], { encoding: "utf8" });
       return out.split(/\s+/).filter(Boolean).map(Number);
     }
-    const out = execFileSync("ps", ["-eo", "pid=,args="], { encoding: "utf8" });
-    return out.split("\n").filter((l) => l.includes(worker) || (l.includes("electron") && l.includes("--bench=stdio"))).map((l) => Number(l.trim().split(/\s+/)[0])).filter((p) => p && p !== process.pid);
+    const out = execFileSync("ps", ["-eo", "pid=,ppid=,args="], { encoding: "utf8" });
+    const rows = out.split("\n").map((l) => l.trim().match(/^(\d+)\s+(\d+)\s+(.*)$/)).filter(Boolean).map(([, pid, ppid, args]) => ({ pid: Number(pid), ppid: Number(ppid), args }));
+    // The shells and launchers above this process can mention the same names; never count them.
+    const parent = new Map(rows.map((r) => [r.pid, r.ppid]));
+    const ancestors = new Set();
+    for (let p = process.pid, n = 0; p && n < 64; p = parent.get(p), n++) ancestors.add(p);
+    return rows.filter((r) => !ancestors.has(r.pid) && (r.args.includes(worker) || (r.args.includes("electron") && r.args.includes("--bench=stdio")))).map((r) => r.pid);
   } catch {
     return [];
   }
 }
 
 export function tempDataDir(label) {
-  return fs.mkdtempSync(path.join(os.tmpdir(), `sfl-${label}-`));
+  // The qualification engine keeps test data inside the kit folder (SFL_TEMP_ROOT).
+  const root = process.env.SFL_TEMP_ROOT || os.tmpdir();
+  fs.mkdirSync(root, { recursive: true });
+  return fs.mkdtempSync(path.join(root, `sfl-${label}-`));
 }

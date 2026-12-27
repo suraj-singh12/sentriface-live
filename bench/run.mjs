@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { Lab, PRESETS, sleep } from "../lab/labctl.mjs";
-import { AppDriver, quitAllApps, survivingProcesses, tempDataDir } from "./driver.mjs";
+import { AppDriver, quitAllApps, survivingProcesses, survivorCommands, tempDataDir } from "./driver.mjs";
 import { labSampler } from "./procs.mjs";
 import { mean, median, pct, round, summariseProcesses, summariseTiles } from "./stats.mjs";
 import { ROOT } from "../scripts/paths.mjs";
@@ -21,7 +21,20 @@ const { values: opt } = parseArgs({ options: {
   "stability-minutes": { type: "string", default: "15" },
   "stability-preset": { type: "string", default: "1080p25" },
   screenshots: { type: "boolean", default: true },
+  // Frame presentation in the renderer: immediate (default) or vsync (see suite "pacing").
+  presentation: { type: "string", default: "immediate" },
+  // live: stamped generators encode in real time (latency measured). replay: looped
+  // pre-encoded fixtures, almost no lab CPU, latency NOT measured. Never mixed in one result.
+  "lab-mode": { type: "string", default: "live" },
+  // Machine-readable progress lines ("@progress {...}") for the qualification console.
+  progress: { type: "boolean", default: false },
 } });
+if (!["vsync", "immediate"].includes(opt.presentation)) throw new Error("--presentation must be vsync or immediate");
+if (!["live", "replay"].includes(opt["lab-mode"])) throw new Error("--lab-mode must be live or replay");
+const REPLAY = opt["lab-mode"] === "replay";
+export function progress(event) {
+  if (opt.progress) console.log(`@progress ${JSON.stringify({ at: Date.now(), ...event })}`);
+}
 
 fs.mkdirSync(opt.out, { recursive: true });
 const SHOTS = path.join(opt.out, "screenshots");
@@ -34,36 +47,63 @@ const environment = {
 };
 
 function save(name, data) {
-  const record = { name, at: new Date().toISOString(), environment, ...data };
+  const record = { name, at: new Date().toISOString(), environment, labMode: opt["lab-mode"], ...data };
+  progress({ type: "saved", name, ok: record.ok !== false });
   results.push(record);
   fs.writeFileSync(path.join(opt.out, `${name}.json`), JSON.stringify(record, null, 1));
   return record;
 }
 
+const activeLabs = new Set();
 async function withLab(cams, fn, { auth = false } = {}) {
   const lab = new Lab({ auth });
+  activeLabs.add(lab);
   await lab.start();
   try {
-    for (const c of cams) { lab.addCamera(c.id, c); lab.startCamera(c.id); }
+    for (const c of cams) lab.addCamera(c.id, { replay: REPLAY && c.codec !== "mjpeg", ...c });
+    await lab.prepareReplay();
+    for (const c of cams) lab.startCamera(c.id);
     for (const c of cams) await lab.waitReady(c.id, 30000);
     await sleep(500);
     return await fn(lab);
   } finally {
+    activeLabs.delete(lab);
     await lab.stop();
   }
 }
 
-function writeCameras(dataDir, lab, cams, engine, renderer = "2d") {
-  const data = cams.map((c, i) => ({ id: c.id, name: `Synthetic camera ${i + 1}`, url: lab.url(c.id), engine: c.engine || engine, enabled: true }));
+// Cancellation: "cancel" on stdin (the qualification console) or SIGINT/SIGTERM.
+// Quits the application under test, stops the lab, keeps every record written so
+// far and marks the run as cancelled.
+let cancelling = false;
+async function cancel(reason) {
+  if (cancelling) return;
+  cancelling = true;
+  log(`cancelled: ${reason}`);
+  progress({ type: "cancelled", reason });
+  await quitAllApps();
+  for (const lab of activeLabs) { try { await lab.stop(); } catch { /* gone */ } }
+  fs.writeFileSync(path.join(opt.out, "summary.json"), JSON.stringify({ environment, suite: opt.suite, cancelled: reason, results: results.map((r) => r.name) }, null, 1));
+  process.exit(130);
+}
+for (const sig of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(sig, () => cancel(sig));
+if (opt.progress) {
+  process.stdin.setEncoding("utf8");
+  process.stdin.on("data", (d) => { if (String(d).includes("cancel")) cancel("requested"); });
+  process.stdin.on("end", () => cancel("console closed"));
+}
+
+function writeCameras(dataDir, lab, cams, engine, renderer = "2d", { presentation = opt.presentation, streamStrategy = "main" } = {}) {
+  const data = cams.map((c, i) => ({ id: c.id, name: `Synthetic camera ${i + 1}`, url: lab.url(c.id), subUrl: c.substream ? lab.subUrl(c.id) : null, engine: c.engine || engine, enabled: true }));
   fs.writeFileSync(path.join(dataDir, "cameras.json"), JSON.stringify({ format: 1, data }));
   const ids = data.map((d) => d.id);
   const layout = ids.length >= 4 ? 4 : ids.length >= 2 ? 2 : 1;
-  fs.writeFileSync(path.join(dataDir, "workspace.json"), JSON.stringify({ format: 1, data: { layout, tiles: [0, 1, 2, 3].map((i) => ids[i] ?? null), theme: "dark", idleMinutes: 5, renderer } }));
+  fs.writeFileSync(path.join(dataDir, "workspace.json"), JSON.stringify({ format: 1, data: { layout, tiles: [0, 1, 2, 3].map((i) => ids[i] ?? null), theme: "dark", idleMinutes: 5, renderer, presentation, streamStrategy } }));
 }
 
-async function launch(lab, cams, { engine = "retina", renderer = "2d", dataDir = null, window = "1440x900", extraArgs = [], env = {} } = {}) {
+async function launch(lab, cams, { engine = "retina", renderer = "2d", presentation = opt.presentation, streamStrategy = "main", dataDir = null, window = "1440x900", extraArgs = [], env = {} } = {}) {
   dataDir = dataDir || tempDataDir("bench");
-  if (!fs.existsSync(path.join(dataDir, "cameras.json"))) writeCameras(dataDir, lab, cams, engine, renderer);
+  if (!fs.existsSync(path.join(dataDir, "cameras.json"))) writeCameras(dataDir, lab, cams, engine, renderer, { presentation, streamStrategy });
   const app = new AppDriver({ dataDir, labPort: lab.port, ffmpeg: lab.runtime.ffmpeg, window, extraArgs, env }).start();
   const ready = await app.waitMark("ready-to-show", 60000);
   const loaded = await app.waitMark("loaded", 60000);
@@ -127,10 +167,12 @@ function ioDelta(samples) {
 async function finish(app, dataDir) {
   const tiles = await app.send("tiles");
   const quit = await app.quit();
-  await sleep(1000);
-  const surviving = survivingProcesses();
+  // Allow up to three seconds for the operating system to reap exiting processes.
+  let surviving = [];
+  for (let i = 0; i < 6; i++) { await sleep(500); surviving = survivingProcesses(); if (!surviving.length) break; }
+  const survivorDetails = surviving.length ? survivorCommands(surviving) : [];
   const files = listFiles(dataDir);
-  return { shutdownMs: quit.shutdownMs, exit: quit.exit, survivingProcesses: surviving.length, dataFiles: files, canvasesAtEnd: tiles.canvases };
+  return { shutdownMs: quit.shutdownMs, exit: quit.exit, survivingProcesses: surviving.length, survivorDetails, dataFiles: files, canvasesAtEnd: tiles.canvases };
 }
 
 function listFiles(dir) {
@@ -143,18 +185,25 @@ function listFiles(dir) {
 const camsFor = (n, preset, extra = {}) => Array.from({ length: n }, (_, i) => ({ id: `cam${i + 1}`, number: i + 1, preset, codec: "h264", profile: "high", ...extra }));
 
 // One measured configuration: launch, stream, measure grid, optionally fullscreen and layout/lock timings.
-async function scenario(name, { cams, engine = "retina", seconds = 15, fullscreen = true, timings = true, renderer = null, shot = null, randomStartMs = 0 }) {
+async function scenario(name, { cams, engine = "retina", seconds = 15, fullscreen = true, timings = true, renderer = null, shot = null, randomStartMs = 0, presentation = opt.presentation, substream = false }) {
   const fps = PRESETS[cams[0].preset].fps;
+  progress({ type: "scenario", name, cams: cams.length, preset: cams[0].preset, seconds });
+  if (substream) cams = cams.map((c) => ({ ...c, substream: true }));
   return withLab(cams, async (lab) => {
     // The painter is part of the saved workspace, so it applies from the first frame.
     // (The host refuses workspace changes before a session starts.)
-    const { app, dataDir, startup } = await launch(lab, cams, { engine, renderer: renderer || "2d" });
+    const { app, dataDir, startup } = await launch(lab, cams, { engine, renderer: renderer || "2d", presentation, streamStrategy: substream ? "grid-substream" : "main" });
     try {
       // Sample the GOP phase: first frame depends on when the next key frame arrives.
       const startDelayMs = Math.round(Math.random() * randomStartMs);
       if (startDelayMs) await sleep(startDelayMs);
       const stream = await startAndStream(app, cams);
-      if (!stream.ok) return save(name, { ok: false, cams: cams.length, engine, startup, stream, diag: await app.send("statuses") });
+      if (!stream.ok) {
+        const diag = await app.send("statuses");
+        const diagnostics = await app.send("diagnostics");
+        const end = await finish(app, dataDir);
+        return save(name, { ok: false, cams: cams.length, preset: cams[0].preset, codec: cams[0].codec, profile: cams[0].profile, engine, presentation, substream, startup, stream, diag, diagnostics, end });
+      }
       await sleep(1500);
       const grid = await collect(app, lab, seconds, fps);
       if (shot && opt.screenshots) await app.send("screenshot", { file: path.join(SHOTS, `${shot}.png`) });
@@ -162,11 +211,17 @@ async function scenario(name, { cams, engine = "retina", seconds = 15, fullscree
       let timing = {};
       if (fullscreen && cams.length > 1) {
         const enter = await app.send("fullscreen", { index: 0 });
-        await sleep(2500);
+        await sleep(substream ? 4000 : 2500);
+        const switchIn = substream ? (await app.send("statuses")).cam1 : null;
         fs1 = { enterMs: enter.fullscreenMs, ...(await collect(app, lab, Math.max(5, Math.round(seconds / 2)), fps)) };
         const exit = await app.send("fullscreen", { index: 0 });
         fs1.exitMs = exit.fullscreenMs;
-        await sleep(2500);
+        await sleep(substream ? 4000 : 2500);
+        if (substream) {
+          const back = (await app.send("statuses")).cam1;
+          // Time from the focus change to the first forwarded key frame of the other stream.
+          fs1.substream = { toMainMs: switchIn?.lastSwitchMs ?? null, variantInFullscreen: switchIn?.variant ?? null, toSubMs: back?.lastSwitchMs ?? null, variantAfter: back?.variant ?? null };
+        }
       }
       if (timings) {
         const lock = await app.send("lock");
@@ -186,8 +241,10 @@ async function scenario(name, { cams, engine = "retina", seconds = 15, fullscree
       const end = await finish(app, dataDir);
       // The painter each tile actually used: WebGL falls back to 2D where it is unavailable.
       const painterInUse = [...new Set(Object.values(grid.tiles).map((t) => t.painter))].join(",");
+      // Replay fixtures carry the wall-clock stamps of when they were made: latency is not measured.
+      if (REPLAY) for (const g of [grid, fs1]) for (const t of Object.values(g?.tiles || {})) Object.assign(t, { latencyP50: null, latencyP95: null, latencyP99: null, latencyValid: false });
       if (renderer && painterInUse !== renderer) log(`${name}: requested painter ${renderer}, in use ${painterInUse}`);
-      return save(name, { ok: true, startDelayMs, gopSeconds: cams[0].gop ?? 2, cams: cams.length, preset: cams[0].preset, codec: cams[0].codec, profile: cams[0].profile, engine, renderer: renderer || "2d", painterInUse, startup, stream, grid, fullscreen: fs1, timing, diagnostics, end });
+      return save(name, { ok: true, startDelayMs, gopSeconds: cams[0].gop ?? 2, cams: cams.length, preset: cams[0].preset, codec: cams[0].codec, profile: cams[0].profile, engine, renderer: renderer || "2d", painterInUse, presentation, substream, startup, stream, grid, fullscreen: fs1, timing, diagnostics, end });
     } catch (error) {
       try { await app.quit(); } catch { /* gone */ }
       return save(name, { ok: false, error: String(error.message || error), stderr: app.stderr.slice(-1500) });
@@ -397,8 +454,9 @@ async function suiteStability() {
     await sleep(3000);
     const windows = [];
     const growth = (key) => {
-      const first = windows.slice(0, Math.min(3, windows.length)).map((w) => w[key]);
-      const last = windows.slice(-3).map((w) => w[key]);
+      const first = windows.slice(0, Math.min(3, windows.length)).map((w) => w[key]).filter((v) => v != null);
+      const last = windows.slice(-3).map((w) => w[key]).filter((v) => v != null);
+      if (!first.length || !last.length) return null;
       const a = mean(first);
       const b = mean(last);
       return { firstMiB: a, lastMiB: b, growthPct: a ? round((100 * (b - a)) / a, 2) : null };
@@ -408,22 +466,186 @@ async function suiteStability() {
       const tiles = Object.values(w.tiles);
       windows.push({ minute: m + 1, deliveredFpsMean: mean(tiles.map((t) => t.deliveredFps)), latencyP95Max: Math.max(...tiles.map((t) => t.latencyP95 ?? 0)),
         gaps: tiles.reduce((a, t) => a + t.gaps, 0), appTreeMemMiB: w.processes.appTree.memMeanMiB, workersMemMiB: w.processes.workers.memMeanMiB,
-        rendererMemMiB: w.processes.byType.Tab?.memMeanMiB ?? null, gpuMemMiB: w.processes.byType.GPU?.memMeanMiB ?? null, appTreeCpu: w.processes.appTree.cpuMean, labCpu: w.processes.lab?.cpuMean ?? null });
+        rendererMemMiB: w.processes.byType.Tab?.memMeanMiB ?? null, gpuMemMiB: w.processes.byType.GPU?.memMeanMiB ?? null, appTreeCpu: w.processes.appTree.cpuMean, labCpu: w.processes.lab?.cpuMean ?? null,
+        workersPrivateMiB: w.processes.workersPrivateMiB, workersHeapLiveMiB: w.processes.workersHeapLiveMiB, appTreeWorkingSetMiB: w.processes.appTreeWorkingSetMiB,
+        memoryBasis: w.processes.memoryBasis, intervalP95Max: Math.max(...tiles.map((t) => t.intervalP95 ?? 0)), intervalMax: Math.max(...tiles.map((t) => t.intervalMax ?? 0)),
+        stallsOver2s: tiles.reduce((a, t) => a + (t.stallsOver2s || 0), 0), minDeliveredFps: Math.min(...tiles.map((t) => t.deliveredFps ?? 0)),
+        latencyP99Max: Math.max(...tiles.map((t) => t.latencyP99 ?? 0)) });
       log(`stability minute ${m + 1}/${minutes}`, JSON.stringify(windows.at(-1)));
+      progress({ type: "minute", minute: m + 1, of: minutes, window: windows.at(-1) });
       // Keep what has been measured if a later window fails or the job is stopped.
       save(`stability-4x${preset}-${minutes}min`, { ok: false, partial: true, preset, minutes, windowsCompleted: windows.length, windows, workerGrowth: growth("workersMemMiB"), treeGrowth: growth("appTreeMemMiB") });
     }
     const statuses = await app.send("statuses");
     const end = await finish(app, dataDir);
-    save(`stability-4x${preset}-${minutes}min`, { ok: true, preset, minutes, windows, workerGrowth: growth("workersMemMiB"), treeGrowth: growth("appTreeMemMiB"), restarts: Object.fromEntries(Object.entries(statuses).map(([id, s]) => [id, s.counters.restarts])), end });
+    // The acceptance figure compares the first and last three minutes (unchanged since SL-A01a).
+    // Warm-up-adjusted growth (minutes 10 to 12 against the last three) and the
+    // self-reported private memory and live heap are diagnostics, reported separately.
+    const after = (key) => {
+      if (windows.length < 15) return null;
+      const x = windows.slice(9, 12).map((w) => w[key]).filter((v) => v != null);
+      const y = windows.slice(-3).map((w) => w[key]).filter((v) => v != null);
+      if (!x.length || !y.length) return null;
+      const a = mean(x);
+      const b = mean(y);
+      return a ? { firstMiB: a, lastMiB: b, growthPct: round((100 * (b - a)) / a, 2), from: "minutes 10-12" } : null;
+    };
+    const diagnostics = { workerGrowthAfterWarmup: after("workersMemMiB"), workerPrivateGrowth: growth("workersPrivateMiB"), workerPrivateGrowthAfterWarmup: after("workersPrivateMiB"),
+      workerHeapGrowth: growth("workersHeapLiveMiB"), workerHeapGrowthAfterWarmup: after("workersHeapLiveMiB"),
+      stallsOver2s: windows.reduce((a, w) => a + (w.stallsOver2s || 0), 0), minutesWithoutVideo: windows.filter((w) => !w.minDeliveredFps).length };
+    save(`stability-4x${preset}-${minutes}min`, { ok: true, preset, minutes, windows, diagnostics, workerGrowth: growth("workersMemMiB"), treeGrowth: growth("appTreeMemMiB"), restarts: Object.fromEntries(Object.entries(statuses).map(([id, s]) => [id, s.counters.restarts])), end });
   });
 }
 
-const suites = { smoke: [suiteSmoke], matrix: [suiteMatrix], engines: [suiteEngines], enginecore: [suiteEngineCore], codecs: [suiteCodecs], faults: [suiteFaults], compare: [suiteCompare], stability: [suiteStability],
+// Presentation comparison at the hardest load: immediate painting against painting
+// the newest frame once per display refresh. Interleaved so drift affects both.
+async function suitePacing() {
+  const reps = Number(opt.reps) || (opt.quick ? 1 : 3);
+  for (let r = 1; r <= reps; r++) {
+    for (const presentation of ["immediate", "vsync"]) {
+      log(`pacing ${presentation} rep ${r}/${reps}`);
+      await scenario(`pacing-${presentation}-4x1080p25-r${r}`, { cams: camsFor(4, "1080p25"), presentation, seconds: opt.quick ? 10 : 15, fullscreen: false, timings: false });
+    }
+  }
+}
+
+// Grid substream strategy: the grid decodes 640x360 substreams, the camera shown
+// full screen switches to its 1080p main stream and back. Reported separately from
+// main-stream results; it never counts as 1080p grid playback.
+async function suiteSubstream() {
+  const reps = Number(opt.reps) || (opt.quick ? 1 : 3);
+  for (let r = 1; r <= reps; r++) {
+    log(`substream 4x1080p25 rep ${r}/${reps}`);
+    await scenario(`substream-4x1080p25-grid360p-r${r}`, { cams: camsFor(4, "1080p25"), substream: true, seconds: opt.quick ? 10 : 15, fullscreen: true, timings: false });
+  }
+}
+
+// Quick qualification: the essentials in about five to ten minutes.
+async function suiteQuick() {
+  for (const [n, preset] of [[1, "720p25"], [2, "720p25"], [4, "720p25"], [1, "1080p25"], [4, "1080p25"]]) {
+    log(`quick ${n}x${preset}`);
+    await scenario(`quick-${n}x${preset}`, { cams: camsFor(n, preset), seconds: 10, fullscreen: n > 1, timings: n > 1, shot: n === 4 ? `grid-${n}x${preset}` : null });
+  }
+  const cams = camsFor(2, "720p25");
+  await withLab(cams, async (lab) => {
+    const { app, dataDir } = await launch(lab, cams);
+    await startAndStream(app, cams);
+    progress({ type: "scenario", name: "quick-recovery", seconds: 20 });
+    const presentedOf = async (id) => (await app.send("tiles")).tiles.find((t) => t.cameraId === id)?.presented ?? 0;
+    const r = await lab.interrupt("cam1", 5);
+    const base = await presentedOf("cam1");
+    let recoveryAfterSourceMs = null;
+    for (const t = Date.now(); Date.now() - t < 30000;) { if ((await presentedOf("cam1")) > base) { recoveryAfterSourceMs = Date.now() - r.restartedAt; break; } await sleep(50); }
+    const kill = await app.send("kill-worker", { camera: "cam2" });
+    const lock = await app.send("lock");
+    const tilesLocked = await app.send("tiles");
+    await app.send("unlock");
+    const end = await finish(app, dataDir);
+    save("quick-recovery", { ok: true, interrupt5s: { recoveryAfterSourceMs }, workerKill: kill, lock: { lockToHiddenMs: round(lock.lockToHiddenMs), canvasesWhileLocked: tilesLocked.canvases }, end });
+  });
+}
+
+// Resilience beyond the SL-A01a fault set: repeated and concurrent outages, camera
+// removal and return, minimise and restore, rapid switching, and quitting while a
+// camera is reconnecting.
+async function suiteResilience() {
+  const cams = camsFor(2, "720p25");
+  await withLab(cams, async (lab) => {
+    const { app, dataDir } = await launch(lab, cams);
+    await startAndStream(app, cams);
+    progress({ type: "scenario", name: "resilience", seconds: 120 });
+    const presentedOf = async (id) => (await app.send("tiles")).tiles.find((t) => t.cameraId === id)?.presented ?? 0;
+    const waitMore = async (id, since, timeoutMs = 30000) => {
+      const base = await presentedOf(id);
+      for (const t = Date.now(); Date.now() - t < timeoutMs;) { if ((await presentedOf(id)) > base) return Date.now() - since; await sleep(50); }
+      return null;
+    };
+    const out = {};
+    log("resilience: repeated interruptions");
+    out.repeated = [];
+    for (let i = 0; i < 5; i++) {
+      const other = await presentedOf("cam2");
+      const r = await lab.interrupt("cam1", 3);
+      out.repeated.push({ recoveryAfterSourceMs: await waitMore("cam1", r.restartedAt), otherTileKeptPlaying: (await presentedOf("cam2")) > other });
+    }
+    log("resilience: concurrent outage");
+    lab.stopCamera("cam1"); lab.stopCamera("cam2");
+    await sleep(5000);
+    lab.startCamera("cam1"); lab.startCamera("cam2");
+    await lab.waitReady("cam1"); await lab.waitReady("cam2");
+    const back = Date.now();
+    const [c1, c2] = await Promise.all([waitMore("cam1", back), waitMore("cam2", back)]);
+    out.concurrent = { cam1RecoveryMs: c1, cam2RecoveryMs: c2 };
+    log("resilience: camera removed and returned");
+    const state = await app.send("statuses");
+    const workerBefore = state.cam2?.worker?.pid ?? null;
+    const all = JSON.parse(fs.readFileSync(path.join(dataDir, "cameras.json"), "utf8")).data;
+    await app.send("save-cameras", { cameras: all.filter((c) => c.id !== "cam2") });
+    await sleep(2000);
+    const removed = await app.send("statuses");
+    const survivors = survivingProcesses();
+    await app.send("save-cameras", { cameras: all });
+    // Saving without cam2 cleared its tile; put it back in the second position.
+    await app.send("assign", { index: 1, camera: "cam2" });
+    const returned = Date.now();
+    const backTogether = await app.send("wait-streaming", { cameras: ["cam1", "cam2"], timeoutMs: 20000 });
+    out.removal = { workerBefore, sessionGone: !removed.cam2, workerStillRunning: workerBefore ? survivors.includes(workerBefore) : null };
+    out.removal.returnedStreamingMs = backTogether.ok ? Date.now() - returned : null;
+    log("resilience: minimise and restore");
+    await app.send("window", { action: "minimize" });
+    await sleep(5000);
+    const restoreAt = Date.now();
+    await app.send("window", { action: "restore" });
+    out.minimize = { videoBackAfterRestoreMs: await waitMore("cam1", restoreAt, 15000) };
+    log("resilience: rapid switching");
+    for (let i = 0; i < 30; i++) { app.send("fullscreen", { index: i % 2 }).catch(() => {}); await sleep(50); }
+    for (let i = 0; i < 20; i++) { app.send("layout", { layout: [1, 2, 4][i % 3] }).catch(() => {}); await sleep(50); }
+    await app.send("layout", { layout: 2 });
+    await sleep(3000);
+    const tilesAfter = await app.send("tiles");
+    out.rapid = { streamingAfter: (await waitMore("cam1", Date.now(), 10000)) !== null, maxOpenFrames: Math.max(0, ...(tilesAfter.tiles || []).map((t) => t.openFrames ?? 0)), canvases: tilesAfter.canvases };
+    log("resilience: quit while reconnecting");
+    lab.stopCamera("cam1");
+    for (const t = Date.now(); Date.now() - t < 15000;) { const st = await app.send("statuses"); if (["reconnecting", "offline"].includes(st.cam1?.state)) break; await sleep(200); }
+    const end = await finish(app, dataDir);
+    out.quitWhileReconnecting = { shutdownMs: end.shutdownMs, survivingProcesses: end.survivingProcesses };
+    save("resilience-2x720p", { ok: true, ...out, end });
+  });
+}
+
+// MJPEG through the lab's RFC 2435 fixture (live stamped frames).
+async function suiteMjpeg() {
+  for (const [n, preset] of [[1, "720p25"], [4, "720p15"]]) {
+    log(`mjpeg ${n}x${preset}`);
+    await scenario(`mjpeg-${n}x${preset}`, { cams: camsFor(n, preset, { codec: "mjpeg", profile: "" }), seconds: opt.quick ? 8 : 12, fullscreen: false, timings: false });
+  }
+}
+
+// Decoding with the preference chosen by SFL_DECODER_PREFERENCE (the full
+// qualification runs this with prefer-hardware: frames then decode only if a
+// hardware decoder is used, which is evidence beyond advertised support).
+async function suiteHardware() {
+  for (const [n, preset, codec, profile] of [[1, "1080p25", "h264", "high"], [4, "1080p25", "h264", "high"], [1, "720p25", "h265", "main"]]) {
+    log(`hardware ${n}x${preset} ${codec}`);
+    await scenario(`hw-${n}x${preset}-${codec}`, { cams: camsFor(n, preset, { codec, profile }), seconds: 10, fullscreen: false, timings: false });
+  }
+}
+
+// Four 1080p cameras, grid only, three repetitions (used with --lab-mode replay).
+async function suiteCapacity() {
+  const reps = Number(opt.reps) || 3;
+  for (let r = 1; r <= reps; r++) {
+    log(`capacity 4x1080p25 rep ${r}/${reps}`);
+    await scenario(`capacity-4x1080p25-r${r}`, { cams: camsFor(4, "1080p25"), seconds: 15, fullscreen: false, timings: false });
+  }
+}
+
+const suites = { smoke: [suiteSmoke], matrix: [suiteMatrix], engines: [suiteEngines], enginecore: [suiteEngineCore], codecs: [suiteCodecs], faults: [suiteFaults], compare: [suiteCompare], stability: [suiteStability], pacing: [suitePacing], substream: [suiteSubstream], quick: [suiteQuick], resilience: [suiteResilience], mjpeg: [suiteMjpeg], hardware: [suiteHardware], capacity: [suiteCapacity],
   all: [suiteMatrix, suiteEngines, suiteCodecs, suiteFaults, suiteCompare, suiteStability] };
 const chosen = opt.suite.split(",").flatMap((s) => suites[s] || (() => { throw new Error(`Unknown suite ${s}`); })());
 log(`SentriFace Live bench · ${opt.suite} · output ${opt.out}`);
 for (const fn of chosen) {
+  progress({ type: "suite", name: fn.name.replace(/^suite/, "").toLowerCase() });
   try { await fn(); } catch (error) { log(`suite error: ${error.stack}`); save(`suite-error-${fn.name}`, { ok: false, error: String(error.stack || error) }); }
 }
 fs.writeFileSync(path.join(opt.out, "summary.json"), JSON.stringify({ environment, suite: opt.suite, results: results.map((r) => r.name) }, null, 1));

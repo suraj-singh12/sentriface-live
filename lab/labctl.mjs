@@ -5,6 +5,7 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { MjpegServer } from "./mjpeg-rtsp.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, "..");
@@ -122,7 +123,14 @@ export class Lab {
   }
 
   url(id) {
+    // MJPEG cameras are served by the lab's own RFC 2435 fixture (MediaMTX rejects FFmpeg's packets).
+    if (this.cameras.get(id)?.spec.codec === "mjpeg" && this.mjpeg) return this.mjpeg.url(id);
     return `rtsp://127.0.0.1:${this.port}/${id}`;
+  }
+
+  // Path of a camera's optional substream (same pictures, lower resolution).
+  subUrl(id) {
+    return `rtsp://127.0.0.1:${this.port}/${id}-sub`;
   }
 
   async start() {
@@ -151,11 +159,12 @@ export class Lab {
     this.server.stdout.on("data", (c) => this.log(`[mediamtx] ${c.toString().trim()}`));
     this.server.stderr.on("data", (c) => this.log(`[mediamtx] ${c.toString().trim()}`));
     await waitFor(async () => (await rtspStatus(`rtsp://127.0.0.1:${this.port}/probe`, 500)) > 0, 15000, "MediaMTX did not start");
+    this.mjpeg = await new MjpegServer({ ffmpeg: this.runtime.ffmpeg, log: this.log }).start();
     return this;
   }
 
   addCamera(id, options) {
-    const spec = { id, number: options.number ?? this.cameras.size + 1, codec: "h264", profile: "", gop: 2, bframes: 0, ...PRESETS[options.preset || "720p25"], ...options };
+    const spec = { id, number: options.number ?? this.cameras.size + 1, codec: "h264", profile: "", gop: 2, bframes: 0, substream: false, replay: false, ...PRESETS[options.preset || "720p25"], ...options };
     this.cameras.set(id, { spec, proc: null, events: [] });
     return spec;
   }
@@ -165,11 +174,21 @@ export class Lab {
     if (!cam) throw new Error(`Unknown synthetic camera ${id}`);
     if (cam.proc) return cam;
     const s = cam.spec;
+    if (s.replay) return this.startReplay(id, cam);
+    if (s.codec === "mjpeg") {
+      const stream = this.mjpeg.startStream(id, s);
+      cam.proc = stream.gen;
+      cam.events = stream.events;
+      cam.startedAt = Date.now();
+      stream.gen.on("exit", () => { if (cam.proc === stream.gen) cam.proc = null; });
+      return cam;
+    }
     const args = [path.join(HERE, "generator.mjs"), "--cam", String(s.number), "--width", String(s.width), "--height", String(s.height),
       "--fps", String(s.fps), "--codec", s.codec, "--gop", String(s.gop), "--bframes", String(s.bframes),
       "--url", this.url(id), "--ffmpeg", this.runtime.ffmpeg];
     if (s.profile) args.push("--profile", s.profile);
     if (s.bitrate) args.push("--bitrate", s.bitrate);
+    if (s.substream) args.push("--sub-url", this.subUrl(id));
     const proc = spawn(process.execPath, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
     cam.proc = proc;
     cam.startedAt = Date.now();
@@ -187,13 +206,58 @@ export class Lab {
     return cam;
   }
 
+  // Replay mode: a pre-encoded, looped fixture is published with stream copy, so the
+  // lab spends almost no CPU on encoding. The frame stamps were written when the
+  // fixture was made, so replay measures delivery and smoothness but NOT latency.
+  fixturePath(spec) {
+    const key = createHash("sha256").update(JSON.stringify([spec.number, spec.width, spec.height, spec.fps, spec.codec, spec.profile, spec.gop, spec.bframes, spec.bitrate || ""])).digest("hex").slice(0, 16);
+    return path.join(RUNTIME_DIR, "fixtures", `cam${spec.number}-${spec.width}x${spec.height}-${spec.fps}-${spec.codec}-${key}.ts`);
+  }
+
+  async prepareReplay(seconds = 10) {
+    for (const cam of this.cameras.values()) {
+      const s = cam.spec;
+      if (!s.replay) continue;
+      const file = this.fixturePath(s);
+      if (fs.existsSync(file) && fs.statSync(file).size > 0) continue;
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const tmp = `${file}.part`;
+      const args = [path.join(HERE, "generator.mjs"), "--cam", String(s.number), "--width", String(s.width), "--height", String(s.height),
+        "--fps", String(s.fps), "--codec", s.codec, "--gop", String(s.gop), "--bframes", String(s.bframes), "--duration", String(seconds),
+        "--file", tmp, "--ffmpeg", this.runtime.ffmpeg];
+      if (s.profile) args.push("--profile", s.profile);
+      if (s.bitrate) args.push("--bitrate", s.bitrate);
+      await new Promise((resolve, reject) => {
+        const p = spawn(process.execPath, args, { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+        let err = "";
+        p.stderr.on("data", (c) => { err += c; });
+        p.on("exit", (code) => (code === 0 && fs.existsSync(tmp) ? resolve() : reject(new Error(`fixture generation failed: ${err.slice(-200)}`))));
+      });
+      fs.renameSync(tmp, file);
+    }
+  }
+
+  startReplay(id, cam) {
+    const file = this.fixturePath(cam.spec);
+    if (!fs.existsSync(file)) throw new Error(`Replay fixture for ${id} missing: call prepareReplay() first`);
+    const proc = spawn(this.runtime.ffmpeg, ["-hide_banner", "-loglevel", "error", "-nostdin", "-re", "-stream_loop", "-1", "-i", file,
+      "-map", "0:v:0", "-c", "copy", "-f", "rtsp", "-rtsp_transport", "tcp", this.url(id)], { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+    cam.proc = proc;
+    cam.startedAt = Date.now();
+    proc.stderr.on("data", (c) => this.log(`[replay ${id}] ${c.toString().trim()}`));
+    proc.on("exit", () => { if (cam.proc === proc) cam.proc = null; });
+    return cam;
+  }
+
   async waitReady(id, timeoutMs = 20000) {
     const auth = this.credentials;
     await waitFor(async () => (await rtspStatus(this.url(id), 800, auth)) === 200, timeoutMs, `Synthetic camera ${id} did not publish`);
+    if (this.cameras.get(id)?.spec.substream) await waitFor(async () => (await rtspStatus(this.subUrl(id), 800, auth)) === 200, timeoutMs, `Synthetic camera ${id} substream did not publish`);
   }
 
   stopCamera(id) {
     const cam = this.cameras.get(id);
+    if (cam?.spec.codec === "mjpeg" && this.mjpeg) { this.mjpeg.stopStream(id); cam.proc = null; return; }
     if (!cam?.proc) return;
     const proc = cam.proc;
     cam.proc = null;
@@ -219,6 +283,7 @@ export class Lab {
   async stop() {
     for (const id of this.cameras.keys()) this.stopCamera(id);
     if (this.server) { killTree(this.server); this.server = null; }
+    if (this.mjpeg) { await this.mjpeg.stop(); this.mjpeg = null; }
     await sleep(300);
     try { fs.rmSync(this.configPath, { force: true }); } catch { /* ignore */ }
   }

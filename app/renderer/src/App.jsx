@@ -78,6 +78,10 @@ export function App() {
     tiles[index] = id;
     return updateWorkspace({ tiles });
   }, [workspace, updateWorkspace]);
+  // Tell the host which camera is full screen so it can use that camera's main stream.
+  const focusId = fullscreen !== null ? workspace?.tiles?.[fullscreen] ?? null : null;
+  useEffect(() => { if (session && session.state !== 'signed-out') live.setFocus(focusId).catch(() => {}); }, [focusId, session?.state]);
+
   const toggleFullscreen = useCallback((index) => setFullscreen((current) => (current === index ? null : index)), []);
 
   useEffect(() => {
@@ -113,6 +117,8 @@ export function App() {
       unlock: async () => { const t0 = performance.now(); await unlock(); return { unlockMs: (await nextPaint()) - t0 }; },
       tiles: () => ({ tiles: tileStates(), webglAvailable: webglAvailable(), canvases: document.querySelectorAll('canvas').length, lockVisible: Boolean(document.querySelector('.lock-screen')) }),
       renderer: async ({ renderer }) => { await updateWorkspace({ renderer }); return { ok: true }; },
+      'save-cameras': async ({ cameras }) => { apply(await live.saveCameras(cameras)); return { ok: true }; },
+      assign: async ({ index, camera }) => { await assign(index, camera); await nextPaint(); return { ok: true }; },
       theme: async ({ theme }) => { await updateWorkspace({ theme }); await nextPaint(); return { ok: true }; },
       'manage-cameras': async ({ open }) => { setManageOpen(Boolean(open)); await nextPaint(); return { ok: true }; },
       'idle-state': () => ({ ...idle.snapshot() }),
@@ -218,7 +224,7 @@ export function App() {
             <CameraTile
               key={`${index}:${id ?? 'empty'}`} index={index} camera={id ? camerasById[id] : null} status={id ? statuses[id] : null}
               cameras={state.cameras} fullscreen={fullscreen === index} onToggleFullscreen={toggleFullscreen} onAssign={assign}
-              painter={workspace.renderer} measure={state.bench} active={active} preference={state.decoderPreference}
+              painter={workspace.renderer} presentation={workspace.presentation} measure={state.bench} active={active} preference={state.decoderPreference}
             />
           );
         })}

@@ -32,3 +32,23 @@ test('unwrap chooses the value nearest to now across the 32-bit boundary', () =>
   assert.equal(unwrapWallMs(span - 5, now), 5 * span - 5);
   assert.equal(unwrapWallMs(20, now), 5 * span + 20);
 });
+
+// Regression (R-13): a painted frame whose stamp cannot be read is a stamp miss,
+// never a dropped frame. Gaps are source frames that were never painted.
+test("unreadable stamps are counted as misses, not as dropped frames", async () => {
+  globalThis.requestAnimationFrame ??= () => 0;
+  const { TileDecoder } = await import("../../app/renderer/src/media/tile-decoder.js");
+  const ctx = { fillRect() {}, drawImage() {} };
+  const d = new TileDecoder({ canvas: { getContext: () => ctx, width: 2, height: 2 }, cameraId: "cam1" });
+  const read = (frame) => ({ wallMs32: 1000, frame, camera: 1 });
+  d.recordStamp(read(10), 2000, 1);
+  d.recordStamp(null, 2000, 2); // painted, stamp unreadable
+  d.recordStamp(null, 2000, 3);
+  d.recordStamp(read(13), 2000, 4); // counter advanced by 3, three frames painted
+  assert.equal(d.stats.gaps, 0);
+  assert.equal(d.stats.stampMisses, 2);
+  d.recordStamp(read(16), 2000, 5); // two source frames never painted
+  assert.equal(d.stats.gaps, 2);
+  d.recordStamp(read(2), 2000, 6); // replay fixture looped: no gap inferred
+  assert.equal(d.stats.gaps, 2);
+});

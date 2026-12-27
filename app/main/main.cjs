@@ -20,7 +20,7 @@ const LOCKED_DISCONNECT_MS = 120_000;
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: false, corsEnabled: false, stream: false } }]);
 
 const host = {
-  launch: null, store: null, cameras: [], workspace: null, sessions: new Map(), window: null, closing: false,
+  launch: null, store: null, cameras: [], workspace: null, focus: null, sessions: new Map(), window: null, closing: false,
   session: { state: 'signed-out', role: null, startedAt: null }, lockTimer: null, bench: null, startedAt: Date.now(),
 };
 
@@ -277,6 +277,11 @@ function registerBridge() {
     s?.retry();
     return { ok: Boolean(s) };
   });
+  handle('live:set-focus', (id) => {
+    host.focus = validate.focus(id, new Set(host.cameras.map((c) => c.id)));
+    syncSessions();
+    return { ok: true };
+  });
   handle('live:decoder-unsupported', (id) => {
     const s = host.sessions.get(validate.cameraId(id, new Set(host.cameras.map((c) => c.id))));
     s?.markUnsupported('decoder_unsupported');
@@ -300,9 +305,16 @@ function syncSessions() {
   for (const [id, s] of host.sessions) {
     if (!visible.has(id)) { s.stop(); host.sessions.delete(id); }
   }
+  // Grid substream strategy: cameras with a substream use it while the grid shows
+  // more than one tile; the camera shown full screen always uses its main stream.
+  const variantOf = (camera) => (host.workspace.streamStrategy === 'grid-substream' && camera.subUrl && visible.size > 1 && host.focus !== camera.id ? 'sub' : 'main');
   for (const camera of host.cameras) {
-    if (!visible.has(camera.id) || !camera.enabled || host.sessions.has(camera.id)) continue;
-    const s = new CameraSession(camera, {
+    if (!visible.has(camera.id) || !camera.enabled) continue;
+    const variant = variantOf(camera);
+    const url = variant === 'sub' ? camera.subUrl : camera.url;
+    const existing = host.sessions.get(camera.id);
+    if (existing) { existing.switchVariant(url, variant); continue; }
+    const s = new CameraSession({ ...camera, url, variant }, {
       workerPath: host.launch.workerPath, ffmpegPath: host.launch.ffmpegPath, scope: host.launch.scope,
       credentials: host.launch.credentials,
     });

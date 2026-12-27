@@ -35,7 +35,7 @@ function reasonCopy(reason) {
   }
 }
 
-export function CameraTile({ index, camera, status, cameras, fullscreen, onToggleFullscreen, onAssign, painter, measure, active, preference }) {
+export function CameraTile({ index, camera, status, cameras, fullscreen, onToggleFullscreen, onAssign, painter, presentation, measure, active, preference }) {
   const canvasRef = useRef(null);
   const decoderRef = useRef(null);
   const [tileState, setTileState] = useState({ streaming: false, config: null, unsupported: null });
@@ -45,7 +45,7 @@ export function CameraTile({ index, camera, status, cameras, fullscreen, onToggl
     if (!cameraId || !active || !canvasRef.current) return undefined;
     let cancelled = false;
     const decoder = new TileDecoder({
-      canvas: canvasRef.current, cameraId, measure, painter, preference,
+      canvas: canvasRef.current, cameraId, measure, painter, presentation, preference,
       onState: (msg) => {
         if (cancelled) return;
         if (msg.state === 'streaming' && msg.firstFrameMs !== undefined) setTileState((s) => ({ ...s, streaming: true }));
@@ -71,7 +71,7 @@ export function CameraTile({ index, camera, status, cameras, fullscreen, onToggl
       decoderRef.current = null;
       setTileState({ streaming: false, config: null, unsupported: null });
     };
-  }, [cameraId, active, painter, measure, preference]);
+  }, [cameraId, active, painter, presentation, measure, preference]);
 
   if (!camera) {
     return (
