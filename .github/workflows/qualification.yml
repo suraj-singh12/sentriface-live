@@ -85,9 +85,23 @@ jobs:
           SFL_WORKER: ${{ github.workspace }}/worker/target/release/sentriface-live-camera${{ runner.os == 'Windows' && '.exe' || '' }}
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a -s "-screen 0 1920x1200x24" node tests/e2e/smoke.mjs; else node tests/e2e/smoke.mjs; fi
+      - name: Qualification console end-to-end (fake camera only)
+        shell: bash
+        env:
+          SFL_WORKER: ${{ github.workspace }}/worker/target/release/sentriface-live-camera${{ runner.os == 'Windows' && '.exe' || '' }}
+        run: |
+          electron="$(node -e 'process.stdout.write(require("electron"))')"
+          export SFL_NODE="$(command -v node)"
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a -s "-screen 0 1920x1200x24" "$electron" tests/e2e/console-harness.cjs console-e2e tour; else "$electron" tests/e2e/console-harness.cjs console-e2e tour; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: console-e2e-${{ matrix.os }}-${{ github.sha }}
+          path: console-e2e
+          retention-days: 14
 
   bench:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/bench/'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/bench/') && !contains(github.ref_name, '-campaign'))
     strategy:
       fail-fast: false
       matrix:
@@ -157,4 +171,143 @@ jobs:
         with:
           name: bench-${{ matrix.os }}-${{ github.sha }}
           path: bench-out
+          retention-days: 30
+
+  # SL-A01b preparation: one targeted hosted campaign from bench/*-campaign* branches.
+  # Builds the prebuilt worker and probe for the owner kits, builds and extracts a
+  # kit, runs the kit's own setup and quick qualification, then the targeted
+  # measurements (pacing, substream, replay, H.265 and MJPEG, hardware-only
+  # decoding, resilience).
+  campaign:
+    if: github.event_name == 'push' && contains(github.ref_name, '-campaign')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 110
+    env:
+      SFL_REVISION: ${{ github.sha }}
+      SFL_WORKER: ${{ github.workspace }}/worker/target/release/sentriface-live-camera${{ runner.os == 'Windows' && '.exe' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            worker/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('worker/Cargo.lock') }}
+      - uses: actions/cache@v4
+        with:
+          path: .lab-runtime
+          key: lab-${{ runner.os }}-${{ hashFiles('lab/runtime.json') }}
+      - run: npm ci --no-audit --no-fund
+      - run: node node_modules/electron/install.js
+      - name: Build
+        shell: bash
+        run: |
+          (cd worker && cargo build --release --locked && cargo test --release --locked)
+          npx vite build --config vite.config.mjs --logLevel warn
+          node lab/lab.mjs fetch
+      - name: Kit binaries
+        shell: bash
+        run: |
+          plat="$(node -p 'process.platform + "-" + process.arch')"
+          mkdir -p kit-bin/$plat
+          for b in sentriface-live-camera sentriface-live-probe; do cp worker/target/release/$b${{ runner.os == 'Windows' && '.exe' || '' }} kit-bin/$plat/; done
+          # Ad-hoc signature (no identity) so Apple Silicon runs the binaries after download.
+          if [ "$RUNNER_OS" = "macOS" ]; then codesign --force -s - kit-bin/$plat/*; codesign -v kit-bin/$plat/*; fi
+          node scripts/kit/build-kit.mjs --platform $plat --bin kit-bin/$plat --out kit-out --revision ${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit-${{ matrix.os }}-${{ github.sha }}
+          path: |
+            kit-bin
+            kit-out
+          retention-days: 30
+      - name: Kit self-test (fresh extracted kit, its own setup and quick qualification)
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/kit" camp
+          zip="$(ls kit-out/*.zip)"
+          if [ "$RUNNER_OS" = "Windows" ]; then pwsh -NoProfile -Command "Expand-Archive -LiteralPath '$zip' -DestinationPath '$RUNNER_TEMP/kit'"; else ditto -x -k "$zip" "$RUNNER_TEMP/kit"; fi
+          kit="$(ls -d "$RUNNER_TEMP"/kit/SentriFace-Live-Qualification-Kit-*)"
+          ls -la "$kit" | head -20
+          # The kit must not see this checkout's worker or Node.
+          unset SFL_WORKER
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            pwsh -NoProfile -ExecutionPolicy Bypass -File "$kit/scripts/kit/bootstrap.ps1" -Action setup < /dev/null
+            knode="$kit/.kit/node/node.exe"
+          else
+            test -x "$kit/Test-SentriFace-Live.command"
+            bash "$kit/scripts/kit/bootstrap.sh" setup < /dev/null
+            knode="$kit/.kit/node/bin/node"
+          fi
+          (cd "$kit" && "$knode" qualify/engine.mjs check && "$knode" qualify/engine.mjs run --profile quick)
+          cp "$kit"/results/*.zip camp/ || true
+          echo "### Kit self-test" >> "$GITHUB_STEP_SUMMARY"; ls camp >> "$GITHUB_STEP_SUMMARY"
+      - name: Targeted measurements
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p camp
+          node bench/run.mjs --suite pacing --reps 3 --out camp/pacing
+          node bench/run.mjs --suite substream --reps 2 --out camp/substream
+          node bench/run.mjs --suite capacity --lab-mode replay --out camp/replay
+          node bench/run.mjs --suite codecs,mjpeg --out camp/codecs
+          if [ "$RUNNER_OS" = "Windows" ]; then pwsh -File scripts/windows-gpu-telemetry.ps1 -Seconds 150 -Out camp/hardware-windows-gpu-telemetry.json & fi
+          SFL_DECODER_PREFERENCE=prefer-hardware node bench/run.mjs --suite hardware --out camp/hardware
+          wait || true
+          node bench/run.mjs --suite resilience --out camp/resilience
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: campaign-${{ matrix.os }}-${{ github.sha }}
+          path: camp
+          retention-days: 30
+
+  # Windows 60-minute stability with the worker's self-reported memory and live heap.
+  campaign-endurance:
+    if: github.event_name == 'push' && contains(github.ref_name, '-campaign') && !contains(github.ref_name, '-noendurance')
+    runs-on: windows-latest
+    timeout-minutes: 110
+    env:
+      SFL_REVISION: ${{ github.sha }}
+      SFL_WORKER: ${{ github.workspace }}/worker/target/release/sentriface-live-camera.exe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            worker/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('worker/Cargo.lock') }}
+      - uses: actions/cache@v4
+        with:
+          path: .lab-runtime
+          key: lab-${{ runner.os }}-${{ hashFiles('lab/runtime.json') }}
+      - run: npm ci --no-audit --no-fund
+      - run: node node_modules/electron/install.js
+      - name: Build
+        shell: bash
+        run: |
+          (cd worker && cargo build --release --locked)
+          npx vite build --config vite.config.mjs --logLevel warn
+          node lab/lab.mjs fetch
+      - name: Stability 60 minutes
+        shell: bash
+        run: node bench/run.mjs --suite stability --stability-minutes 60 --out endurance
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: campaign-endurance-windows-${{ github.sha }}
+          path: endurance
           retention-days: 30

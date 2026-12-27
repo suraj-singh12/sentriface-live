@@ -13,6 +13,7 @@ const [out, scenario = 'tour'] = process.argv.slice(-2);
 fs.mkdirSync(out, { recursive: true });
 // A synthetic camera for the camera experiment; no real device is opened.
 app.commandLine.appendSwitch('use-fake-device-for-media-stream');
+process.env.SFL_QUALIFY_TEST = '1';
 require('../../qualify/console/main.cjs');
 
 const checks = [];

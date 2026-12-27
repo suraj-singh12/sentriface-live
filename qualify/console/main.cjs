@@ -134,7 +134,8 @@ function registerIpc() {
   });
   // Built-in camera experiment: the window asks once per Start press.
   handle('cam:arm', async () => {
-    if (process.platform === 'darwin' && systemPreferences.getMediaAccessStatus('camera') !== 'granted') {
+    // SFL_QUALIFY_TEST: automated console test with Chromium's fake camera only; never set by the launchers.
+    if (process.platform === 'darwin' && process.env.SFL_QUALIFY_TEST !== '1' && systemPreferences.getMediaAccessStatus('camera') !== 'granted') {
       const granted = await systemPreferences.askForMediaAccess('camera');
       if (!granted) return { ok: false, reason: 'denied' };
     }
