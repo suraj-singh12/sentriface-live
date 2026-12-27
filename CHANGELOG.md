@@ -2,6 +2,24 @@
 
 Unreleased engineering history. There are no releases.
 
+## SL-A01b preparation · pre-physical engineering and owner qualification kit · 27 December 2026
+
+### Added
+- Owner qualification kit for the Apple M3 and Windows 11: `Test-`/`Start-SentriFace-Live` launchers, setup without administrator rights (pinned Node.js, npm, Electron, prebuilt and checksum-verified worker, lab runtime), qualification console with the nine-step menu, quick/full/one-hour/24-hour profiles, automatic offline reports, JSON, CSV, sanitized logs, SHA256SUMS and results ZIPs, interrupted-run recovery and clean-up.
+- Optional built-in camera experiment in the console (video only, isolated session, nothing saved).
+- Worker self-reported memory, CPU and live heap; `sentriface-live-probe` for the macOS physical footprint.
+- Presentation option (immediate or per-refresh), grid-substream strategy, replay fixtures, MJPEG RTSP fixture, new bench suites (quick, pacing, substream, capacity, hardware, mjpeg, resilience), stamp check and worker soak tools.
+- Hosted campaign job building and self-testing the kits on macOS and Windows.
+
+### Fixed
+- Saving the camera list froze the tiles of cameras that had not changed (no port after the session restart). Only changed cameras restart; recreated sessions reopen their tile's port. Smoke test added.
+- Stamp misses on hardware-decoded H.265 were counted as dropped frames (23–28% reported; actually 0.44%).
+- The bench's external worker sampling (PowerShell on Windows, `ps` on macOS) ran on the measurement path; workers now report themselves.
+- Scenarios that could not stream left their application running.
+- Survivor detection could count the bench's own parent shells.
+- Windows lab runtime extraction failed in folders with long paths (FFmpeg archive beyond 260 characters).
+- GPU probe output was lost on Windows; feature status was read before the GPU process started.
+
 ## SL-A01a · hosted synthetic media prototype · 26 December 2026
 
 ### Added

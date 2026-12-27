@@ -25,10 +25,10 @@ Every measured experiment, accepted or not, with where its raw records live. Evi
 | X-06 | 27 Dec | How much of the four-camera load is the lab? | `capacity` with `--lab-mode replay` | Lab CPU 3–5% instead of 115–230%; Windows delivery 16 → 20–24.5 fps | Accepted as separate mode (D-L23); macOS replay is bursty (R-15) | `…/replay` |
 | X-07 | 27 Dec | Are HEVC stamps damaged by encoding? | `bench/stamp-check.mjs`, software decode at 300 k and 2 M | 100% readable for H.264, H.265 Main and Main 10, MJPEG | Encoding ruled out; macOS hardware output path suspected | `…/container/stamp-check.json` |
 | X-08 | 27 Dec | MJPEG through a lab fixture | `mjpeg` suite, RFC 2435 fixture | 25 fps at 1 × 720p25 on macOS and Windows | Accepted (D-L24) | `…/codecs` |
-| X-09 | 27 Dec | Is worker memory growth a leak? | `bench/worker-soak.mjs` (container, 15 min) and Windows 60-minute stability with self-reported heap | Live heap flat apart from buffer high-water steps | WIN60_X09 | `…/container/worker-soak-linux.json`, `…/hosted/eb620a3-endurance` |
+| X-09 | 27 Dec | Is worker memory growth a leak? | `bench/worker-soak.mjs` (container, 15 min) and Windows 60-minute stability with self-reported heap | Live heap flat apart from buffer high-water steps | Not a leak (live heap flat); Windows private bytes creep after warm-up from allocator retention; working-set basis trimmed by Windows | `…/container/worker-soak-linux.json`, `…/hosted/eb620a3-endurance` |
 | X-10 | 27 Dec | Hardware-only decoding as macOS evidence | `hardware` with `prefer-hardware` | Virtual M1: H.265 decodes, H.264 does not; Windows hosted: none | Accepted as evidence class | `…/hardware` |
 | X-11 | 27 Dec | Resilience beyond SL-A01a | `resilience` | Found and fixed the camera-list freeze; minimise trace recorded | Accepted | `…/resilience`, correction round R2 |
-| X-12 | 27 Dec | Does the owner kit work from a fresh download? | Campaign kit self-test: extract, own setup, check, quick | macOS: works end to end. Windows: lab extraction failed on path length; fixed and re-run in R2 | R2_X12 | `…/kit-self-test` |
+| X-12 | 27 Dec | Does the owner kit work from a fresh download? | Campaign kit self-test: extract, own setup, check, quick | macOS: works end to end. Windows: lab extraction failed on path length; fixed and re-run in R2 | Accepted: both kits set up and ran from a fresh ZIP on hosted macOS and Windows (correction round 52054844947) | `…/kit-self-test` |
 
 ## Reproduction
 

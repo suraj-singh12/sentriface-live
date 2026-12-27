@@ -129,14 +129,26 @@ export function evaluate(records, { platform, arch, cpuModel = "", profile = "qu
   const stab = records.filter((r) => r.name?.startsWith("stability-") && r.windows?.length).sort((a, b) => b.windows.length - a.windows.length)[0] || null;
   const minutes = stab?.windows.length ?? 0;
   const g = stab?.workerGrowth?.growthPct;
-  checks.push(check("worker-growth", "Worker memory growth ≤ 5% over one hour (first 3 against last 3 minutes)",
-    !stab ? "NOT TESTED" : !Number.isFinite(g) ? "BLOCKED" : minutes >= 60 ? (g <= LIMITS.workerGrowthPct ? "PASS" : "FAIL") : "PARTIAL",
+  // The definition is unchanged. Windows trims working sets on its own, so a falling
+  // working set can hide rising private memory: if the private basis grew more than
+  // 5%, a pass by definition is reported as PARTIAL, never as PASS.
+  const priv = stab?.diagnostics?.workerPrivateGrowth?.growthPct;
+  let growthState = !stab ? "NOT TESTED" : !Number.isFinite(g) ? "BLOCKED" : minutes >= 60 ? (g <= LIMITS.workerGrowthPct ? "PASS" : "FAIL") : "PARTIAL";
+  const disagree = growthState === "PASS" && Number.isFinite(priv) && priv > LIMITS.workerGrowthPct;
+  if (disagree) growthState = "PARTIAL";
+  const d = stab?.diagnostics;
+  checks.push(check("worker-growth", "Worker memory growth ≤ 5% over one hour (first 3 against last 3 minutes)", growthState,
     stab && Number.isFinite(g) ? `${g > 0 ? "+" : ""}${g}% over ${minutes} min` : null, "≤ 5% in 60 min",
-    stab?.diagnostics?.workerGrowthAfterWarmup ? `After warm-up (minutes 10–12 against the last 3): ${stab.diagnostics.workerGrowthAfterWarmup.growthPct}%. Live heap: ${stab.diagnostics.workerHeapGrowth?.growthPct ?? "—"}%. Reported separately; the target uses the first three minutes.` : minutes && minutes < 60 ? "Shorter than one hour." : ""));
+    [disagree ? `Private memory grew ${priv}% while the acceptance basis (working set on Windows) did not; reported as PARTIAL.` : "",
+      d?.workerGrowthAfterWarmup ? `After warm-up (minutes 10–12 against the last 3): ${d.workerGrowthAfterWarmup.growthPct}%.` : "",
+      Number.isFinite(priv) ? `Private memory: ${priv}%${d?.workerPrivateGrowthAfterWarmup ? ` (${d.workerPrivateGrowthAfterWarmup.growthPct}% after warm-up)` : ""}.` : "",
+      d?.workerHeapGrowth ? `Live heap: ${d.workerHeapGrowth.growthPct}%${d.workerHeapGrowthAfterWarmup ? ` (${d.workerHeapGrowthAfterWarmup.growthPct}% after warm-up)` : ""}.` : "",
+      minutes && minutes < 60 ? "Shorter than one hour." : "", "Diagnostics are reported separately; the target uses the first three minutes."].filter(Boolean).join(" ")));
   checks.push(check("stalls", "No unrecovered stall longer than 2 s during endurance", !stab ? "NOT TESTED" : stab.diagnostics ? (stab.diagnostics.minutesWithoutVideo > 0 ? "FAIL" : "PASS") : "BLOCKED",
     stab?.diagnostics ? `${stab.diagnostics.stallsOver2s} stalls over 2 s, all recovered: ${stab.diagnostics.minutesWithoutVideo === 0 ? "yes" : "no"}` : null, "0 unrecovered"));
   const restarts = stab ? Object.values(stab.restarts || {}).reduce((a, b) => a + b, 0) : null;
-  checks.push(check("long-growth", "24-hour run: worker memory growth ≤ 5%, no unrecovered stall", minutes >= 1440 ? (g <= LIMITS.workerGrowthPct && stab.diagnostics?.minutesWithoutVideo === 0 ? "PASS" : "FAIL") : "NOT TESTED",
+  const longState = minutes < 1440 ? "NOT TESTED" : !(g <= LIMITS.workerGrowthPct && stab.diagnostics?.minutesWithoutVideo === 0) ? "FAIL" : Number.isFinite(priv) && priv > LIMITS.workerGrowthPct ? "PARTIAL" : "PASS";
+  checks.push(check("long-growth", "24-hour run: worker memory growth ≤ 5%, no unrecovered stall", longState,
     minutes >= 1440 ? `${g}% worker, ${stab.treeGrowth?.growthPct}% application, ${restarts} restarts` : null, "≤ 5%"));
 
   // Memory on the M3.

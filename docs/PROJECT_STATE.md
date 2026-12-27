@@ -4,7 +4,39 @@
 
 This is the live tracker. It follows the [Live Project Tracker Standard](SOP.md#live-project-tracker-standard-adopted-from-sentriface-edge). Add new dated entries above older ones and keep the older ones.
 
-## Live tracker · 26 December 2026 · SL-A01a hosted qualification
+## Live tracker · 27 December 2026 · SL-A01b preparation (pre-physical engineering and qualification kit)
+
+**Verdict** · All reasonable pre-physical engineering is done and the owner has a working qualification kit; the next meaningful step is physical testing. The kit was built in CI and exercised from a freshly extracted ZIP on hosted macOS (virtual M1) and Windows: its own setup, compatibility check, quick qualification, report and results ZIP all worked. Two defects were found and fixed (frozen tiles after saving the camera list; Windows lab extraction in long folders). Physical questions remain open by design: four 1080p grid tiles on real hardware, the M3 footprint, macOS smoothness, Windows worker memory, hardware decoding evidence.
+
+**Ledger** · Issue [#12](https://github.com/suraj-singh12/sentriface-live/issues/12) under #1, preparing #4. Branch `feature/sl-a01b-prep-qualification-kit` from `integration/standalone-live` `ddc1248`; PR [#11](https://github.com/suraj-singh12/sentriface-live/pull/11) (not merged: awaits owner authorization). Hosted campaign at `eb620a3` (run 52052395167, including the Windows 60-minute verification), correction round at `564086d` (run 52054844947: Windows kit self-test and resilience). A workflow-file error at `58a93e2` (job-level `runner` context) used the first of the two allowed correction rounds without running anything. Evidence: `evidence/sl-a01b-prep`. Exact final revisions: [HANDOFF](HANDOFF.md#exact-state).
+
+**Blocker** · None for the preparation. SL-A01b needs the owner's M3 (available) and a Windows 11 PC (not yet available).
+
+**Next** · Owner: run the kit on the M3 (Check, Quick, Full, One hour, optionally 24 hours) and send the results ZIPs ([MAC.md](../user-docs/qualification/MAC.md)). Acceptance criterion for SL-A01b: every target PASS, FAIL or UNSUPPORTED on the M3 and the Windows PC from reviewed results, hardware decoding evidence recorded, results on `evidence/sl-a01b`.
+
+### Findings and dispositions
+
+See [KNOWN_LIMITATIONS · audit](KNOWN_LIMITATIONS.md#audit-of-open-findings--sl-a01b-preparation-27-december-2026). Summary:
+
+| Finding | Result here | Open for |
+|---|---|---|
+| Windows worker memory | Not a leak: live heap flat; private bytes +9.4% after warm-up (allocator retention); working-set basis −47% (Windows trimming), reported PARTIAL by the kit | Physical Windows 1 h and 24 h |
+| macOS 4 × 1080p smoothness | 93.1 → 60.2 ms median interval p95 (virtual M1); per-refresh painting tested and rejected as default | M3 |
+| Four 1080p cameras | Grid substreams meet the targets on the virtual M1 (footprint 413–423 MiB); replay shows the lab's share of the load | Physical hardware |
+| HEVC stamps | Dropped-frame figure corrected (0.44%); 26–35% of hardware-decoded HEVC stamps still unreadable | M3 |
+| Resilience | Camera-list freeze found and fixed; minimise and restore keeps playing (macOS, Windows) | — |
+| MJPEG | Lab fixture works on macOS and Windows | Physical MJPEG cameras (SL-A05) |
+
+### Verification
+
+| Platform | Unit (Rust, Node) | Smoke | Console e2e | Kit self-test (fresh ZIP) | Targeted campaign |
+|---|---|---|---|---|---|
+| Linux container | PASS (16 Rust, 40 Node) | PASS | PASS (tour, cancel) | PASS (setup from a fresh folder; quick run via the engine) | pacing, substream, replay, resilience |
+| Hosted macOS 15 (virtual M1) | PASS (PR #11 CI) | PASS (PR #11 CI) | PASS (PR #11 CI) | PASS (setup, check, quick: FAIL on 4 × 1080p smoothness, report and ZIP produced) | completed |
+| Hosted Windows Server 2025 | PASS (PR #11 CI) | PASS (PR #11 CI) | PASS (PR #11 CI) | PASS in the correction round (setup, check, quick: FAIL on 4 × 1080p delivery and latency, report and ZIP produced) | completed; 60-minute stability |
+| Hosted Ubuntu 24.04 | PASS (PR #11 CI) | PASS (PR #11 CI) | PASS (PR #11 CI) | — | — |
+
+## 26 December 2026 · SL-A01a hosted qualification
 
 **Verdict** · B. Promising, with specific engineering gaps. The prototype runs end to end on hosted Windows x64, macOS Apple Silicon (virtual M1) and Linux runners as well as the engineering container: real RTSP over TCP, a sandboxed retina worker per camera, WebCodecs and Canvas 2D, with lock, recovery and shutdown inside every target on every platform. One to four 720p feeds and two 1080p feeds meet the frame-delivery, smoothness and latency targets everywhere except one macOS 2 × 1080p25 run. Four 1080p feeds are the limit of these small virtual machines: Windows passes in four of five runs, macOS misses smoothness, and the 4-vCPU Linux runner without a GPU drops half the frames. Hardware decoding telemetry, the M3 memory figure and physical hardware remain unproven.
 

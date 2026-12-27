@@ -28,18 +28,33 @@ mindmap
       Synthetic lab
         MediaMTX loopback, TCP
         Stamped frames
+    SL-A01b preparation
+      Qualification kit
+        Launchers, no admin
+        Console: 9 steps
+        Quick, full, 1 h, 24 h
+        Reports, results ZIP
+        Camera experiment, opt-in
+      Media options
+        Immediate or vsync painting
+        Grid substreams
+        Replay fixtures, MJPEG fixture
+      Worker self-reporting
+        Live heap, footprint probe
     Evidence
-      Linux container results
-      Not executed: Windows, macOS, GPU
-      evidence/sl-a01a branch
-    Risks
-      Renderer shared memory
-      H.265 needs hardware
-      No repository yet
+      evidence/sl-a01a
+      evidence/sl-a01b-prep
+      Owner results: unreviewed until accepted
+    Open, physical only
+      4 x 1080p on hardware
+      M3 footprint 600 MiB
+      macOS smoothness
+      Windows worker memory
+      Hardware decoding evidence
     Next
-      SL-A01b hardware
+      Owner runs kit on M3
+      SL-A01b review
       SL-A02 Edge experiment
-      SL-A03 Live Link in Edge
 ```
 
 ## Where to look
@@ -53,5 +68,6 @@ mindmap
 | How fast and how heavy is it? | [PERFORMANCE](PERFORMANCE.md) |
 | What is missing? | [KNOWN_LIMITATIONS](KNOWN_LIMITATIONS.md) |
 | How is it tested? | [TESTING](TESTING.md) |
-| What happens on real hardware next? | [HARDWARE_QUALIFICATION](HARDWARE_QUALIFICATION.md) |
+| What happens on real hardware next? | [HARDWARE_QUALIFICATION](HARDWARE_QUALIFICATION.md), [owner guides](../user-docs/qualification/README.md) |
+| Which experiments ran, and where are the records? | [EXPERIMENTS](EXPERIMENTS.md) |
 | How will Edge connect? | [EDGE_INTEGRATION](EDGE_INTEGRATION.md) (proposed) |

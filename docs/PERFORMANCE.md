@@ -26,6 +26,8 @@ New measurements for the pre-physical engineering assignment ([#12](https://gith
 | macOS 4 × 1080p25 memory | 679 MiB working set | 617–665 MiB **physical footprint** (the M3 target's basis) | First footprint measurement. Virtual M1, not an M3 |
 | H.265 on hardware decoding (macOS): reported dropped frames | 23–28% | 0.44% | Stamp misses are no longer counted as drops (R-13). Stamps are still unreadable on 26–35% of hardware-decoded HEVC frames; latency comes from the rest |
 | Windows bench sampling | PowerShell WMI query per sample | none; workers self-report | Removed the measurement's own disturbance |
+| Windows worker memory over 60 min (four workers) | +7.42% working set (external sampler, `f13d4e2`) | working set −47.0%, private bytes +64.1% (+9.4% after warm-up), live heap 0% after warm-up (`eb620a3`) | Not a leak; Windows heap retention; working-set basis unreliable (see below) |
+| Windows 4 × 1080p25 over 60 min, EPYC 9V45 runner | 25 fps median, latency p95 median 375 ms, 17 minutes above 500 ms (`f13d4e2`) | 25 fps every minute, latency p95 median 92 ms, highest 419 ms, 0 stalls (`eb620a3`) | Better on the same runner type; the external PowerShell sampling no longer competes |
 | Tiles after saving the camera list | froze until the layout changed (found here) | keep playing | Defect fixed at `564086d`; smoke test added |
 | MJPEG | not testable (lab interoperability) | 25 fps at 1 × 720p25 on macOS and Windows | Through the lab's RFC 2435 fixture (D-L24) |
 
@@ -85,13 +87,21 @@ Software decoding of the same stamped H.264, H.265 Main, Main 10 and MJPEG strea
 | Camera removed: its worker stopped · returned and playing | yes · 1.9 s | yes · 1.1 s | yes · 1.9 s |
 | Rapid switching (30 full-screen, 20 layout changes in 2.5 s) | playing afterwards, no open frames | same | same |
 | Quit while a camera reconnects | 266 ms, 0 left over | 215 ms, 0 left over | 126 ms, 0 left over |
-| Minimise and restore | R2_MIN_MAC | R2_MIN_WIN | not testable (no window manager) |
+| Minimise and restore (correction round `564086d`) | playing throughout; video advancing 625 ms after restore | playing throughout; 80 ms after restore | not testable (no window manager) |
 
 The varying recoveries (2, 4 or 6 s) are the reconnect backoff: the source returned while the worker waited for its next attempt. All are within the 10 s target.
 
 ### Windows worker memory (R-5)
 
-WIN60_SECTION
+Windows Server 2025, AMD EPYC 9V45 runner, revision `eb620a3`, four 1080p25 cameras for 60 minutes (run 52052395167, job `campaign-endurance`). Playback: 25 fps in every minute (lowest 24.9), latency p95 median 92 ms (highest 419 ms), interval p95 median 52.7 ms, 0 stalls over 2 s, 0 restarts, shutdown 243 ms with nothing left over.
+
+| Worker memory, four workers | Minute 1–3 | Minute 10–12 | Minute 58–60 | Growth (first 3 → last 3) | After warm-up (10–12 → last 3) |
+|---|---|---|---|---|---|
+| Acceptance basis (working set, self-reported) | 24.9 MiB | 26.3 MiB | 13.2 MiB | **−47.0%** | −49.8% |
+| Private bytes (commit charge) | 6.4 MiB | 9.6 MiB | 10.5 MiB | **+64.1%** | **+9.4%** |
+| Live heap (counting allocator) | 1.1 MiB | 1.2 MiB | 1.2 MiB | +9.1% (one buffer step) | **0%** |
+
+Reading: the worker's own heap does not grow after warm-up, so there is no leak in the worker's code. Private bytes keep rising slowly after warm-up (about 0.02 MiB per minute for all four workers), which is memory the Windows heap keeps after frames of varying sizes are freed (allocator retention and fragmentation). The working set falls because Windows trims it, so the unchanged acceptance definition reports a pass that says nothing about memory use; the kit now reports that combination as **PARTIAL**. SL-A01a's +7.42% was measured on the same working-set basis by an external PowerShell sampler. Candidate mitigations for the physical Windows run, not implemented here because no hosted verification round remained: reusing frame buffers in the worker, and periodic `HeapSetInformation(HeapOptimizeResources)`.
 
 ### Worker memory without Electron (container, 15 minutes, four 1080p25 workers)
 

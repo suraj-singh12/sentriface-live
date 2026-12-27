@@ -113,6 +113,10 @@ test("memory, endurance and codec rules", () => {
   assert.equal(evaluate([stab(60, 5.1)]).checks.find((c) => c.id === "worker-growth").state, "FAIL");
   assert.equal(evaluate([stab(60, 4.9)]).checks.find((c) => c.id === "worker-growth").state, "PASS");
   assert.equal(evaluate([stab(60, 4.9)]).checks.find((c) => c.id === "stalls").state, "PASS");
+  // Windows trims working sets: a falling acceptance basis with rising private memory is not a pass.
+  const trimmed = stab(60, -47);
+  trimmed.diagnostics = { ...trimmed.diagnostics, workerPrivateGrowth: { growthPct: 64 } };
+  assert.equal(evaluate([trimmed]).checks.find((c) => c.id === "worker-growth").state, "PARTIAL");
   const h265 = { name: "codec-h265-main-retina", engine: "retina", environment: {}, decoded: false, state: "unsupported", reason: "decoder_unsupported" };
   assert.equal(evaluate([h265]).checks.find((c) => c.id === "h265").state, "UNSUPPORTED");
   const orphan = { ...four, end: { ...four.end, survivingProcesses: 1 } };
