@@ -1,0 +1,70 @@
+{
+ "width": 1280,
+ "height": 720,
+ "results": [
+  {
+   "codec": "h264",
+   "rate": "2M",
+   "frames": 100,
+   "bytes": 577504,
+   "readPctCurrent": 100,
+   "readPctOld": 100
+  },
+  {
+   "codec": "h264",
+   "rate": "300k",
+   "frames": 100,
+   "bytes": 101509,
+   "readPctCurrent": 100,
+   "readPctOld": 100
+  },
+  {
+   "codec": "h265-main",
+   "rate": "2M",
+   "frames": 100,
+   "bytes": 694250,
+   "readPctCurrent": 100,
+   "readPctOld": 100
+  },
+  {
+   "codec": "h265-main",
+   "rate": "300k",
+   "frames": 100,
+   "bytes": 148256,
+   "readPctCurrent": 100,
+   "readPctOld": 100
+  },
+  {
+   "codec": "h265-main10",
+   "rate": "2M",
+   "frames": 100,
+   "bytes": 673405,
+   "readPctCurrent": 100,
+   "readPctOld": 100
+  },
+  {
+   "codec": "h265-main10",
+   "rate": "300k",
+   "frames": 100,
+   "bytes": 137659,
+   "readPctCurrent": 100,
+   "readPctOld": 100
+  },
+  {
+   "codec": "mjpeg",
+   "rate": "q6",
+   "frames": 100,
+   "bytes": 29952114,
+   "readPctCurrent": 100,
+   "readPctOld": 100
+  },
+  {
+   "codec": "mjpeg",
+   "rate": "q20",
+   "frames": 100,
+   "bytes": 12193408,
+   "readPctCurrent": 100,
+   "readPctOld": 100
+  }
+ ]
+}

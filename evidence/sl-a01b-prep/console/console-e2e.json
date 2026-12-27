@@ -1,0 +1,80 @@
+{
+ "scenario": "tour",
+ "checks": [
+  {
+   "name": "menu lists the nine steps",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "compatibility check completes",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "graphics and decoder details are reported",
+   "pass": true,
+   "detail": "Graphics and video decoding Chromium video decoding: disabled_software; WebGL: disabled_off Video will be decoded in sof"
+  },
+  {
+   "name": "quick profile shows its duration",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "full profile offers the optional WebGL comparison",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "24-hour profile warns about sleep",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "clean-up reports what it stopped",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "camera page explains the single-source limit",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "camera window opens",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "camera is off until Start",
+   "pass": true,
+   "detail": "Camera off"
+  },
+  {
+   "name": "camera starts only after Start (fake device)",
+   "pass": true,
+   "detail": "1 tile · 20.1 fps drawn · interval p50 50.0 ms, p95 50.1 ms · 1280×720 · single source, not a multi-camera test"
+  },
+  {
+   "name": "four tiles share one stream",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "no microphone track",
+   "pass": true,
+   "detail": "0"
+  },
+  {
+   "name": "lock releases the camera",
+   "pass": true,
+   "detail": "Camera off"
+  },
+  {
+   "name": "the console page itself cannot open the camera",
+   "pass": true,
+   "detail": "NotAllowedError"
+  }
+ ]
+}

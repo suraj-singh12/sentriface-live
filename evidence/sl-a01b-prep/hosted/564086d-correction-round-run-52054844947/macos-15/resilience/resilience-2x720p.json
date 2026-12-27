@@ -1,0 +1,401 @@
+{
+ "name": "resilience-2x720p",
+ "at": "2026-12-27T04:15:02.498Z",
+ "environment": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "release": "24.6.0",
+  "cpus": 3,
+  "cpuModel": "Apple M1 (Virtual)",
+  "totalMemGiB": 7,
+  "node": "v24.24.0",
+  "ci": true,
+  "runner": "macOS",
+  "container": false,
+  "gitRevision": "564086dff14c99de53340f86486e837e44ce91fa"
+ },
+ "labMode": "live",
+ "ok": true,
+ "repeated": [
+  {
+   "recoveryAfterSourceMs": 3928,
+   "otherTileKeptPlaying": true
+  },
+  {
+   "recoveryAfterSourceMs": 1954,
+   "otherTileKeptPlaying": true
+  },
+  {
+   "recoveryAfterSourceMs": 3799,
+   "otherTileKeptPlaying": true
+  },
+  {
+   "recoveryAfterSourceMs": 3997,
+   "otherTileKeptPlaying": true
+  },
+  {
+   "recoveryAfterSourceMs": 2015,
+   "otherTileKeptPlaying": true
+  }
+ ],
+ "concurrent": {
+  "cam1RecoveryMs": 5960,
+  "cam2RecoveryMs": 1955
+ },
+ "removal": {
+  "workerBefore": 8963,
+  "sessionGone": true,
+  "workerStillRunning": false,
+  "returnedStreamingMs": 1917
+ },
+ "minimize": {
+  "videoBackAfterRestoreMs": 625,
+  "minimized": {
+   "ok": true,
+   "at": 1798344886206,
+   "minimized": false,
+   "visible": true,
+   "focused": true
+  },
+  "restored": {
+   "ok": true,
+   "at": 1798344891277,
+   "minimized": true,
+   "visible": false,
+   "focused": false
+  },
+  "trace": [
+   {
+    "label": "before",
+    "at": 1798344886204,
+    "presented": 132,
+    "received": 119,
+    "decodeErrors": 0,
+    "droppedQueue": 0,
+    "droppedWaitingKey": 0,
+    "decodeQueueSize": 0,
+    "decoderState": "configured",
+    "visibility": "visible",
+    "revives": 0,
+    "state": "streaming",
+    "hostForwarded": 132,
+    "hostDroppedBackpressure": 0,
+    "hostDroppedPaused": 0
+   },
+   {
+    "label": "minimized 1 s",
+    "at": 1798344887222,
+    "presented": 147,
+    "received": 133,
+    "decodeErrors": 0,
+    "droppedQueue": 0,
+    "droppedWaitingKey": 0,
+    "decodeQueueSize": 0,
+    "decoderState": "configured",
+    "visibility": "visible",
+    "revives": 0,
+    "state": "streaming",
+    "hostForwarded": 150,
+    "hostDroppedBackpressure": 8,
+    "hostDroppedPaused": 0
+   },
+   {
+    "label": "minimized 2 s",
+    "at": 1798344888238,
+    "presented": 152,
+    "received": 150,
+    "decodeErrors": 0,
+    "droppedQueue": 1,
+    "droppedWaitingKey": 2,
+    "decodeQueueSize": 0,
+    "decoderState": "configured",
+    "visibility": "visible",
+    "revives": 0,
+    "state": "streaming",
+    "hostForwarded": 155,
+    "hostDroppedBackpressure": 29,
+    "hostDroppedPaused": 0
+   },
+   {
+    "label": "minimized 3 s",
+    "at": 1798344889246,
+    "presented": 177,
+    "received": 165,
+    "decodeErrors": 0,
+    "droppedQueue": 1,
+    "droppedWaitingKey": 2,
+    "decodeQueueSize": 0,
+    "decoderState": "configured",
+    "visibility": "visible",
+    "revives": 0,
+    "state": "streaming",
+    "hostForwarded": 180,
+    "hostDroppedBackpressure": 29,
+    "hostDroppedPaused": 0
+   },
+   {
+    "label": "minimized 4 s",
+    "at": 1798344890264,
+    "presented": 202,
+    "received": 190,
+    "decodeErrors": 0,
+    "droppedQueue": 1,
+    "droppedWaitingKey": 2,
+    "decodeQueueSize": 0,
+    "decoderState": "configured",
+    "visibility": "visible",
+    "revives": 0,
+    "state": "streaming",
+    "hostForwarded": 205,
+    "hostDroppedBackpressure": 29,
+    "hostDroppedPaused": 0
+   },
+   {
+    "label": "minimized 5 s",
+    "at": 1798344891277,
+    "presented": 228,
+    "received": 215,
+    "decodeErrors": 0,
+    "droppedQueue": 1,
+    "droppedWaitingKey": 2,
+    "decodeQueueSize": 0,
+    "decoderState": "configured",
+    "visibility": "visible",
+    "revives": 0,
+    "state": "streaming",
+    "hostForwarded": 231,
+    "hostDroppedBackpressure": 29,
+    "hostDroppedPaused": 0
+   },
+   {
+    "label": "restored 1 s",
+    "at": 1798344892298,
+    "presented": 252,
+    "received": 231,
+    "decodeErrors": 0,
+    "droppedQueue": 1,
+    "droppedWaitingKey": 2,
+    "decodeQueueSize": 0,
+    "decoderState": "configured",
+    "visibility": "visible",
+    "revives": 0,
+    "state": "streaming",
+    "hostForwarded": 255,
+    "hostDroppedBackpressure": 29,
+    "hostDroppedPaused": 0
+   },
+   {
+    "label": "restored 2 s",
+    "at": 1798344893311,
+    "presented": 279,
+    "received": 265,
+    "decodeErrors": 0,
+    "droppedQueue": 1,
+    "droppedWaitingKey": 2,
+    "decodeQueueSize": 0,
+    "decoderState": "configured",
+    "visibility": "visible",
+    "revives": 0,
+    "state": "streaming",
+    "hostForwarded": 282,
+    "hostDroppedBackpressure": 29,
+    "hostDroppedPaused": 0
+   },
+   {
+    "label": "restored 3 s",
+    "at": 1798344894326,
+    "presented": 304,
+    "received": 290,
+    "decodeErrors": 0,
+    "droppedQueue": 1,
+    "droppedWaitingKey": 2,
+    "decodeQueueSize": 0,
+    "decoderState": "configured",
+    "visibility": "visible",
+    "revives": 0,
+    "state": "streaming",
+    "hostForwarded": 307,
+    "hostDroppedBackpressure": 29,
+    "hostDroppedPaused": 0
+   },
+   {
+    "label": "restored 4 s",
+    "at": 1798344895337,
+    "presented": 329,
+    "received": 315,
+    "decodeErrors": 0,
+    "droppedQueue": 1,
+    "droppedWaitingKey": 2,
+    "decodeQueueSize": 0,
+    "decoderState": "configured",
+    "visibility": "visible",
+    "revives": 0,
+    "state": "streaming",
+    "hostForwarded": 332,
+    "hostDroppedBackpressure": 29,
+    "hostDroppedPaused": 0
+   }
+  ]
+ },
+ "rapid": {
+  "streamingAfter": true,
+  "maxOpenFrames": 0,
+  "canvases": 2
+ },
+ "quitWhileReconnecting": {
+  "shutdownMs": 279,
+  "survivingProcesses": 0
+ },
+ "end": {
+  "shutdownMs": 279,
+  "exit": {
+   "code": 0,
+   "signal": null
+  },
+  "survivingProcesses": 0,
+  "survivorDetails": [],
+  "dataFiles": [
+   {
+    "file": "cameras.json",
+    "bytes": 399
+   },
+   {
+    "file": "chromium/Code Cache/js/index",
+    "bytes": 24
+   },
+   {
+    "file": "chromium/Code Cache/js/index-dir/the-real-index",
+    "bytes": 48
+   },
+   {
+    "file": "chromium/Code Cache/wasm/index",
+    "bytes": 24
+   },
+   {
+    "file": "chromium/Code Cache/wasm/index-dir/the-real-index",
+    "bytes": 48
+   },
+   {
+    "file": "chromium/Extension State/000003.log",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/Extension State/CURRENT",
+    "bytes": 16
+   },
+   {
+    "file": "chromium/Extension State/LOCK",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/Extension State/LOG",
+    "bytes": 200
+   },
+   {
+    "file": "chromium/Extension State/MANIFEST-000002",
+    "bytes": 50
+   },
+   {
+    "file": "chromium/GPUPersistentCache/GPUCache/AG5CX7EOPFFK5WHICXQOGFEUUCV7PCZU/cache.db",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/GPUPersistentCache/GPUCache/AG5CX7EOPFFK5WHICXQOGFEUUCV7PCZU/cache.db-wal",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/GPUPersistentCache/GPUCache/AG5CX7EOPFFK5WHICXQOGFEUUCV7PCZU/cache.journal",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/Local State",
+    "bytes": 57
+   },
+   {
+    "file": "chromium/Local Storage/leveldb/000003.log",
+    "bytes": 49
+   },
+   {
+    "file": "chromium/Local Storage/leveldb/CURRENT",
+    "bytes": 16
+   },
+   {
+    "file": "chromium/Local Storage/leveldb/LOCK",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/Local Storage/leveldb/LOG",
+    "bytes": 206
+   },
+   {
+    "file": "chromium/Local Storage/leveldb/MANIFEST-000002",
+    "bytes": 50
+   },
+   {
+    "file": "chromium/Network Persistent State",
+    "bytes": 111
+   },
+   {
+    "file": "chromium/Preferences",
+    "bytes": 41
+   },
+   {
+    "file": "chromium/Session Storage/000003.log",
+    "bytes": 30
+   },
+   {
+    "file": "chromium/Session Storage/CURRENT",
+    "bytes": 16
+   },
+   {
+    "file": "chromium/Session Storage/LOCK",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/Session Storage/LOG",
+    "bytes": 200
+   },
+   {
+    "file": "chromium/Session Storage/MANIFEST-000002",
+    "bytes": 50
+   },
+   {
+    "file": "chromium/Shared Dictionary/cache/index",
+    "bytes": 24
+   },
+   {
+    "file": "chromium/Shared Dictionary/cache/index-dir/the-real-index",
+    "bytes": 48
+   },
+   {
+    "file": "chromium/Shared Dictionary/db",
+    "bytes": 45056
+   },
+   {
+    "file": "chromium/Shared Dictionary/db-journal",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/Trust Tokens",
+    "bytes": 36864
+   },
+   {
+    "file": "chromium/Trust Tokens-journal",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/declarative_performance_observer.db",
+    "bytes": 32768
+   },
+   {
+    "file": "chromium/declarative_performance_observer.db-journal",
+    "bytes": 0
+   },
+   {
+    "file": "workspace.json",
+    "bytes": 251
+   }
+  ],
+  "canvasesAtEnd": 2
+ }
+}

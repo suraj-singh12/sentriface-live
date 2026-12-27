@@ -1,0 +1,22 @@
+{
+ "environment": {
+  "platform": "linux",
+  "arch": "x64",
+  "release": "6.1.193-244.421.amzn2023.x86_64",
+  "cpus": 8,
+  "cpuModel": "Intel(R) Xeon(R) Platinum 8488C",
+  "totalMemGiB": 30.8,
+  "node": "v24.24.0",
+  "ci": false,
+  "runner": null,
+  "container": true,
+  "gitRevision": "eb620a33bb2e165ff15f3614d04650de416f3e97"
+ },
+ "suite": "pacing",
+ "results": [
+  "pacing-immediate-4x1080p25-r1",
+  "pacing-vsync-4x1080p25-r1",
+  "pacing-immediate-4x1080p25-r2",
+  "pacing-vsync-4x1080p25-r2"
+ ]
+}

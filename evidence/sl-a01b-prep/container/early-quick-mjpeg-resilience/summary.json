@@ -1,0 +1,27 @@
+{
+ "environment": {
+  "platform": "linux",
+  "arch": "x64",
+  "release": "6.1.193-244.421.amzn2023.x86_64",
+  "cpus": 8,
+  "cpuModel": "Intel(R) Xeon(R) Platinum 8488C",
+  "totalMemGiB": 30.8,
+  "node": "v24.24.0",
+  "ci": false,
+  "runner": null,
+  "container": true,
+  "gitRevision": null
+ },
+ "suite": "quick,mjpeg,resilience",
+ "results": [
+  "quick-1x720p25",
+  "quick-2x720p25",
+  "quick-4x720p25",
+  "quick-1x1080p25",
+  "quick-4x1080p25",
+  "quick-recovery",
+  "mjpeg-1x720p25",
+  "mjpeg-4x720p15",
+  "resilience-2x720p"
+ ]
+}

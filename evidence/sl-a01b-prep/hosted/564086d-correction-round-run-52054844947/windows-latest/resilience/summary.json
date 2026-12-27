@@ -1,0 +1,19 @@
+{
+ "environment": {
+  "platform": "win32",
+  "arch": "x64",
+  "release": "10.0.26100",
+  "cpus": 4,
+  "cpuModel": "AMD EPYC 9V74 80-Core Processor                ",
+  "totalMemGiB": 16,
+  "node": "v24.24.0",
+  "ci": true,
+  "runner": "Windows",
+  "container": false,
+  "gitRevision": "564086dff14c99de53340f86486e837e44ce91fa"
+ },
+ "suite": "resilience",
+ "results": [
+  "resilience-2x720p"
+ ]
+}

@@ -1,0 +1,17 @@
+{
+ "kind": "sentriface-live-qualification-kit",
+ "platform": "win32-x64",
+ "revision": "3dacaa19d17d6067e1102913c154495a3356d0c8",
+ "builtAt": "2026-12-27T04:53:42.207Z",
+ "includes": "tracked source of this revision, launchers for this platform, prebuilt camera worker and memory probe (built from worker/ at this revision)",
+ "downloadsOnFirstStart": {
+  "node": "24.24.0 from nodejs.org, SHA-256 pinned in the launcher",
+  "electron": "45.8.2 via npm, checksum-verified by its installer",
+  "npm": "packages pinned by package-lock.json with integrity hashes",
+  "lab": "FFmpeg and MediaMTX test-only binaries, SHA-256 pinned in lab/runtime.json"
+ },
+ "binaries": {
+  "sentriface-live-camera.exe": "aef8bba6361f62d0848283728d1a412236a2ba714e1485d4843d7c604b4f4b35",
+  "sentriface-live-probe.exe": "90d44a26362dd807536a71e68f28d8209d94aa1394dc24dac15f990ee9c853a5"
+ }
+}
