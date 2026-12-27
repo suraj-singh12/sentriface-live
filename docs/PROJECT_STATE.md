@@ -4,6 +4,40 @@
 
 This is the live tracker. It follows the [Live Project Tracker Standard](SOP.md#live-project-tracker-standard-adopted-from-sentriface-edge). Add new dated entries above older ones and keep the older ones.
 
+## Live tracker · 27 December 2026 · Windows launcher fixed, final kits delivered
+
+**Verdict.** The unattended qualification is finished and verified on a hosted Windows runner. The next step needs the Windows PC. Windows Complete and Mac Essential kits are delivered at `279561e`.
+
+**Ledger**
+- PR [#14](https://github.com/suraj-singh12/sentriface-live/pull/14), head after this entry; kits at `279561e`. Not merged.
+- Windows fix (D-L42). Cause reproduced on the runner: Windows PowerShell 5.1 started through `cmd` from PowerShell 7 inherits PowerShell 7's module path and cannot find `Get-FileHash`. Fix: SHA-256 and unzip with .NET, Windows PowerShell's own module folders. All checksum checks kept.
+- Targeted run final-kit 52147990276 (Windows only): **PASS**.
+  - Setup worked through Windows PowerShell 5.1 with the inherited path, PowerShell 7 and CMD; a damaged binary was refused.
+  - Compressed-duration campaigns through the launcher passed: stop, crash and resume, clean-up, consolidated ZIP verification.
+  - The detached Codex command with the real bench (rehearsal) passed: 8 stages, ZIP verified.
+- Defects found along the way, all fixed:
+  - the verification step's own exit code (run 52145867290);
+  - **product:** the Windows integrity stage looked for `.exe.exe` (run 52146806826);
+  - a flaky first-sample check in `sysmon.test.mjs` on Windows (PR CI 52147994408). This was a third, test-only change, made after the two correction rounds.
+- Evidence: `evidence/sl-a01b-prep/final-kit-r3/` and `m3-owner-2026-12-27/`, index `evidence/INDEX.md`.
+
+**M3.** The records were retrieved from the private repository and analysed (D-L43).
+- Quick and Full met every measured target: 4 × 1080p25 at 100%, interval p95 47.8 ms, latency p95 60 ms, 362.8 MiB.
+- One hour: 0 lost source frames. The 3 low minutes were late frames, shown later.
+  - Renderer memory rose during the first 12 minutes and then stayed flat.
+  - The interval was over the limit in 22 minutes; those minutes also had higher laboratory and Live CPU.
+  - This run stays mixed-workload evidence, verdict PARTIAL.
+- H.265 stamp misses of 30–42% are confirmed on the M3; the cause is open.
+
+**macOS.** Mac Essential passed through the launcher on hosted macOS at `d232bce` (run 52143085481).
+
+**Integration (D-L44).** Merge #11 with a merge commit, then #14. #11's head `fa07f3a` is an ancestor of #14, so no change is lost.
+
+**Next**
+- Windows PC: Codex runs [CODEX-WINDOWS](../user-docs/qualification/CODEX-WINDOWS.md); about 26 hours, one ZIP.
+- Owner: authorise #11, then #14. Mac Essential is optional.
+- Separately: transfer the release assets listed in the private manifest.
+
 ## Live tracker · 27 December 2026 · evidence preservation (standing owner instruction)
 
 **Verdict** · The public evidence is preserved and read back. The large payloads are **not** preserved: this sandbox's GitHub gateway refuses release-asset uploads.

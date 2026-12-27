@@ -2,19 +2,27 @@
 
 For the dedicated Windows x64 PC reached through Chrome Remote Desktop, with Codex running on it. The agent starts the run and can leave: the run does not depend on the agent, the terminal or the remote-desktop window staying open. About 26 hours. One results ZIP at the end.
 
-## Before (the owner, once)
+## Before
 
-1. Copy `SentriFace-Live-Qualification-Kit-Windows-x64.zip` **and** its `.sha256` file to `C:\SentriFace-Kit\` on the PC (Chrome Remote Desktop file transfer works).
-2. Optional, your choice: if the PC locks the screen after a few minutes, set the screen lock and screen saver to a longer time for the whole run (about 26 hours) (Settings → Personalisation → Lock screen → Screen saver). The kit never changes these settings. A lock is recorded and marks the stage BLOCKED; it is not bypassed.
-3. Keep the PC plugged in. You may leave the remote-desktop session connected or disconnect it; a disconnection that locks the PC is recorded the same way.
+1. **The kit (the agent gets it itself).** With an authenticated GitHub CLI on the PC (`gh auth status`), the agent downloads the kit from the CI run that built and verified it. That artifact contains the ZIP and its `.sha256` and is kept until 26 January 2027:
+
+   ```
+   gh run download 52147990276 -R suraj-singh12/sentriface-live -n final-kit-windows-latest-279561e4261f48a86a5da748a4e0eabd65a3112f -D C:\SentriFace-Kit
+   ```
+
+   This works the same in CMD, Windows PowerShell and PowerShell 7, and leaves `SentriFace-Live-Qualification-Kit-Windows-x64.zip` and its `.sha256` in `C:\SentriFace-Kit`. If the artifact has expired or the CLI has no access, use the same two files from the private `sentriface-research-assets` draft release once they have been transferred there; that transfer is coordinated separately. The owner does not need to copy anything.
+2. **Screen lock (optional, the owner's choice).** If the PC locks the screen after a few minutes, set the screen lock and screen saver to a longer time for the whole run, about 26 hours (Settings → Personalisation → Lock screen → Screen saver). The kit never changes these settings. A lock is recorded and marks the stage BLOCKED; it is not bypassed.
+3. **Power and the remote session.** Keep the PC plugged in. The remote-desktop session may stay connected or be disconnected; a disconnection that locks the PC is recorded the same way.
 
 ## The one command for the agent (PowerShell)
 
 ```powershell
-$k='C:\SentriFace-Kit'; $z="$k\SentriFace-Live-Qualification-Kit-Windows-x64.zip"; if ((Get-FileHash $z -Algorithm SHA256).Hash.ToLower() -ne (Get-Content "$z.sha256" -Raw).Split()[0].ToLower()) { throw 'Kit checksum mismatch: copy the kit again' }; if (-not (Test-Path "$k\SentriFace-Live-Qualification-Kit-Windows-x64\kit\manifest.json")) { Expand-Archive $z $k }; cmd /c "$k\SentriFace-Live-Qualification-Kit-Windows-x64\Run-Full-Qualification.cmd --yes --detach"
+$k='C:\SentriFace-Kit'; $z="$k\SentriFace-Live-Qualification-Kit-Windows-x64.zip"; $s=[IO.File]::OpenRead($z); $h=([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($s)) -replace '-','').ToLower(); $s.Close(); if ($h -ne (Get-Content "$z.sha256" -Raw).Split()[0].ToLower()) { throw 'Kit checksum mismatch: copy the kit again' }; if (-not (Test-Path "$k\SentriFace-Live-Qualification-Kit-Windows-x64\kit\manifest.json")) { Add-Type -AssemblyName System.IO.Compression.FileSystem; [IO.Compression.ZipFile]::ExtractToDirectory($z, $k) }; cmd /c "$k\SentriFace-Live-Qualification-Kit-Windows-x64\Run-Full-Qualification.cmd --yes --detach"
 ```
 
-What it does: checks the kit against its checksum, extracts it (only the first time), and starts **Windows Complete** in its own window on the desktop, exactly as if the file had been double-clicked. The first start downloads about 650 MB of pinned, checksum-verified components into the kit folder. No administrator rights are used.
+Works in Windows PowerShell 5.1 and PowerShell 7 (it uses .NET directly for the checksum and the extraction), and the same way from CMD with `powershell -NoProfile -Command "…"`. What it does: checks the kit against its checksum, extracts it (only the first time), and starts **Windows Complete** in its own window on the desktop, exactly as if the file had been double-clicked. The first start downloads about 650 MB of pinned, checksum-verified components into the kit folder. No administrator rights are used.
+
+Expected kit: revision `279561e` (in `kit\manifest.json`), ZIP SHA-256 `ccc43648483dd3d9bb00882e8ef081765c62de970f80a9c8f4cd440fb404f3d9`. The launcher part (`Run-Full-Qualification.cmd --yes --detach`, with `--rehearsal` added) was verified on a hosted Windows runner (final-kit run 52147990276); the checksum and extraction part was tested with PowerShell 7, including a damaged ZIP being refused.
 
 ## Instructions for the agent
 

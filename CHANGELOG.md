@@ -4,7 +4,13 @@ Unreleased engineering history. There are no releases.
 
 ## SL-A01b · unattended qualification · 27 December 2026
 
+### Fixed (later the same day)
+- Windows launcher started from PowerShell 7: Windows PowerShell 5.1 inherited PowerShell 7's module path and could not find `Get-FileHash` (final-kit run 52143085481). The bootstrap now hashes and unzips with .NET and uses Windows PowerShell's own module folders; the launchers and the engine clear the inherited path (D-L42). Checksum checks unchanged.
+- Windows Complete stopped at its integrity stage on every Windows PC (a second `.exe` on the binary names).
+- `--detach` dropped the other options (for example `--rehearsal`); `--plan` waited for a key.
+
 ### Added
+- Owner M3 records analysed as mixed-workload evidence (D-L43).
 - One-click unattended qualification: `Run-Full-Qualification.cmd` / `.command`, the console item **Run all qualification tests**, and `node qualify/engine.mjs campaign --preset windows-complete|mac-essential|auto [--yes] [--status] [--stop] [--new]`. Presets Windows Complete (about 26 hours) and Mac Essential (about 20 minutes, no endurance). Checkpoints, resume after interruption, safe stop from another window, one retry only for steps that measured nothing, a safety review before 24 hours, storage and memory safeguards, bounded log rotation, a temporary no-sleep request, and one consolidated ZIP with an executive dashboard, verified before the run reports success (D-L36, D-L39).
 - `--detach` for automation agents (started through Windows Explorer, so it does not depend on the agent's terminal) and the [Codex handoff](user-docs/qualification/CODEX-WINDOWS.md).
 - Whole-computer load diagnostics with "other load" attribution per minute (D-L38); sleep, lock, display, power and graphics events recorded by SentriFace Live itself while it measures.

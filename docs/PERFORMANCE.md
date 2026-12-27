@@ -236,6 +236,13 @@ The Linux runner for this run was a faster machine type (Intel Xeon 6975P-C) tha
 
 No OS-level hardware-decode telemetry was obtained on any runner. That remains an SL-A01b item.
 
+## Apple M3 owner runs (27 December 2026, mixed workload)
+
+Kit `9793bd8`; records and analysis: [evidence](https://github.com/suraj-singh12/sentriface-live/blob/evidence/sl-a01b-prep/evidence/sl-a01b-prep/m3-owner-2026-12-27/README.md).
+- **Full:** 4 × 1080p25 at 25 fps, interval p95 47.8 ms, latency p95 60 ms, 362.8 MiB footprint. SentriFace Live used about 5% of one core; the laboratory used about 150%.
+- **Renderers:** WebGL was 3 ms smoother at p95 and used about 45 MiB more than Canvas 2D.
+- **One hour:** 25.01 fps mean with 0 lost source frames. The interval was over the limit in 22 minutes; those minutes also had higher laboratory and SentriFace Live CPU. Browser load at those times is unknown (D-L43). The renderer rose 70 → about 142 MiB in 12 minutes, then stayed flat for 48 minutes.
+
 ## Minute-level frame rates above the source rate (27 December 2026)
 
 The owner's M3 one-hour report and the hosted 60-minute runs show minutes at 25.1 fps for a 25 fps source; hosted quick runs showed 25.6 fps over 9-second windows while the generator produced 24.5–24.7 fps over the same collection. Delivered fps is the presented-frame count between the first and last once-a-second renderer report of a window, divided by the time between them. When a window starts with frames that are late (a short stall in the renderer or the computer, or the laboratory's generator catching up on its absolute schedule), those frames are shown inside the window, faster than real time, so the window's rate exceeds the source rate while no frame is extra and the previous window reads low. Records now carry, per tile and window, how far the source's own stamped frame counter advanced (`sourceAdvanceFps`, `catchUpFrames`) and the share of source frames shown (`shownOfSource`), so this is visible in the data. The renderer's wall clock was also used for the span; it is now monotonic (a clock adjustment can no longer change a rate). No clock jump was found in existing records. Acceptance figures are unchanged (D-L37).

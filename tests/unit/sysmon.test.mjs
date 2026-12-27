@@ -47,7 +47,9 @@ test("the monitor writes aggregates only and stays within its size bound", async
   assert.ok(fs.statSync(file).size <= 600);
   const text = fs.readFileSync(file, "utf8") + (fs.existsSync(`${file}.1`) ? fs.readFileSync(`${file}.1`, "utf8") : "");
   assert.ok(!text.includes(os.hostname()) && !text.includes(os.homedir()), "no computer name or home folder");
-  assert.ok(Number.isFinite(rows.find((r) => r.type === "sample").cpuPct));
+  // The first sample may have no processor interval yet (Windows counts processor time in 15.6 ms ticks, so a
+  // reading taken right after the start can show no change and is recorded as null). Later samples have one.
+  assert.ok(rows.filter((r) => r.type === "sample").some((r) => Number.isFinite(r.cpuPct)));
 });
 
 test("step logs rotate instead of growing without bound", async () => {
