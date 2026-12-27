@@ -1,4 +1,4 @@
-# SentriFace Live architecture (prototype SL-A01a)
+# SentriFace Live architecture (prototype SL-A01a, qualification kit SL-A01b preparation)
 
 [Decisions](DECISIONS.md) · [Security model](SECURITY_MODEL.md) · [Edge integration (proposed)](EDGE_INTEGRATION.md) · [Mind map](MIND_MAP.md)
 
@@ -72,6 +72,39 @@ flowchart LR
 | tokio, serde, url, futures, bytes, anyhow, libc, windows-sys | see [Cargo.lock](../worker/Cargo.lock) | |
 | FFmpeg (test only) | 8.1.4 BtbN GPL builds (Linux, Windows); imageio-ffmpeg 0.8.2 wheel (macOS) | Generator and FFmpeg-engine comparison only, never shipped |
 | MediaMTX (test only) | 1.23.0 | Synthetic RTSP server only, never shipped |
+
+## Media options added for SL-A01b preparation
+
+| Option | Where | Default | Notes |
+|---|---|---|---|
+| Presentation `immediate` or `vsync` | workspace `presentation`, [tile-decoder.js](../app/renderer/src/media/tile-decoder.js) | `immediate` | `vsync` paints at most one frame per tile per display refresh from one shared animation-frame loop, holds at most two decoded frames and closes the oldest unpainted (`superseded`). [D-L21](DECISIONS.md) |
+| Grid substream | camera `subUrl`, workspace `streamStrategy: grid-substream`, `live:set-focus` | off | Grid tiles use substreams; the full-screen camera's session switches to its main stream without a visible reconnect. [D-L22](DECISIONS.md) |
+| Worker self-reporting | [worker/src/mem.rs](../worker/src/mem.rs) | always | Stats once a second: acceptance-basis and private memory, CPU time, live heap from a counting allocator. [D-L25](DECISIONS.md) |
+| Memory probe | `sentriface-live-probe` ([probe.rs](../worker/src/probe.rs)) | bench only | Physical footprint of the Electron processes on macOS. Never handles camera data |
+
+## Qualification kit
+
+```mermaid
+flowchart LR
+  L[Test-SentriFace-Live\n.command / .cmd] --> B[scripts/kit/bootstrap\npinned Node, npm ci, Electron,\nverified worker, lab runtime]
+  B --> C[Qualification console\nElectron · sandboxed page\nqualify/console]
+  C -->|spawn, JSON progress, cancel on stdin| E[Engine\nqualify/engine.mjs]
+  E -->|one process per step| R[bench/run.mjs suites]
+  R --> A[SentriFace Live under test\nseparate data folder]
+  R --> Lab[Synthetic lab\nMediaMTX · generators · replay · MJPEG fixture]
+  E --> F[finalize: acceptance.mjs,\nreport.mjs, sanitize, CSV, SHA256SUMS, ZIP]
+  C -.->|opt-in, separate session| Cam[Built-in camera experiment\nvideo only, nothing saved]
+```
+
+| Part | Files | Responsibility |
+|---|---|---|
+| Launchers | `Test-`/`Start-SentriFace-Live.command` and `.cmd` | Double-click entry points; call the bootstrap |
+| Bootstrap | [scripts/kit/bootstrap.sh](../scripts/kit/bootstrap.sh), [bootstrap.ps1](../scripts/kit/bootstrap.ps1) | Everything inside the kit folder: Node.js 24.24.0 (SHA-256 pinned), `npm ci`, Electron runtime, prebuilt worker verified against `kit/bin/<platform>/SHA256SUMS` (or a source build), interface build, lab runtime. Single setup at a time; no administrator rights |
+| Console | [qualify/console/](../qualify/console/) | Nine-step menu, progress, cancel, results, clean-up. Sandboxed page, named operations only, network requests other than local files refused, Chromium data under `.kit/` |
+| Engine | [qualify/engine.mjs](../qualify/engine.mjs) | Compatibility check, profiles ([profiles.mjs](../qualify/profiles.mjs)), lock, cancellation, interrupted-run recovery, clean-up of the kit's own processes only, demonstration mode |
+| Acceptance and report | [acceptance.mjs](../qualify/acceptance.mjs), [report.mjs](../qualify/report.mjs), [sanitize.mjs](../qualify/sanitize.mjs), [zip.mjs](../qualify/zip.mjs) | Documented targets, six result states, offline HTML report, JSON, CSV, sanitized records and logs, SHA256SUMS, results ZIP |
+| Camera experiment | [camera.html](../qualify/console/camera.html), [camera.js](../qualify/console/camera.js) | Opt-in, separate non-persistent session; the permission handler grants one video-only request within 15 s of a Start press. [D-L26](DECISIONS.md) |
+| Kit builder | [scripts/kit/build-kit.mjs](../scripts/kit/build-kit.mjs) | Per-platform ZIP with Unix modes; built in CI by the `campaign` job |
 
 ## Repository structure
 

@@ -1,43 +1,82 @@
 # Known limitations and risks
 
-[Project state](PROJECT_STATE.md) · [Performance](PERFORMANCE.md)
+[Project state](PROJECT_STATE.md) · [Performance](PERFORMANCE.md) · [Experiments](EXPERIMENTS.md)
+
+## Final engineering audit · SL-A01b preparation, final non-physical pass, 27 December 2026
+
+Each area was reviewed in code and with targeted tests. Confirmed defects were fixed with regression tests; hardware questions stay open.
+
+| Area | Finding | Disposition |
+|---|---|---|
+| M3 memory footprint | **Defect**: on macOS the tree total added the application's physical footprint to the workers' resident size (two bases) | **Fixed** (D-L34), unit test. The M3 figure itself stays physical-only |
+| H.265 unreadable stamps | No accounting defect left. Missing: why a stamp is unreadable | **Diagnostics added**: per-reason miss counts (too small, low contrast, sync bits, check bits) and the decoded frame's format, coded, display and visible size, range, matrix and transfer are now in every record. Cause **open for the M3** |
+| Frame pacing | Reviewed scheduling and the presentation option again; no new defect | No change (no speculative tuning). macOS 4 × 1080p interval **open for the M3** |
+| Windows worker memory | Reviewed; nothing new without physical data | **Open**: allocator retention suspected, unconfirmed. No optimization |
+| Substream switching and restoration | Reviewed the focus switch and the return to grid, including after lock and camera-list edits; covered by the substream and resilience suites | No defect found |
+| Lock, sleep, cancellation, recovery | **Defect**: a sleep or screen lock during a measured run was not recorded, so a run spanning a sleep could still pass. **Defect**: closing the console window during a run left the engine running | **Fixed** (D-L33): power events reach the engine and set `uninterrupted` to BLOCKED; a closed console cancels the run with partial results. Unit tests |
+| Camera permission and privacy | Reviewed after the activation-race fix (D-L31); regression tests kept | No new defect |
+| Interrupted-test recovery | Reviewed: recovery after a crash or restart, second instance, clean-up | Covered by the defects above; existing tests kept |
+| Results integrity and sanitization | **Defect**: a short user or computer name was replaced inside other words, corrupting field names. Reviewers had no integrity check | **Fixed** (D-L35): whole-word names, `verify --zip`. Unit tests including a tampered ZIP |
+| macOS hardware-decoding evidence | No non-administrator, process-specific decoder telemetry exists. IOKit user clients opened by Live's own pids are the closest signal | **Observation added, not proof** (D-L32). Stays PARTIAL on macOS |
+
+## Audit of open findings · SL-A01b preparation, 27 December 2026
+
+Every open SL-A01a finding was classified as **software** (fixable in this assignment), **physical** (needs measurement on the owner's hardware) or **deferred** (a later approved stage).
+
+| Finding | Class | What was done | Disposition |
+|---|---|---|---|
+| A · Windows worker memory +7.42% over 60 min (R-5) | software, then physical | Workers self-report memory and live heap (D-L25); the PowerShell sampling that disturbed Windows is gone; worker-only soak; Windows 60-minute verification | Live heap flat after warm-up (0%): no growth in the worker's own allocations. Private bytes +64% (+9.4% after warm-up, about 0.02 MiB per minute for four workers): allocator retention is the leading explanation, **not confirmed**. The acceptance basis (working set) fell 47% because Windows trims it, so the unchanged definition passes without meaning it; the kit reports that case as PARTIAL. **Open for the physical Windows PC**; no speculative optimization; acceptance definition unchanged |
+| B · macOS 4 × 1080p frame interval 93 ms (R-12) | software, then physical | Reviewed scheduling, stale frames, queue pressure and frame disposal; built and measured per-refresh painting (D-L21) | Interval p95 now 58–85 ms (median 60.2) on the virtual M1 with the default painting; per-refresh painting was worse and stays an option. **Open for the M3**: target still missed in one run in three and in the quick test (66 ms) |
+| C · Four 1080p cameras on small machines (R-11) | software, then physical | Pipeline review (copies, allocations, redraws, bounds), grid-substream strategy (D-L22), replay fixtures to remove lab load (D-L23) | Substreams meet the targets on the virtual M1 and in one of two Windows runs; replay shows the lab's own load explains a large part of the Windows drops. Four 1080p grid tiles remain **open for physical hardware** |
+| D · HEVC stamps unreadable on ~30% of frames (R-13) | software (accounting), physical (root cause) | Misses no longer count as drops; read path and frame format recorded; adaptive threshold; offline stamp check 100% in software decoding | Accounting **fixed** (0.44% dropped instead of 23–28%). Unreadable stamps on 26–35% of hardware-decoded HEVC frames remain; latency is computed from the readable frames and the miss rate is reported. **Physical** (M3) for the cause |
+| Camera experiment activation race (review) | software | Generation counter, one-shot host gate, lock handling (D-L31) | **Fixed**; reproduced on `3dacaa1`, regression tests added |
+| E · Resilience | software | Resilience suite: repeated and concurrent outages, camera removal and return, minimise and restore, rapid switching, quit while reconnecting | **Defect found and fixed**: saving the camera list froze unchanged tiles. Renderer-crash notification delay was a container artefact (7–63 ms hosted). Minimise and restore: keeps playing on macOS and Windows (correction round) |
+| F · MJPEG lab interoperability (R-7) | software | Small RFC 2435 RTSP fixture in the lab (D-L24) | **Fixed for the lab**: MJPEG plays at 25 fps (1 × 720p25) on macOS and Windows. Physical MJPEG cameras remain **deferred** to SL-A05 |
+| Renderer memory against 600 MiB on the M3 (R-3) | physical | macOS physical footprint now measured (probe) | Virtual M1: 617–665 MiB with four 1080p cameras, 413–423 MiB with substreams. **Open for the M3** |
+| H.265 on Windows (R-4) | physical | Hardware-only decoding test and GPU Video Decode counters in the full profile | **Open for the physical Windows PC** (hosted Windows has no GPU) |
+| Hardware decoding shown by OS telemetry | physical | Windows counters sampled for the whole step and attributed to SentriFace Live's GPU process and each codec's measurement window (D-L29); macOS has no decoder telemetry without administrator rights | Decoding under the hardware-only preference alone is now reported as inconclusive, never PASS. **Open for both physical machines**; on the M3 it stays **unverified by the kit** (needs an administrator-run check later) |
+| 24-hour endurance | physical | Extended test in the kit (idle override up to 48 h, test harness only) | **Open**: owner runs it |
+| B-frame latency (R-8) | deferred | — | Camera configuration guidance; SL-A05 |
+| retina maintenance (R-9) | deferred | — | Watch releases; SL-A05 physical cameras |
+| Physical cameras, ONVIF, USB capture, glass-to-glass latency | deferred | — | SL-A05 |
+| Packaging, signing, firewall rules | deferred | — | SL-A06 |
 
 ## Open risks
 
 | ID | Risk | Evidence | Next step |
 |---|---|---|---|
-| R-1 | ~~No GitHub repository~~ Resolved 26 Dec 2026: the owner created it (public); branches, issues #1 to #9 and PR #10 exist | — | Owner decides whether it should stay public |
-| R-2 | Physical Windows 11 and M3 untested. Hosted Windows Server 2025 and virtual M1 runs are done ([PERFORMANCE](PERFORMANCE.md#hosted-runners--windows-macos-and-linux)) | Hosted runners have no iGPU and no physical M3 | SL-A01b on the owner's hardware |
-| R-3 | Renderer memory against the 600 MiB M3 figure. Container: 759 MiB PSS at 4 × 1080p. Hosted Windows: 259 MiB private bytes. Hosted virtual M1: 679 MiB working set (renderer about 300, GPU process about 190) | Container and hosted records | Measure on the M3 with private (footprint) memory, not working set. If above 600 MiB, investigate Chromium frame pools and fewer canvases |
-| R-4 | H.265 needs a platform decoder in Chromium. It decodes on the virtual M1 (Main and Main 10); it does not on Windows or Linux without a GPU | Hosted codec runs | Test on the Windows iGPU (HEVC extension state matters) and the M3. Otherwise H.264 substreams (D-L10) |
-| R-5 | Worker memory growth over one hour exceeds 5% on hosted Windows (+7.42%, 51.2 → 55.0 MiB for four workers, mostly in the first six minutes) and grew 9.1% in 25 minutes in the container. Within the limit on macOS (−2.9%) and hosted Linux (+3.31%) | Hosted 60-minute runs, container stability run | 24-hour run on the physical Windows PC (SL-A01b). If growth continues after the first hour, profile the worker's allocations on Windows (retina buffers, pipe writes) |
-| R-6 | ~~Renderer-crash detection took 25 to 41 s~~ Container artefact: 7 ms (Windows), 13 ms (macOS) and 63 ms (Linux) on hosted runners at `16fcb8a` | Hosted fault runs | — |
-| R-7 | MJPEG untested | Lab interop failure | Test with a real camera or a different RTP/JPEG source |
-| R-8 | B-frame streams add about 160 ms | Engine runs | Recommend camera profiles without B-frames; consider decoder reorder settings |
-| R-9 | retina has a small maintainer base and is pinned to 0.4.21 | D-L05, D-L06 | Watch releases; keep the FFmpeg path as a measured fallback; physical cameras in SL-A05 |
-| R-10 | ~~Chromium OS sandbox was off for all Linux measurements~~ Resolved for hosted runs: the Ubuntu runner ran with the sandbox active, and the smoke test passes there. The container figures remain sandbox-off | Hosted Linux records | — |
-| R-11 | Four 1080p feeds exceed small virtual machines with software decoding. Linux (4 vCPU) drops about half the frames; Windows misses targets in one run in five; the lab's encoders use up to 1.8 cores on the same machine | Hosted 4 × 1080p records | Measure on physical hardware with hardware decoding. Consider running the lab on a second machine for SL-A01b |
-| R-12 | Hosted macOS 4 × 1080p frame interval p95 is 93 ms (limit 60) even in runs without dropped frames, so playback is uneven | Hosted macOS records | Profile on the M3: compositor and GPU-process scheduling on 3 vCPU are the first suspects |
-| R-13 | The latency stamp is not readable on about 30% of hardware-decoded H.265 frames, which inflates the dropped-frame figure for HEVC (delivery itself was 99.5%) | Hosted macOS codec runs | Make the stamp more robust to HEVC chroma and range differences before HEVC measurements in SL-A01b |
-| R-14 | Hosted macOS runner capacity is scarce. Jobs wait or are not acquired, which costs retries | Bench and PR runs on 26 Dec 2026 | Keep hosted macOS runs bounded; use the M3 for regular macOS evidence |
+| R-2 | Physical Windows 11 and M3 untested | Hosted runners only | Owner runs the kit (SL-A01b, [#4](https://github.com/suraj-singh12/sentriface-live/issues/4)) |
+| R-3 | Memory against the 600 MiB M3 target | Virtual M1 footprint 617–665 MiB at 4 × 1080p | Kit's full test on the M3 reports it on the footprint basis |
+| R-4 | H.265 needs a platform decoder; none on hosted Windows | Hosted codec runs | Full test on the Windows PC (HEVC Video Extensions state matters) |
+| R-5 | Worker memory growth on Windows | Hosted 60 min: private bytes +9.4% after warm-up with a flat live heap (allocator retention suspected, unconfirmed); working-set basis unreliable on Windows | One-hour and 24-hour tests on the Windows PC |
+| R-8 | B-frame streams add about 160 ms | SL-A01a engine runs | Camera profile guidance |
+| R-9 | retina has a small maintainer base, pinned to 0.4.21 | D-L05, D-L06 | Watch releases |
+| R-11 | Four 1080p grid tiles exceed small virtual machines | Hosted records | Physical runs; substreams as the fallback configuration |
+| R-12 | macOS frame interval at 4 × 1080p at or slightly above 60 ms on the virtual M1 | Campaign pacing runs | M3 run |
+| R-13 | Hardware-decoded HEVC stamps unreadable on 26–35% of frames | Campaign codec runs | Investigate on the M3 with the recorded read-path counters |
+| R-14 | Hosted macOS capacity is scarce | Repeated "not acquired" jobs | Use the M3 for macOS evidence |
+| R-15 | Replay fixtures arrive in bursts on macOS (interval p50 5–7 ms, p95 ~170 ms) | Campaign replay runs | Use replay for delivery and resources only; live mode for smoothness and latency |
+| R-16 | Unsigned kit: macOS needs right-click → Open the first time; Windows SmartScreen may warn | By design (no signing before SL-A06) | Guides explain both |
+| R-18 | The macOS decoder observation runs `ioreg -l -w0` every 5 s during the hardware-only step, which adds a little CPU there | Design (D-L32); only on macOS and only with the hardware-only preference | Hardware-only records are not used for the playback targets |
+| R-17 | Setup downloads about 650 MB on first start and needs nodejs.org, npm, GitHub and the electron mirror reachable | Kit design (D-L20) | Run setup once on a good connection |
+
+Resolved during SL-A01a and since: R-1 (repository), R-6 (renderer-crash delay, container artefact), R-7 (MJPEG in the lab), R-10 (Linux sandbox in hosted runs).
 
 ## Functional limits of the prototype
 
-- Synthetic loopback cameras only. No LAN cameras, ONVIF discovery or USB capture devices yet.
-- No authentication; the demonstration session is not access control.
-- Camera credentials are only accepted from the test environment; there is no credential storage UI. OS-vault storage is SL-A04.
-- No substream and main-stream switching for full screen.
-- A tile that returns from full screen or unlock waits for the next key frame (up to one GOP).
+- Synthetic loopback cameras only. No LAN cameras, ONVIF discovery or USB capture devices.
+- No authentication; the demonstration session is not access control and is labelled as such.
+- Camera credentials only from the test environment; OS-vault storage is SL-A04.
+- Grid substreams are an experimental option set per camera (`subUrl`) and per workspace; there is no interface to enter a substream address yet.
+- A tile that returns from full screen, unlock or a substream switch waits for the next key frame (up to one GOP).
 - The interface has not had a full accessibility audit (keyboard focus, labels and reduced motion are handled; screen-reader testing was not done).
 - Not packaged, signed or installed. No firewall rules installed.
-- macOS hosted runners can wait for capacity (one PR job was cancelled after 15 minutes unassigned and passed on a targeted rerun).
+- The built-in camera experiment is development-only and single-source.
 
 ## Measurement limits
 
-- One Linux x86-64 container and three hosted virtual machine types. None has an Intel iGPU or a physical M3. Windows and Linux runners have no GPU at all.
-- Memory bases differ: container PSS, Windows private bytes, macOS and hosted Linux working set. The hosted Linux working set counts shared pages in every process and is not comparable.
-- Hosted runs are one bench run per platform (five repetitions of the main configurations); runner-to-runner variation was not measured.
-- Latency is source-to-render, not glass-to-glass.
-- Lab and Live share the CPU; lab cost is reported separately.
-- The block-device write counter does not see tmpfs, so disk-write evidence is partial.
-- Cold and warm starts could not be separated (OS caches cannot be dropped here).
+- One Linux container and hosted virtual machines. None has an Intel iGPU or a physical M3; Windows and Linux runners have no GPU. Runner CPU types vary between jobs.
+- Memory bases differ by platform: container PSS, Windows private bytes, macOS physical footprint (from SL-A01b preparation; SL-A01a used working set). Each record carries its `memoryBasis`.
+- Latency is source-to-render, not glass-to-glass. Replay mode measures no latency.
+- Lab and Live share the computer; lab cost is reported separately. Replay mode reduces it to a few percent.
+- macOS has no decoder telemetry without administrator rights; hardware-only decoding plus the IOKit observation (D-L32) is the macOS evidence, and neither is proof.

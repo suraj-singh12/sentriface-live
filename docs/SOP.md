@@ -19,9 +19,13 @@
 ## CI use
 
 - Pull requests and pushes to the integration branch run unit tests and the smoke test on Windows, macOS and Linux.
-- The measured matrix runs on manual dispatch or a push to a `bench/*` branch (`-windows` limits it to Windows, `-diag` to the smoke suite). Choose suites and platforms deliberately; macOS runners can queue for a long time. The repository is public, so standard hosted runners are free; if it becomes private, budget minutes before dispatching.
+- The measured matrix runs on manual dispatch or a push to a `bench/*` branch (`-windows` limits it to Windows, `-diag` to the smoke suite, `-campaign` runs the kit build, kit self-test and targeted suites, `-kitonly` within a campaign branch limits it to the kit self-test and resilience). Choose suites and platforms deliberately; macOS runners can queue for a long time. The repository is public, so standard hosted runners are free; if it becomes private, budget minutes before dispatching.
 - Retry an infrastructure failure at most twice. Retry again only for a newly confirmed defect.
 - Never call red CI green. Never skip a required check.
+
+## Owner qualification results
+
+Owner sessions from the qualification kit stay in the kit's `results/` folder and arrive as results ZIPs. Verify the ZIP against its `.sha256` and the `SHA256SUMS` inside, read `results.json`, then accept reviewed results onto an `evidence/sl-a01b*` branch with a short review note. Unreviewed owner results are never quoted as evidence. Never ask the owner for credentials, photographs or camera access to complete a test.
 
 ## Evidence
 

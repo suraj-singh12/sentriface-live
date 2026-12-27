@@ -8,6 +8,10 @@ const ENGINES = new Set(['retina', 'ffmpeg']);
 const THEMES = new Set(['auto', 'light', 'dark']);
 const LOCK_REASONS = new Set(['manual', 'idle', 'os-lock', 'suspend', 'bench']);
 const RENDERERS = new Set(['2d', 'webgl']);
+// Frame presentation and grid stream strategy (see docs/DECISIONS.md D-L21, D-L22).
+const PRESENTATIONS = new Set(['immediate', 'vsync']);
+const STRATEGIES = new Set(['main', 'grid-substream']);
+const DEFAULTS = { presentation: 'immediate', streamStrategy: 'main' };
 const MAX_CAMERAS = 8;
 const ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const IDLE_MINUTES = new Set([1, 2, 5, 10, 15, 30]);
@@ -67,17 +71,19 @@ function cameras(list, scope) {
   if (!Array.isArray(list) || list.length > MAX_CAMERAS) fail('cameras');
   const seen = new Set();
   return list.map((item) => {
-    plainObject(item, ['id', 'name', 'url', 'engine', 'enabled'], 'camera');
+    plainObject(item, ['id', 'name', 'url', 'subUrl', 'engine', 'enabled'], 'camera');
     if (typeof item.id !== 'string' || !ID.test(item.id) || seen.has(item.id)) fail('camera_id');
     seen.add(item.id);
     if (!ENGINES.has(item.engine)) fail('camera_engine');
     if (typeof item.enabled !== 'boolean') fail('camera_enabled');
-    return { id: item.id, name: text(item.name, 48, 'camera_name'), url: cameraUrl(item.url, scope), engine: item.engine, enabled: item.enabled };
+    // Optional lower-resolution substream for the grid; the main stream is always required.
+    const subUrl = item.subUrl === undefined || item.subUrl === null || item.subUrl === '' ? null : cameraUrl(item.subUrl, scope);
+    return { id: item.id, name: text(item.name, 48, 'camera_name'), url: cameraUrl(item.url, scope), subUrl, engine: item.engine, enabled: item.enabled };
   });
 }
 
 function workspace(value, knownIds) {
-  plainObject(value, ['layout', 'tiles', 'theme', 'idleMinutes', 'renderer'], 'workspace');
+  plainObject(value, ['layout', 'tiles', 'theme', 'idleMinutes', 'renderer', 'presentation', 'streamStrategy'], 'workspace');
   if (!LAYOUTS.has(value.layout)) fail('workspace_layout');
   if (!Array.isArray(value.tiles) || value.tiles.length !== 4) fail('workspace_tiles');
   const tiles = value.tiles.map((id) => {
@@ -88,7 +94,17 @@ function workspace(value, knownIds) {
   if (!THEMES.has(value.theme)) fail('workspace_theme');
   if (!IDLE_MINUTES.has(value.idleMinutes)) fail('workspace_idle');
   if (!RENDERERS.has(value.renderer)) fail('workspace_renderer');
-  return { layout: value.layout, tiles, theme: value.theme, idleMinutes: value.idleMinutes, renderer: value.renderer };
+  const presentation = value.presentation ?? DEFAULTS.presentation;
+  if (!PRESENTATIONS.has(presentation)) fail('workspace_presentation');
+  const streamStrategy = value.streamStrategy ?? DEFAULTS.streamStrategy;
+  if (!STRATEGIES.has(streamStrategy)) fail('workspace_stream_strategy');
+  return { layout: value.layout, tiles, theme: value.theme, idleMinutes: value.idleMinutes, renderer: value.renderer, presentation, streamStrategy };
+}
+
+// The camera shown full screen, or null. Used to choose main or substream.
+function focus(value, knownIds) {
+  if (value === null) return null;
+  return cameraId(value, knownIds);
 }
 
 function cameraId(value, knownIds) {
@@ -110,4 +126,4 @@ function benchReport(value) {
   return value;
 }
 
-module.exports = { MAX_CAMERAS, ValidationError, benchReport, cameraId, cameraUrl, cameras, ipAllowed, lockReason, workspace };
+module.exports = { DEFAULTS, MAX_CAMERAS, ValidationError, benchReport, cameraId, cameraUrl, cameras, focus, ipAllowed, lockReason, workspace };

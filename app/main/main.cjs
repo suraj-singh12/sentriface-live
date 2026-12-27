@@ -20,7 +20,7 @@ const LOCKED_DISCONNECT_MS = 120_000;
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: false, corsEnabled: false, stream: false } }]);
 
 const host = {
-  launch: null, store: null, cameras: [], workspace: null, sessions: new Map(), window: null, closing: false,
+  launch: null, store: null, cameras: [], workspace: null, focus: null, epochs: new Map(), sessions: new Map(), window: null, closing: false,
   session: { state: 'signed-out', role: null, startedAt: null }, lockTimer: null, bench: null, startedAt: Date.now(),
 };
 
@@ -194,6 +194,8 @@ function publicState() {
     cameraUrls: host.session.role === 'administrator' ? Object.fromEntries(host.cameras.map((c) => [c.id, c.url])) : {},
     workspace: host.workspace,
     statuses: Object.fromEntries([...host.sessions].map(([id, s]) => [id, s.snapshot()])),
+    // Increments whenever a camera's session is recreated, so its tile asks for a new port.
+    epochs: Object.fromEntries(host.epochs),
     platform: process.platform,
     versions: { electron: process.versions.electron, chrome: process.versions.chrome },
     scope: host.launch.scope,
@@ -255,8 +257,17 @@ function registerBridge() {
   handle('live:save-cameras', (list) => {
     requireActive();
     if (host.session.role !== 'administrator') throw new validate.ValidationError('administrator_required');
+    const before = new Map(host.cameras.map((c) => [c.id, c]));
     host.cameras = host.store.saveCameras(list);
-    for (const [id, s] of host.sessions) { s.stop(); host.sessions.delete(id); }
+    // Only cameras whose stream settings changed are restarted. Restarting all of them
+    // left unchanged tiles without a port (frozen) until the layout changed.
+    const same = (a, b) => a && b && a.url === b.url && (a.subUrl ?? null) === (b.subUrl ?? null) && a.engine === b.engine && a.enabled === b.enabled;
+    for (const [id, s] of host.sessions) {
+      const now = host.cameras.find((c) => c.id === id);
+      if (same(before.get(id), now)) { s.camera = { ...s.camera, name: now.name }; continue; }
+      s.stop();
+      host.sessions.delete(id);
+    }
     host.workspace = host.store.saveWorkspace({ ...host.workspace, tiles: host.workspace.tiles.map((id) => (host.cameras.some((c) => c.id === id) ? id : null)) }, host.cameras);
     syncSessions();
     return publicState();
@@ -276,6 +287,11 @@ function registerBridge() {
     const s = host.sessions.get(validate.cameraId(id, new Set(host.cameras.map((c) => c.id))));
     s?.retry();
     return { ok: Boolean(s) };
+  });
+  handle('live:set-focus', (id) => {
+    host.focus = validate.focus(id, new Set(host.cameras.map((c) => c.id)));
+    syncSessions();
+    return { ok: true };
   });
   handle('live:decoder-unsupported', (id) => {
     const s = host.sessions.get(validate.cameraId(id, new Set(host.cameras.map((c) => c.id))));
@@ -300,14 +316,22 @@ function syncSessions() {
   for (const [id, s] of host.sessions) {
     if (!visible.has(id)) { s.stop(); host.sessions.delete(id); }
   }
+  // Grid substream strategy: cameras with a substream use it while the grid shows
+  // more than one tile; the camera shown full screen always uses its main stream.
+  const variantOf = (camera) => (host.workspace.streamStrategy === 'grid-substream' && camera.subUrl && visible.size > 1 && host.focus !== camera.id ? 'sub' : 'main');
   for (const camera of host.cameras) {
-    if (!visible.has(camera.id) || !camera.enabled || host.sessions.has(camera.id)) continue;
-    const s = new CameraSession(camera, {
+    if (!visible.has(camera.id) || !camera.enabled) continue;
+    const variant = variantOf(camera);
+    const url = variant === 'sub' ? camera.subUrl : camera.url;
+    const existing = host.sessions.get(camera.id);
+    if (existing) { existing.switchVariant(url, variant); continue; }
+    const s = new CameraSession({ ...camera, url, variant }, {
       workerPath: host.launch.workerPath, ffmpegPath: host.launch.ffmpegPath, scope: host.launch.scope,
       credentials: host.launch.credentials,
     });
     s.on('status', (snapshot) => { emit({ type: 'camera-status', status: snapshot }); host.bench?.status(snapshot); });
     host.sessions.set(camera.id, s);
+    host.epochs.set(camera.id, (host.epochs.get(camera.id) || 0) + 1);
     s.start();
   }
 }

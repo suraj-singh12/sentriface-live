@@ -2,6 +2,51 @@
 
 Unreleased engineering history. There are no releases.
 
+## SL-A01b preparation · final non-physical pass · 27 December 2026
+
+### Fixed
+- macOS memory: the process-tree total mixed the application's physical footprint with the workers' resident size; it now uses the workers' own footprint (D-L34).
+- A sleep or screen lock during a measured test was not recorded; it now makes the mandatory check `uninterrupted` BLOCKED (D-L33).
+- Closing the qualification console during a run left the run going; it now cancels with partial results.
+- The results sanitizer replaced short user or computer names inside other words (for example in `maxOpenFrames`); names are now replaced as whole words only (D-L35).
+
+### Added
+- `node qualify/engine.mjs verify --zip FILE`: checks a results ZIP against its `SHA256SUMS` and `.sha256` and names changed files.
+- Stamp diagnostics for unreadable H.265 frames: miss reasons and decoded-frame format in every record.
+- macOS decoder observation during hardware-only runs: IOKit user clients held by SentriFace Live's own processes, recorded as an observation, not proof (D-L32). The `final-kit` CI job records it on hosted macOS.
+- [SL-A02 integration experiment specification](docs/SL-A02-SPEC.md) (proposal only).
+
+## SL-A01b preparation · final correction pass · 27 December 2026
+
+### Fixed
+- Camera experiment activation race: Stop, Escape, lock, sleep, cancellation or closing the window while the camera was starting could let it come back on (reproduced on `3dacaa1`). Starts are now invalidated by any stop and a late stream is released at once; only one start at a time; the host grants one video-only request per Start press, refuses arming while locked and never re-arms on unlock. 12 unit tests with mocked devices and new end-to-end checks.
+- Hardware decoding verdict: decoding under the hardware-only preference was reported as a hardware-decoding PASS. A PASS now needs Windows GPU Video Decode telemetry from SentriFace Live's own GPU process during that codec's measurement window, with the preference set; otherwise the result is inconclusive (PARTIAL). H.264 without a hardware decoder is FAIL, H.265 UNSUPPORTED; each codec is judged on its own.
+- Overall verdict: missing or inconclusive mandatory evidence can no longer give a PASS (a quick test is PARTIAL; a Mac cannot reach PASS without decoder telemetry).
+- Windows decoder telemetry now covers the whole step and is written incrementally, with process ids, so it can be attributed.
+- Report wording ("1 cameras", double full stop).
+
+### Changed
+- Windows worker memory is described as open: allocator retention is the leading, unconfirmed explanation. No optimization was made and the acceptance definition is unchanged.
+- CI: `bench/*-finalkit*` builds both owner kits at the pushed revision and verifies them from a fresh extraction.
+
+## SL-A01b preparation · pre-physical engineering and owner qualification kit · 27 December 2026
+
+### Added
+- Owner qualification kit for the Apple M3 and Windows 11: `Test-`/`Start-SentriFace-Live` launchers, setup without administrator rights (pinned Node.js, npm, Electron, prebuilt and checksum-verified worker, lab runtime), qualification console with the nine-step menu, quick/full/one-hour/24-hour profiles, automatic offline reports, JSON, CSV, sanitized logs, SHA256SUMS and results ZIPs, interrupted-run recovery and clean-up.
+- Optional built-in camera experiment in the console (video only, isolated session, nothing saved).
+- Worker self-reported memory, CPU and live heap; `sentriface-live-probe` for the macOS physical footprint.
+- Presentation option (immediate or per-refresh), grid-substream strategy, replay fixtures, MJPEG RTSP fixture, new bench suites (quick, pacing, substream, capacity, hardware, mjpeg, resilience), stamp check and worker soak tools.
+- Hosted campaign job building and self-testing the kits on macOS and Windows.
+
+### Fixed
+- Saving the camera list froze the tiles of cameras that had not changed (no port after the session restart). Only changed cameras restart; recreated sessions reopen their tile's port. Smoke test added.
+- Stamp misses on hardware-decoded H.265 were counted as dropped frames (23–28% reported; actually 0.44%).
+- The bench's external worker sampling (PowerShell on Windows, `ps` on macOS) ran on the measurement path; workers now report themselves.
+- Scenarios that could not stream left their application running.
+- Survivor detection could count the bench's own parent shells.
+- Windows lab runtime extraction failed in folders with long paths (FFmpeg archive beyond 260 characters).
+- GPU probe output was lost on Windows; feature status was read before the GPU process started.
+
 ## SL-A01a · hosted synthetic media prototype · 26 December 2026
 
 ### Added

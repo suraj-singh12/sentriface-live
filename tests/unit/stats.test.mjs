@@ -40,3 +40,15 @@ test("samples without worker figures do not count as zero worker memory", () => 
   const none = summariseProcesses([{ metrics: [metric], workerPids: {}, workers: {} }]);
   assert.equal(none.workers.memMeanMiB, 0);
 });
+
+// Regression (SL-A01b final audit): on the macOS footprint basis the tree added the
+// workers' resident size to the Electron footprints, mixing two bases in the M3 figure.
+test("footprint tree totals use the workers' footprint; worker growth keeps its basis", () => {
+  const metric = { pid: 1, type: "Browser", cpu: 1, workingSetKiB: 300 * 1024, footprintKiB: 200 * 1024 };
+  const sample = { memoryBasis: "footprint", metrics: [metric], workerPids: { cam1: 7 }, workers: { 7: { cpu: 1, memory: 30 * 1048576, privateBytes: 10 * 1048576 } } };
+  const p = summariseProcesses([sample]);
+  assert.equal(p.appTree.memMeanMiB, 210, "200 MiB footprint + 10 MiB worker footprint");
+  assert.equal(p.workers.memMeanMiB, 30, "worker figure unchanged (acceptance basis)");
+  const pss = summariseProcesses([{ ...sample, memoryBasis: "pss", metrics: [{ ...metric, footprintKiB: undefined, pssKiB: 200 * 1024 }] }]);
+  assert.equal(pss.appTree.memMeanMiB, 230, "other bases unchanged");
+});

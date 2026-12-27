@@ -12,7 +12,8 @@ SentriFace Live is a separate, fully local camera viewing companion to [SentriFa
 6. **Update the handoff and every affected document before finishing.** A task is not complete until its records are current.
 7. **After any merge into `main`, review all relevant documentation and the owner guides in [user-docs/](user-docs/README.md)** against the landed tree.
 8. **Preserve permanent verification evidence** on an `evidence/*` branch (see [docs/TESTING.md](docs/TESTING.md#evidence-custody)). Never rely only on expiring CI artifacts. Never put binaries, runtimes or large media in normal history.
-9. **Never mark an incomplete milestone complete.** Report every target as PASS, FAIL, PARTIAL or NOT EXECUTED. Hosted or container software measurements never certify physical hardware.
+9. **Owner qualification results are not evidence until reviewed.** They arrive as results ZIPs from the kit; see [docs/SOP.md](docs/SOP.md#owner-qualification-results). Keep the kit's endurance-only overrides inside the test harness.
+10. **Never mark an incomplete milestone complete.** Report every target as PASS, FAIL, PARTIAL or NOT EXECUTED. Hosted or container software measurements never certify physical hardware.
 
 ## Branch lifecycle (temporary, owner direction of 26 December 2026)
 

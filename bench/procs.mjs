@@ -25,6 +25,8 @@ export function labPids(lab) {
     if (!cam.proc?.pid) continue;
     pids.push(cam.proc.pid, ...childPids(cam.proc.pid));
   }
+  // MJPEG fixture encoders run under the lab process itself.
+  for (const st of lab.mjpeg?.streams.values() ?? []) if (st.enc?.pid) pids.push(st.enc.pid);
   return pids;
 }
 

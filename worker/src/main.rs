@@ -8,6 +8,7 @@
 
 mod h26x;
 mod limits;
+mod mem;
 mod policy;
 mod proto;
 mod ts;
@@ -20,6 +21,10 @@ use serde::Deserialize;
 use serde_json::json;
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt};
 use tokio::sync::mpsc;
+
+// Counts the worker's live heap so leaks can be told apart from allocator retention.
+#[global_allocator]
+static GLOBAL: mem::Counting = mem::Counting;
 
 const STALL: Duration = Duration::from_secs(5);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
@@ -159,10 +164,12 @@ async fn main() {
     let stats_tx = out.tx.clone();
     let stats_queued = out.queued.clone();
     tokio::spawn(async move {
-        let mut tick = tokio::time::interval(Duration::from_secs(2));
+        let mut tick = tokio::time::interval(Duration::from_secs(1));
         tick.tick().await;
         loop {
             tick.tick().await;
+            let usage = mem::current();
+            let (heap_live, heap_peak, allocs) = mem::heap();
             let m = proto::json(proto::T_STATS, &json!({
                 "framesIn": stats.frames_in.load(Ordering::Relaxed),
                 "framesOut": stats.frames_in.load(Ordering::Relaxed) - stats.dropped.load(Ordering::Relaxed),
@@ -170,6 +177,9 @@ async fn main() {
                 "bytesIn": stats.bytes_in.load(Ordering::Relaxed),
                 "peakQueueBytes": stats.peak_queue.load(Ordering::Relaxed),
                 "queueBytes": stats_queued.load(Ordering::SeqCst),
+                "memOfficialBytes": usage.official, "memOfficialBasis": mem::OFFICIAL_BASIS,
+                "memPrivateBytes": usage.private, "memPrivateBasis": mem::PRIVATE_BASIS,
+                "cpuMs": usage.cpu_ms, "heapLiveBytes": heap_live, "heapPeakBytes": heap_peak, "allocations": allocs,
             }));
             stats_queued.fetch_add(m.len(), Ordering::SeqCst);
             if stats_tx.send(m).await.is_err() { break; }

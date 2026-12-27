@@ -70,24 +70,37 @@ export function writeStamp(luma, stride, width, height, wallMs, frame, camera) {
 }
 
 // Read the rows back. sample(x, y) returns 0..255 luminance at a pixel.
-export function readStamp(sample, width, height) {
+// Each cell is read as the median of a 3 × 3 grid over its central half, and the
+// black/white threshold comes from the sync cells of the same frame, so encoder
+// ringing, limited/full range differences and chroma bleed do not flip bits.
+// diag (optional) counts why a stamp could not be read: small, contrast, sync, check.
+export function readStamp(sample, width, height, diag = null) {
+  const miss = (why) => { if (diag) diag[why] = (diag[why] || 0) + 1; return null; };
   const g = stampGeometry(width, height);
-  if (g.cell < 4) return null;
-  const rows = [[], []];
-  for (let r = 0; r < 2; r++) {
-    const cy = Math.floor(r * g.row + g.row / 2);
-    for (let c = 0; c < CELLS; c++) {
-      const cx = Math.floor(c * g.cell + g.cell / 2);
-      const v = (sample(cx - 1, cy) + sample(cx + 1, cy) + sample(cx, cy - 1) + sample(cx, cy + 1)) / 4;
-      rows[r].push(v >= 126 ? 1 : 0);
+  if (g.cell < 4) return miss("small");
+  const cellValue = (r, c) => {
+    const values = [];
+    for (const fy of [0.3, 0.5, 0.7]) {
+      for (const fx of [0.3, 0.5, 0.7]) values.push(sample(Math.floor(c * g.cell + g.cell * fx), Math.floor(r * g.row + g.row * fy)));
     }
-  }
-  const [a, b] = rows;
-  if (a.slice(0, 4).join("") !== SYNC_A.join("") || b.slice(0, 4).join("") !== SYNC_B.join("")) return null;
+    values.sort((x, y) => x - y);
+    return values[4];
+  };
+  const raw = [[], []];
+  for (let r = 0; r < 2; r++) for (let c = 0; c < CELLS; c++) raw[r].push(cellValue(r, c));
+  // Sync cells: row A 1010, row B 0110. Average the known whites and blacks.
+  const whites = [raw[0][0], raw[0][2], raw[1][1], raw[1][2]];
+  const blacks = [raw[0][1], raw[0][3], raw[1][0], raw[1][3]];
+  const white = whites.reduce((a, v) => a + v, 0) / 4;
+  const black = blacks.reduce((a, v) => a + v, 0) / 4;
+  if (white - black < 60) return miss("contrast");
+  const threshold = (white + black) / 2;
+  const [a, b] = raw.map((row) => row.map((v) => (v >= threshold ? 1 : 0)));
+  if (a.slice(0, 4).join("") !== SYNC_A.join("") || b.slice(0, 4).join("") !== SYNC_B.join("")) return miss("sync");
   const ts = a.slice(4, 36);
   const payloadB = b.slice(4, 36);
-  if (check4(ts).join("") !== a.slice(36, 40).join("")) return null;
-  if (check4(payloadB).join("") !== b.slice(36, 40).join("")) return null;
+  if (check4(ts).join("") !== a.slice(36, 40).join("")) return miss("check");
+  if (check4(payloadB).join("") !== b.slice(36, 40).join("")) return miss("check");
   return { wallMs32: fromBits(ts), frame: fromBits(payloadB.slice(0, 24)), camera: fromBits(payloadB.slice(24, 32)) };
 }
 

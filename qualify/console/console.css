@@ -1,0 +1,61 @@
+/* Qualification console. Uses the SentriFace Edge r4 tokens (edge-tokens.css). */
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 14px/1.5 var(--sf-font); color: var(--sf-text); background: var(--sf-bg); }
+.app { display: grid; grid-template-columns: 300px 1fr; height: 100vh; }
+.side { background: var(--sf-sidebar); border-right: 1px solid var(--sf-line); display: flex; flex-direction: column; padding: 14px 10px; overflow-y: auto; }
+.brand { display: flex; gap: 10px; align-items: center; padding: 4px 8px 14px; }
+.brand strong { display: block; font-size: 15px; }
+.brand span { display: block; font-size: 12px; color: var(--sf-muted); }
+.menu { display: flex; flex-direction: column; gap: 2px; }
+.menu button { all: unset; display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; border-radius: var(--sf-radius); cursor: pointer; color: var(--sf-text); }
+.menu button:hover { background: var(--sf-sunken); }
+.menu button[aria-current="page"] { background: var(--sf-surface); box-shadow: var(--sf-card-shadow); }
+.menu button:focus-visible, .btn:focus-visible, .main a:focus-visible { outline: 2px solid var(--sf-focus); outline-offset: 2px; }
+.menu button[disabled] { opacity: 0.45; cursor: default; }
+.menu .n { width: 22px; height: 22px; border-radius: 50%; background: var(--sf-surface); border: 1px solid var(--sf-line-strong); font-size: 12px; display: grid; place-items: center; font-weight: 600; }
+.menu .t { font-weight: 550; }
+.menu .d { font-size: 11.5px; color: var(--sf-muted); white-space: nowrap; }
+.side-note { margin: auto 8px 0; padding-top: 14px; font-size: 12px; color: var(--sf-muted); }
+.main { overflow-y: auto; outline: none; }
+.page { max-width: 880px; padding: 28px 32px 48px; }
+h1 { font-size: 22px; margin: 0 0 6px; }
+h2 { font-size: 17px; margin: 26px 0 8px; }
+h3 { font-size: 14px; margin: 0 0 4px; }
+.lede { color: var(--sf-muted); margin: 0 0 18px; }
+.cards { display: grid; gap: 12px; }
+.cards.three { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.card { background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: 10px; padding: 14px 16px; box-shadow: var(--sf-card-shadow); }
+.card p { margin: 0; color: var(--sf-muted); }
+.notice { margin-top: 18px; padding: 12px 14px; border-radius: 10px; background: var(--sf-accent-soft); border: 1px solid color-mix(in srgb, var(--sf-accent) 30%, transparent); }
+.warn { background: color-mix(in srgb, var(--sf-warn) 12%, var(--sf-surface)); border-color: color-mix(in srgb, var(--sf-warn) 35%, transparent); }
+.danger { background: color-mix(in srgb, var(--sf-critical) 10%, var(--sf-surface)); border-color: color-mix(in srgb, var(--sf-critical) 35%, transparent); }
+.btn { all: unset; display: inline-flex; align-items: center; gap: 6px; height: var(--sf-control); padding: 0 14px; border-radius: var(--sf-radius); cursor: pointer; font-weight: 600; border: 1px solid var(--sf-line-strong); background: var(--sf-surface); color: var(--sf-text); }
+.btn.primary { background: var(--sf-accent); border-color: var(--sf-accent); color: #fff; }
+.btn.stop { background: var(--sf-critical); border-color: var(--sf-critical); color: #fff; }
+.btn[disabled] { opacity: 0.5; cursor: default; }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 16px 0; }
+.checks { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.checks li { display: grid; grid-template-columns: 22px 200px 1fr; gap: 10px; padding: 9px 12px; background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: 8px; }
+.checks .help { grid-column: 3; color: var(--sf-muted); font-size: 12.5px; }
+.dot { width: 12px; height: 12px; border-radius: 50%; margin-top: 4px; }
+.dot.ok { background: var(--sf-positive); } .dot.warn { background: var(--sf-warn); } .dot.fail { background: var(--sf-critical); } .dot.run { background: var(--sf-info); animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .dot.run { animation: none; } }
+.bar { height: 10px; border-radius: 999px; background: var(--sf-sunken); overflow: hidden; border: 1px solid var(--sf-line); }
+.bar > i { display: block; height: 100%; background: var(--sf-accent); width: 0; transition: width 0.6s; }
+.steps { list-style: none; padding: 0; margin: 12px 0; display: flex; flex-direction: column; gap: 4px; }
+.steps li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; padding: 7px 10px; border-radius: 8px; background: var(--sf-surface); border: 1px solid var(--sf-line); }
+.steps small { color: var(--sf-muted); }
+.now { font-size: 13px; color: var(--sf-muted); margin-top: 6px; min-height: 20px; }
+.badge { display: inline-block; border-radius: 999px; padding: 3px 12px; font-weight: 700; font-size: 13px; }
+.badge.PASS { background: #e1f3e6; color: #1f6b38; } .badge.FAIL { background: #fbe3e0; color: #a12117; } .badge.PARTIAL { background: #fbefd6; color: #7d5200; }
+.badge.BLOCKED { background: #fde7d4; color: #8a3d00; } .badge.NONE { background: var(--sf-sunken); color: var(--sf-muted); }
+table { width: 100%; border-collapse: collapse; background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: 10px; overflow: hidden; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--sf-line); font-size: 13px; vertical-align: middle; }
+th { background: var(--sf-sunken); font-weight: 600; }
+.option { display: flex; gap: 8px; align-items: center; margin: 8px 0; color: var(--sf-muted); }
+.kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.kv div { background: var(--sf-surface); border: 1px solid var(--sf-line); border-radius: 8px; padding: 8px 10px; }
+.kv b { display: block; font-size: 11.5px; color: var(--sf-muted); font-weight: 600; }
+@media (max-width: 900px) { .app { grid-template-columns: 240px 1fr; } .menu .d { display: none; } .page { padding: 20px; } .checks li { grid-template-columns: 22px 1fr; } .checks li > :nth-child(3), .checks .help { grid-column: 2; } }

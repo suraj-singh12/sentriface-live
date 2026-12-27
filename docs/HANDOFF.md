@@ -5,37 +5,42 @@
 ## Resume in five steps
 
 1. Read [AGENTS.md](../AGENTS.md), then [PROJECT_STATE.md](PROJECT_STATE.md).
-2. Check live GitHub state for [`suraj-singh12/sentriface-live`](https://github.com/suraj-singh12/sentriface-live): branches, open issues (#1 master, #4 to #9 open milestones), open PRs and the latest `qualification` runs.
-3. Check out `integration/standalone-live`. Branch from it for any change.
-4. `./run.sh setup && ./run.sh test` (Windows: `.\run.ps1 setup; .\run.ps1 test`).
+2. Check live GitHub state for [`suraj-singh12/sentriface-live`](https://github.com/suraj-singh12/sentriface-live): branches, open issues (#1 master, #4 SL-A01b, #5 to #9, #12 SL-A01b preparation), open PRs (#11) and the latest `qualification` runs.
+3. Check out `integration/standalone-live` (or PR #11's branch until it is merged). Branch from it for any change.
+4. `./run.sh setup && ./run.sh test` (Windows: `.\run.ps1 setup; .\run.ps1 test`). The owner kit path is `Test-SentriFace-Live.command` / `.cmd`.
 5. Pick up the next action below.
 
 ## Exact state
 
 | Item | Value |
 |---|---|
-| Repository | `suraj-singh12/sentriface-live`, created by the owner, **public** (owner's choice, not changed) |
-| Branches | `main` and `dev` = governance bootstrap `14940d4`. `integration/standalone-live` = merge of PR [#10](https://github.com/suraj-singh12/sentriface-live/pull/10) (`feature/sl-a01a-hosted-prototype`). `evidence/sl-a01a` = sanitized evidence, append-only, never merged. `bench/sl-a01a-*` = scratch refs that triggered hosted measurement runs; never merge them |
-| Code measured | Container: `9e405cb`, `215ea1a`, `39f3e89`, `bf01b5b`. Hosted: `16fcb8a` full bench (run 51966286151), `4eb12e2` painter comparison (run 51982218560), `ec6ac32` 60-minute stability on macOS and Linux (run 51980594815), `f13d4e2` 60-minute stability on Windows (run 52010544955). Later commits change documentation and report tooling only |
-| Verification | PR CI (`test` job: Rust and Node unit tests, real-window smoke test) green on Windows, macOS and Linux for the final feature head; post-merge push CI on `integration/standalone-live`. Run links in the evidence branch `evidence/sl-a01a/hosted/README.md` |
-| GitHub objects | Issues #1 to #9 (#2 SL-F01 and #3 SL-A01a closed), PR #10 merged into `integration/standalone-live` |
-| Edge | Read only. Inspected at `main` `8b85d71c`, `dev` `94a7eca0`. Design tokens copied from `dev` `94a7eca0` with provenance |
+| Repository | `suraj-singh12/sentriface-live`, public (owner's choice, unchanged) |
+| Branches | `main` and `dev` = `14940d4`. `integration/standalone-live` = `ddc1248` (PR #10). `feature/sl-a01b-prep-qualification-kit` = PR #11 head (see PR). `evidence/sl-a01a` = `6509ec6`; `evidence/sl-a01b-prep` = this assignment's evidence. Scratch: `bench/sl-a01a-*` (five, kept), `bench/sl-a01b-campaign`, `bench/sl-a01b-campaign-r2-kitonly-noendurance`, `bench/sl-a01b-finalkit`, `bench/sl-a01b-finalkit-r2` (this pass's single macOS attempt and the Windows kit rebuild) |
+| PR #11 | Open, ready for review, **not merged** (owner authorization required). Final correction pass and final non-physical pass included |
+| Kits | Built by CI (`final-kit` job, branch `bench/sl-a01b-finalkit`) from the exact PR head revision, which each kit's `kit/manifest.json` records; verified there from a fresh extraction. Checksums in the delivery folder and on `evidence/sl-a01b-prep/final-kit/` |
+| Hosted runs | Campaign 52052395167 (`eb620a3`), correction round 52054844947 (`564086d`); PR CI on #11 |
+| GitHub objects | #12 created for the preparation; #4 stays open for physical qualification |
+| Edge | Read only, untouched. Last checked 27 December 2026: `main` `8b85d71c`, `dev` `94a7eca0`, `integration/standalone-desktop` `ce7ba2bc` |
+| Final kit evidence | `evidence/sl-a01b-prep/final-kit/` (previous pass) and `final-kit-r2/` (this pass: kits, checksums, macOS attempt outcome) |
 
 ## What is done
 
-SL-A01a: prototype, lab, engine comparison (retina selected), interface, security and lifecycle controls, container and hosted measurements on Windows, macOS and Linux, defect fixes with regression tests, screenshots, walkthrough, HTML report, GitHub issues and PR, continuity records.
+SL-A01a, plus the SL-A01b preparation (with the final audit of D-L32 to D-L35 and the [SL-A02 specification](SL-A02-SPEC.md), proposal only): owner qualification kit (launchers, setup, console, engine, profiles, acceptance, reports, results ZIPs, camera experiment), worker self-reporting and macOS footprint probe, presentation option, grid substreams, replay fixtures, MJPEG fixture, resilience suite, audit of every open finding, hosted kit self-test on macOS and Windows, documentation and owner guides.
 
 ## What is not done
 
-Physical Windows 11 iGPU and Apple M3 runs, OS-level hardware-decode telemetry, the M3 memory figure, H.265 on Windows, MJPEG, the 24-hour run, physical cameras, any Edge integration, packaging. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+Physical results on the M3 and a Windows 11 PC; 24-hour run; physical cameras, ONVIF, USB capture; Edge integration; installers and signing. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 ## Next action
 
 | Responsible | Action | Acceptance criterion |
 |---|---|---|
-| Owner and agent | SL-A01b ([#4](https://github.com/suraj-singh12/sentriface-live/issues/4)) on the physical Windows 11 iGPU PC and the M3 ([procedure](HARDWARE_QUALIFICATION.md)) | Every target PASS or FAIL on both machines, hardware decoding shown by telemetry, records on `evidence/sl-a01b` |
-| Owner | Decide whether the repository stays public, and whether the `bench/sl-a01a-*` scratch branches may be deleted | Recorded in DECISIONS |
+| Owner | Review and, if satisfied, authorize merging PR #11 into `integration/standalone-live` | PR merged by an agent after authorization; post-merge CI green |
+| Owner | Run the kit on the M3: Check, Quick, Full, One hour (24 hours optional) and send the results ZIPs | ZIPs received with matching checksums |
+| Engineering agent | Review the ZIPs, record them on `evidence/sl-a01b`, update PROJECT_STATE and #4 | Every target PASS, FAIL or UNSUPPORTED on the M3, with hardware decoding evidence |
+| Owner, later | The same on a Windows 11 PC when available | Same, plus GPU Video Decode telemetry |
+| Owner | Decide whether to approve SL-A02 ([spec](SL-A02-SPEC.md)) and its open questions | Approval recorded on #5; Edge pins re-checked before starting |
 
 ## Rules to keep
 
-No merges or promotion PRs to `dev` or `main`. No releases or tags. Synthetic streams only. Edge untouched. Secrets only on worker stdin. Bounded queues and closed frames. Report every target as PASS, FAIL, PARTIAL or NOT EXECUTED.
+No merges or promotion PRs to `dev` or `main`. No releases or tags. Synthetic streams only. Edge untouched. Secrets only on worker stdin. Bounded queues and closed frames. Owner results are not evidence until reviewed. Report every target as PASS, FAIL, PARTIAL, UNSUPPORTED, NOT TESTED or BLOCKED.

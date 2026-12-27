@@ -32,6 +32,7 @@ const api = {
   openCamera: (id) => invoke('live:open-camera', String(id)),
   retryCamera: (id) => invoke('live:retry-camera', String(id)),
   decoderUnsupported: (id) => invoke('live:decoder-unsupported', String(id)),
+  setFocus: (id) => invoke('live:set-focus', id === null ? null : String(id)),
   onEvent: (fn) => {
     if (typeof fn !== 'function') return () => {};
     listeners.add(fn);
