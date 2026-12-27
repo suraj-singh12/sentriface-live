@@ -1,0 +1,5 @@
+stop: status stopped, full INTERRUPTED, later stages not run,not run,not run, ZIP verified True
+resume: resumes 1, quick attempts 1, full sessions 2, 24-hour stage completed, ZIP verified True
+left over 0
+OK: 30 files, 29 checksums verified, ZIP checksum matches; campaign:windows-complete stopped PARTIAL at 279561e4261f48a86a5da748a4e0eabd65a3112f
+OK: 80 files, 79 checksums verified, ZIP checksum matches; campaign:windows-complete completed PARTIAL at 279561e4261f48a86a5da748a4e0eabd65a3112f

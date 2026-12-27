@@ -1,0 +1,5 @@
+SentriFace Live Windows Complete: running
+Stage 4 of 8: Full performance matrix: renderers, H.264, H.265, MJPEG, hardware decoding, grid and full screen, substreams, faults and recovery
+Started 2026-12-27T17:58:18.191Z; estimated finish 2026-12-28T19:46:34.042Z
+It is not running now (interrupted). Start it again to continue where it stopped.
+

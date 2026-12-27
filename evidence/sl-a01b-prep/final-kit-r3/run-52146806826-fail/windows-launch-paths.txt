@@ -1,0 +1,11 @@
+
+Step 1 of 4 - Downloading Node.js 24.24.0 for this kit (about 35 MB, once)
+
+Setup complete.
+Windows PowerShell 5.1 with PowerShell 7's module path inherited through cmd (fresh Node.js download, checksum and extraction under 5.1): OK
+
+Setup complete.
+PowerShell 7: OK
+
+The camera worker in this kit is damaged (checksum mismatch). Download the kit again.
+Damaged binary detected by the checksum check: OK (exit 1)

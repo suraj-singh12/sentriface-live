@@ -1,0 +1,25 @@
+Windows Complete: 8 stages, about 25 h 55 min left; estimated finish 12/28/2026, 7:43:34 PM.
+
+=== Stage 1 of 8: Environment and compatibility check ===
+    about 1 min for this stage; about 25 h 55 min left in total (estimated finish 12/28/2026, 7:43:34 PM)
+Stage 1 of 8: Environment and compatibility check (about 1 min; about 25 h 55 min left in total)
+Environment and compatibility check: PASS
+
+=== Stage 2 of 8: Integrity and dependency verification ===
+    about 1 min for this stage; about 25 h 54 min left in total (estimated finish 12/28/2026, 7:42:34 PM)
+Stage 2 of 8: Integrity and dependency verification (about 1 min; about 25 h 54 min left in total)
+Integrity and dependency verification: BLOCKED
+
+=== Stage 6 of 8: Safety review before the 24-hour test ===
+    about 1 min for this stage; about 24 h 6 min left in total (estimated finish 12/28/2026, 5:54:24 PM)
+Stage 6 of 8: Safety review before the 24-hour test (about 1 min; about 24 h 6 min left in total)
+Safety review before the 24-hour test: BLOCKED
+
+=== Stage 8 of 8: Clean-up, consolidated report and verification ===
+    about 1 min for this stage; about 1 min left in total (estimated finish 12/27/2026, 5:49:19 PM)
+Stage 8 of 8: Clean-up, consolidated report and verification (about 1 min; about 1 min left in total)
+Clean-up, consolidated report and verification: PASS
+
+==== Finished. Verdict: PARTIAL
+Results ZIP to share: <kit>\results\SentriFace-Live-Windows-Complete-2026-12-27T17-48-19.zip
+Verified: yes

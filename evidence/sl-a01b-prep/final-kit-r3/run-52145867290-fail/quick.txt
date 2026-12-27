@@ -1,0 +1,13 @@
+Checking this computer…
+
+[1/1] Playback, lock and recovery (about 6 min)
+  · quick-1x720p25
+  · quick-2x720p25
+  · quick-4x720p25
+  · quick-1x1080p25
+  · quick-4x1080p25
+  · quick-recovery
+
+Finished. Verdict: FAIL
+Report: <kit>\results\2026-12-27T17-37-44-quick\export\report.html
+Results ZIP: <kit>\results\SentriFace-Live-results-2026-12-27T17-37-44-quick.zip
