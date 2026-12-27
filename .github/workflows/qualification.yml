@@ -395,7 +395,11 @@ jobs:
           cd "$KIT"
           # Which decoder-related IOKit classes exist on this machine (class names only).
           /usr/sbin/ioreg -l -w0 | grep -oE '<class [A-Za-z0-9_]+' | sort -u | grep -iE 'AVD|Decod|VXD|Video' > "$GITHUB_WORKSPACE/verify/macos-decoder-classes.txt" || true
-          SFL_DECODER_PREFERENCE=prefer-hardware "$KNODE" bench/run.mjs --suite hardware --out "$GITHUB_WORKSPACE/verify/hardware"
+          # Run the bench directly with the environment the engine gives its children
+          # (the kit's prebuilt worker; without it the suite stops before starting).
+          mkdir -p "$KIT/tmp"
+          SFL_WORKER="$KIT/kit/bin/darwin-arm64/sentriface-live-camera" SFL_TEMP_ROOT="$KIT/tmp" SFL_REVISION="${{ github.sha }}" \
+            SFL_DECODER_PREFERENCE=prefer-hardware "$KNODE" bench/run.mjs --suite hardware --out "$GITHUB_WORKSPACE/verify/hardware"
           "$KNODE" -e 'const fs=require("fs"),d=process.argv[1];for(const f of fs.readdirSync(d).filter((x)=>x.startsWith("hw-"))){const r=JSON.parse(fs.readFileSync(d+"/"+f));console.log(f,r.ok,JSON.stringify(r.grid?.ioClients??null))}' "$GITHUB_WORKSPACE/verify/hardware" | tee "$GITHUB_WORKSPACE/verify/macos-decoder-observation.txt"
       - name: Sanitized export and clean-up
         if: always()
