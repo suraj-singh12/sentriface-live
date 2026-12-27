@@ -7,6 +7,15 @@
 param([ValidateSet("test", "start", "setup", "full")][string]$Action = "test", [string]$Extra = "")
 $Rest = @($Extra -split "\s+" | Where-Object { $_ -match '^--(yes|status|stop|new|plan|rehearsal)$' })
 $ErrorActionPreference = "Stop"
+# Started from PowerShell 7 (for example `cmd /c Run-Full-Qualification.cmd` in an agent's pwsh terminal),
+# Windows PowerShell 5.1 inherits PowerShell 7's PSModulePath. It then resolves Microsoft.PowerShell.Utility and
+# Microsoft.PowerShell.Archive to PowerShell 7's copies, cannot load them, and the commands those modules define
+# in script (Get-FileHash, Expand-Archive and others) are missing: "Get-FileHash is not recognized" (final-kit
+# run 52143085481). Keep only Windows PowerShell's own module folders, for this process and everything it starts.
+if ($PSVersionTable.PSEdition -ne "Core") {
+  $own = @($env:PSModulePath -split ";" | Where-Object { $_ -and $_ -notmatch '\\PowerShell\\' })
+  $env:PSModulePath = (@($own) + (Join-Path $PSHOME "Modules") | Select-Object -Unique) -join ";"
+}
 $ProgressPreference = "SilentlyContinue"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 Set-Location $Root
@@ -24,7 +33,19 @@ function Fail($text) {
   if ($env:SFL_UNATTENDED -ne "1") { Read-Host "Press Enter to close this window" | Out-Null }
   exit 1
 }
-function Sha256($path) { (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLowerInvariant() }
+# SHA-256 with .NET directly: no PowerShell module is needed, so it works in Windows PowerShell 5.1 and
+# PowerShell 7 whatever the module path. Every checksum check stays mandatory.
+function Sha256($path) {
+  $full = (Resolve-Path -LiteralPath $path).ProviderPath
+  $stream = [System.IO.File]::OpenRead($full)
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  try { return ([System.BitConverter]::ToString($sha.ComputeHash($stream)) -replace "-", "").ToLowerInvariant() }
+  finally { $sha.Dispose(); $stream.Dispose() }
+}
+function Expand-Zip($zip, $into) {
+  Add-Type -AssemblyName System.IO.Compression.FileSystem
+  [System.IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path -LiteralPath $zip).ProviderPath, $into)
+}
 
 # Only one setup at a time.
 $lock = Join-Path $Kit "setup.lock"
@@ -56,7 +77,7 @@ try {
     }
     $tmp = Join-Path $Kit "node.tmp"
     if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
-    Expand-Archive -LiteralPath $zip -DestinationPath $tmp -Force
+    Expand-Zip $zip $tmp
     if (Test-Path $NodeDir) { Remove-Item -Recurse -Force $NodeDir }
     Move-Item (Join-Path $tmp "node-v$NodeVersion-win-x64") $NodeDir
     Remove-Item -Recurse -Force $tmp

@@ -48,7 +48,9 @@ function extract(archive, into, member = null) {
         return;
       }
       execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
-        `Expand-Archive -LiteralPath '${archive}' -DestinationPath '${into}' -Force`], { stdio: "ignore" });
+        `Expand-Archive -LiteralPath '${archive}' -DestinationPath '${into}' -Force`], { stdio: "ignore",
+        // Not PowerShell 7's module path: Windows PowerShell 5.1 then cannot find Expand-Archive.
+        env: Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toLowerCase() !== "psmodulepath")) });
     } else {
       execFileSync("unzip", ["-q", "-o", archive, "-d", into], { stdio: "ignore" });
     }

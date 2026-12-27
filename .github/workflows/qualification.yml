@@ -326,9 +326,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-latest]
+        # bench/...-finalkit...-winonly: Windows only (targeted re-verification).
+        os: ${{ fromJSON(contains(github.ref_name, '-winonly') && '["windows-latest"]' || '["macos-15","windows-latest"]') }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 130
+    timeout-minutes: 170
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -401,24 +402,135 @@ jobs:
           SFL_WORKER="$KIT/kit/bin/darwin-arm64/sentriface-live-camera" SFL_TEMP_ROOT="$KIT/tmp" SFL_REVISION="${{ github.sha }}" \
             SFL_DECODER_PREFERENCE=prefer-hardware "$KNODE" bench/run.mjs --suite hardware --out "$GITHUB_WORKSPACE/verify/hardware"
           "$KNODE" -e 'const fs=require("fs"),d=process.argv[1];for(const f of fs.readdirSync(d).filter((x)=>x.startsWith("hw-"))){const r=JSON.parse(fs.readFileSync(d+"/"+f));console.log(f,r.ok,JSON.stringify(r.grid?.ioClients??null))}' "$GITHUB_WORKSPACE/verify/hardware" | tee "$GITHUB_WORKSPACE/verify/macos-decoder-observation.txt"
-      - name: Unattended run through the owner launcher (rehearsal, shortened stages, not evidence)
-        if: always()
+      - name: Unattended run through the owner launcher, macOS (rehearsal, shortened stages, not evidence)
+        if: always() && runner.os == 'macOS'
+        shell: bash
+        run: |
+          cd "$KIT"
+          bash ./Run-Full-Qualification.command --yes --rehearsal 2>&1 | tee "$GITHUB_WORKSPACE/verify/rehearsal.txt"
+          bash ./Run-Full-Qualification.command --status 2>&1 | tee "$GITHUB_WORKSPACE/verify/rehearsal-status.txt"
+          zip="$(ls results/SentriFace-Live-Mac-Essential-*.zip | head -1)"
+          "$KNODE" qualify/engine.mjs verify --zip "$zip" | tee "$GITHUB_WORKSPACE/verify/rehearsal-verify.txt"
+      - name: Windows PowerShell module path (cause of the 52143085481 failure, recorded)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # Through cmd (as `cmd /c Run-Full-Qualification.cmd` does), Windows PowerShell 5.1 inherits PowerShell 7's
+          # module path; PowerShell 7 only adjusts it when it starts powershell.exe itself.
+          $o = "$env:GITHUB_WORKSPACE/verify/windows-powershell-cause.txt"
+          $probe = "if (Get-Command Get-FileHash -ErrorAction SilentlyContinue) { 'found' } else { 'NOT FOUND' }"
+          "PowerShell $($PSVersionTable.PSVersion) PSModulePath: $env:PSModulePath" | Out-File $o
+          "5.1 started through cmd (inherits it): Get-FileHash " + (cmd /c "powershell.exe -NoProfile -Command `"$probe`"") | Out-File $o -Append
+          "5.1 started directly by PowerShell 7: Get-FileHash " + (powershell.exe -NoProfile -Command $probe) | Out-File $o -Append
+          "5.1 through cmd after set PSModulePath= (the launcher fix): Get-FileHash " + (cmd /c "set PSModulePath=&& powershell.exe -NoProfile -Command `"$probe`"") | Out-File $o -Append
+          Get-Content $o
+      - name: Kit setup through Windows PowerShell 5.1 from PowerShell 7, PowerShell 7 and CMD
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          SFL_UNATTENDED: '1'
+        run: |
+          Set-Location $env:KIT
+          $log = "$env:GITHUB_WORKSPACE/verify/windows-launch-paths.txt"
+          # Remove the kit's Node.js so 5.1 downloads it again: its checksum and the ZIP extraction run under 5.1.
+          Remove-Item -Recurse -Force .kit/node
+          # Through cmd, not through a launcher: bootstrap.ps1 itself must cope with the inherited module path.
+          cmd /c "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\kit\bootstrap.ps1 -Action setup" 2>&1 | Tee-Object $log
+          if ($LASTEXITCODE -ne 0) { "Windows PowerShell 5.1 with PowerShell 7's module path: FAILED ($LASTEXITCODE)" | Tee-Object $log -Append; exit 1 }
+          "Windows PowerShell 5.1 with PowerShell 7's module path inherited through cmd (fresh Node.js download, checksum and extraction under 5.1): OK" | Tee-Object $log -Append
+          pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/kit/bootstrap.ps1 -Action setup 2>&1 | Tee-Object $log -Append
+          if ($LASTEXITCODE -ne 0) { "PowerShell 7: FAILED" | Tee-Object $log -Append; exit 1 }
+          "PowerShell 7: OK" | Tee-Object $log -Append
+          # A damaged component must still stop setup (checksum check kept).
+          $w = "kit/bin/win32-x64/sentriface-live-probe.exe"; Copy-Item $w "$w.bak"; Add-Content -LiteralPath $w -Value "x"
+          cmd /c "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\kit\bootstrap.ps1 -Action setup" 2>&1 | Tee-Object $log -Append
+          $bad = $LASTEXITCODE; Move-Item -Force "$w.bak" $w
+          if ($bad -eq 0) { "Damaged binary NOT detected" | Tee-Object $log -Append; exit 1 }
+          "Damaged binary detected by the checksum check: OK (exit $bad)" | Tee-Object $log -Append
+      - name: Direct CMD launch of Run-Full-Qualification.cmd
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          cd /d "%KIT%"
+          call Run-Full-Qualification.cmd --status > "%GITHUB_WORKSPACE%\verify\cmd-status.txt" 2>&1
+          if errorlevel 1 (type "%GITHUB_WORKSPACE%\verify\cmd-status.txt" & exit /b 1)
+          call Run-Full-Qualification.cmd --plan > "%GITHUB_WORKSPACE%\verify\cmd-plan.txt" 2>&1
+          type "%GITHUB_WORKSPACE%\verify\cmd-status.txt" "%GITHUB_WORKSPACE%\verify\cmd-plan.txt"
+          findstr /c:"Windows Complete" "%GITHUB_WORKSPACE%\verify\cmd-plan.txt" >nul || exit /b 1
+      - name: Compressed-duration unattended runs through the launcher (stop, crash and resume, clean-up)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          SFL_QUALIFY_NO_GPU_PROBE: '1'
+          SFL_CAMPAIGN_RETRY_DELAY_MS: '10'
+        run: |
+          Set-Location $env:KIT
+          # Test-only fixture bench from the kit itself: seconds per stage, synthetic records, never evidence.
+          $env:SFL_BENCH_SCRIPT = "$env:KIT/tests/fixtures/fake-bench.mjs"
+          $out = "$env:GITHUB_WORKSPACE/verify/fixture"; New-Item -ItemType Directory -Force $out | Out-Null
+          function Campaigns { Get-ChildItem results -Directory -Filter "*-campaign-*" | Sort-Object Name | ForEach-Object { Get-Content (Join-Path $_.FullName "campaign.json") -Raw | ConvertFrom-Json } }
+          function WaitStage($n, $p) {
+            for ($i = 0; $i -lt 300; $i++) {
+              try { $c = Campaigns | Select-Object -Last 1 } catch { $c = $null }  # read while being written
+              if ($c) { for ($k = $n - 1; $k -lt $c.stages.Count; $k++) { if ($c.stages[$k].status -eq "running") { return $true } } }
+              if ($p.HasExited) { return $false }
+              Start-Sleep 1
+            }
+            return $false
+          }
+          function Launch($a, $log) { Start-Process cmd.exe -ArgumentList "/c Run-Full-Qualification.cmd $a > `"$log`" 2>&1" -WorkingDirectory $env:KIT -PassThru -WindowStyle Hidden }
+          $before = @(Get-ChildItem results -Force -ErrorAction SilentlyContinue | ForEach-Object Name)
+          # 1. Safe stop from another window while stage 4 (full) is running.
+          $env:SFL_FAKE_BENCH = "matrix=hang"
+          $p = Launch "--yes" "$out/stop-run.txt"
+          if (-not (WaitStage 4 $p)) { Get-Content "$out/stop-run.txt"; throw "stage 4 never started" }
+          cmd /c "Run-Full-Qualification.cmd --stop" 2>&1 | Tee-Object "$out/stop-request.txt"
+          if (-not $p.WaitForExit(300000)) { throw "the stopped run did not end" }
+          $c = Campaigns | Select-Object -Last 1
+          if ($c.status -ne "stopped" -or -not $c.verification.ok) { $c | ConvertTo-Json -Depth 6; throw "stop: unexpected state" }
+          "stop: status $($c.status), full $($c.stages[3].result), later stages $(($c.stages[4..6] | ForEach-Object status) -join ','), ZIP verified $($c.verification.ok)" | Tee-Object "$out/summary.txt"
+          # 2. Crash (process tree killed) during stage 4, then the same command continues where it stopped.
+          $p = Launch "--yes --new" "$out/crash-run.txt"
+          if (-not (WaitStage 4 $p)) { throw "stage 4 never started (crash run)" }
+          taskkill /PID $p.Id /T /F | Out-Null; Start-Sleep 5
+          cmd /c "Run-Full-Qualification.cmd --status" 2>&1 | Tee-Object "$out/crash-status.txt"
+          if (-not (Select-String -Path "$out/crash-status.txt" -Pattern "interrupted" -Quiet)) { throw "status did not report the interruption" }
+          Remove-Item Env:SFL_FAKE_BENCH
+          cmd /c "Run-Full-Qualification.cmd --yes" 2>&1 | Tee-Object "$out/resume-run.txt"
+          $c = Campaigns | Select-Object -Last 1
+          if (-not (Select-String -Path "$out/resume-run.txt" -Pattern "Continuing the Windows Complete run" -Quiet) -or $c.resumes -ne 1 -or $c.stages[2].attempts -ne 1 -or -not $c.verification.ok) { $c | ConvertTo-Json -Depth 6; throw "resume: unexpected state" }
+          "resume: resumes $($c.resumes), quick attempts $($c.stages[2].attempts), full sessions $($c.stages[3].sessions.Count), 24-hour stage $($c.stages[6].status), ZIP verified $($c.verification.ok)" | Tee-Object "$out/summary.txt" -Append
+          # 3. Automatic clean-up: nothing the kit started is left running; every consolidated ZIP verifies.
+          & $env:KNODE -e 'import("./qualify/engine.mjs").then((m) => { const l = m.ownedProcesses(); console.log("left over", l.length); process.exit(l.length ? 1 : 0); })' 2>&1 | Tee-Object "$out/summary.txt" -Append
+          if ($LASTEXITCODE -ne 0) { throw "processes left over" }
+          foreach ($z in Get-ChildItem results -Filter "SentriFace-Live-Windows-Complete-*.zip") { & $env:KNODE qualify/engine.mjs verify --zip $z.FullName 2>&1 | Tee-Object "$out/summary.txt" -Append; if ($LASTEXITCODE -ne 0) { throw "ZIP failed verification" } }
+          Get-ChildItem results -Directory -Filter "*-campaign-*" | ForEach-Object { Copy-Item (Join-Path $_.FullName "campaign.json") "$out/$($_.Name).json" }
+          # Keep the fixture runs out of the later checks and exports (earlier results stay).
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/fixture-results" | Out-Null
+          Get-ChildItem results -Force | Where-Object { $before -notcontains $_.Name } | Move-Item -Destination "$env:RUNNER_TEMP/fixture-results"
+          Copy-Item "$env:RUNNER_TEMP/fixture-results/SentriFace-Live-Windows-Complete-*.zip*" $out
+      - name: Detached unattended run with the real bench, as an agent starts it (rehearsal, shortened stages, not evidence)
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
           Set-Location $env:KIT
-          if ($IsWindows) {
-            # Exactly what the owner or an automation agent types; --rehearsal shortens every stage.
-            cmd /c "Run-Full-Qualification.cmd --yes --rehearsal" 2>&1 | Tee-Object "$env:GITHUB_WORKSPACE/verify/rehearsal.txt"
-            cmd /c "Run-Full-Qualification.cmd --status" 2>&1 | Tee-Object "$env:GITHUB_WORKSPACE/verify/rehearsal-status.txt"
-          } else {
-            bash ./Run-Full-Qualification.command --yes --rehearsal 2>&1 | Tee-Object "$env:GITHUB_WORKSPACE/verify/rehearsal.txt"
-            bash ./Run-Full-Qualification.command --status 2>&1 | Tee-Object "$env:GITHUB_WORKSPACE/verify/rehearsal-status.txt"
+          # The exact Codex command, with --rehearsal to shorten every stage. It returns at once.
+          cmd /c "Run-Full-Qualification.cmd --yes --detach --rehearsal" 2>&1 | Tee-Object "$env:GITHUB_WORKSPACE/verify/rehearsal-start.txt"
+          $deadline = (Get-Date).AddMinutes(100); $done = $null
+          while ((Get-Date) -lt $deadline) {
+            Start-Sleep 30
+            $d = Get-ChildItem results -Directory -Filter "*-campaign-*" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($d) { $c = Get-Content (Join-Path $d.FullName "campaign.json") -Raw | ConvertFrom-Json; if ($c.finishedAt) { $done = $c; break } }
           }
-          $zip = Get-ChildItem results -Filter "SentriFace-Live-*-*.zip" | Where-Object { $_.Name -match "Windows-Complete|Mac-Essential" } | Select-Object -First 1
-          if (-not $zip) { Write-Output "no consolidated ZIP"; exit 1 }
+          cmd /c "Run-Full-Qualification.cmd --status" 2>&1 | Tee-Object "$env:GITHUB_WORKSPACE/verify/rehearsal-status.txt"
+          if (-not $done) { throw "the detached rehearsal did not finish within 100 minutes" }
+          if (-not $done.rehearsal) { throw "the detached run lost --rehearsal" }
+          Copy-Item (Join-Path $d.FullName "campaign.json") "$env:GITHUB_WORKSPACE/verify/rehearsal-campaign.json"
+          Copy-Item (Join-Path $d.FullName "campaign.log") "$env:GITHUB_WORKSPACE/verify/rehearsal.txt"
+          $zip = Get-ChildItem results -Filter "SentriFace-Live-Windows-Complete-*.zip" | Select-Object -First 1
           & $env:KNODE qualify/engine.mjs verify --zip $zip.FullName 2>&1 | Tee-Object "$env:GITHUB_WORKSPACE/verify/rehearsal-verify.txt"
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          Copy-Item (Get-ChildItem results -Directory -Filter "*-campaign-*" | Select-Object -First 1 | ForEach-Object { Join-Path $_.FullName "campaign.json" }) "$env:GITHUB_WORKSPACE/verify/rehearsal-campaign.json"
+          "stages: " + (($done.stages | ForEach-Object { "$($_.id)=$($_.result)" }) -join ", ") | Tee-Object "$env:GITHUB_WORKSPACE/verify/rehearsal-summary.txt"
       - name: Sanitized export and clean-up
         if: always()
         shell: bash

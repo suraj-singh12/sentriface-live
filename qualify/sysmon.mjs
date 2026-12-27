@@ -19,6 +19,10 @@ function run(cmd, args, timeout = 5000) {
   return new Promise((resolve) => execFile(cmd, args, { timeout, encoding: "utf8", windowsHide: true, maxBuffer: 4 << 20 }, (e, out) => resolve(e ? null : String(out))));
 }
 
+// Windows PowerShell 5.1 started from a PowerShell 7 terminal inherits PowerShell 7's module path and then
+// cannot load some of its own commands; let it use its own folders.
+const winPsEnv = (env = process.env) => Object.fromEntries(Object.entries(env).filter(([k]) => k.toLowerCase() !== "psmodulepath"));
+
 // ---------------------------------------------------------------- parsers (unit tested)
 
 export function parseVmStat(text) {
@@ -71,6 +75,8 @@ export function sleepGap(prevWall, wall, intervalMs) {
 
 // ---------------------------------------------------------------- monitor
 
+export { winPsEnv };
+
 export function startSystemMonitor({ file, intervalMs = process.platform === "win32" ? 15_000 : 10_000, maxBytes = 8 << 20, watchDir = null, onEvent = () => {} } = {}) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   let latest = null;
@@ -98,7 +104,7 @@ export function startSystemMonitor({ file, intervalMs = process.platform === "wi
   if (process.platform === "win32") {
     const script = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "scripts", "windows-system-monitor.ps1");
     winProc = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-IntervalSeconds", String(Math.round(intervalMs / 1000)), "-ParentPid", String(process.pid)],
-      { stdio: ["ignore", "pipe", "ignore"], windowsHide: true });
+      { stdio: ["ignore", "pipe", "ignore"], windowsHide: true, env: winPsEnv() });
     let buf = "";
     winProc.stdout.on("data", (c) => {
       buf += c;

@@ -18,7 +18,7 @@ import { PROFILES, estimateSeconds, formatDuration, stepsFor } from "./profiles.
 import { renderReport } from "./report.mjs";
 import { sanitizeJson, sanitizer } from "./sanitize.mjs";
 import { listFiles, readZip, zipDirectory } from "./zip.mjs";
-import { attributeMinutes, readSystemFile, startSystemMonitor } from "./sysmon.mjs";
+import { attributeMinutes, readSystemFile, startSystemMonitor, winPsEnv } from "./sysmon.mjs";
 import { electronCommand } from "../scripts/electron-cmd.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -168,7 +168,7 @@ export function ownedProcesses() {
   try {
     if (process.platform === "win32") {
       const out = execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
-        "Get-CimInstance Win32_Process | ForEach-Object { \"$($_.ProcessId)`t$($_.ParentProcessId)`t$($_.ExecutablePath) $($_.CommandLine)\" }"], { encoding: "utf8", windowsHide: true, maxBuffer: 16 << 20 });
+        "Get-CimInstance Win32_Process | ForEach-Object { \"$($_.ProcessId)`t$($_.ParentProcessId)`t$($_.ExecutablePath) $($_.CommandLine)\" }"], { encoding: "utf8", windowsHide: true, maxBuffer: 16 << 20, env: winPsEnv() });
       rows = out.split(/\r?\n/).map((l) => l.split("\t")).filter((r) => r.length >= 3).map(([pid, ppid, args]) => ({ pid: Number(pid), ppid: Number(ppid), args }));
     } else {
       const out = execFileSync("ps", ["-A", "-o", "pid=,ppid=,args="], { encoding: "utf8", maxBuffer: 16 << 20 });
@@ -313,7 +313,7 @@ function runStep(step, out, simulate) {
     if (step.telemetry && process.platform === "win32") {
       // Runs for the whole step (it writes its file after every few samples) and is stopped with it.
       telemetry = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(ROOT, "scripts", "windows-gpu-telemetry.ps1"),
-        "-Seconds", String(Math.min(step.estimateS * 4 + 600, 90_000)), "-Out", path.join(current.dir, "raw", `${step.id}-windows-gpu-telemetry.json`)], { stdio: "ignore", windowsHide: true });
+        "-Seconds", String(Math.min(step.estimateS * 4 + 600, 90_000)), "-Out", path.join(current.dir, "raw", `${step.id}-windows-gpu-telemetry.json`)], { stdio: "ignore", windowsHide: true, env: winPsEnv() });
     }
     let buf = "";
     child.stdout.on("data", (c) => {
@@ -376,7 +376,7 @@ export function holdAwake() {
   let child = null;
   try {
     if (process.platform === "darwin") child = spawn("/usr/bin/caffeinate", ["-i", "-w", String(process.pid)], { stdio: "ignore" });
-    else if (process.platform === "win32") child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(ROOT, "scripts", "windows-stay-awake.ps1"), "-ParentPid", String(process.pid)], { stdio: "ignore", windowsHide: true });
+    else if (process.platform === "win32") child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(ROOT, "scripts", "windows-stay-awake.ps1"), "-ParentPid", String(process.pid)], { stdio: "ignore", windowsHide: true, env: winPsEnv() });
     child?.on("error", () => { child = null; });
   } catch { child = null; }
   return { active: () => Boolean(child), stop() { if (child && child.exitCode === null) { try { child.kill(); } catch { /* gone */ } } } };
