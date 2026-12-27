@@ -4,17 +4,18 @@
 // socket) named in SFL_BENCH_PIPE; this process connects to it. One JSON
 // command per line in, "SFLBENCH " lines out. No TCP. Not present in normal use.
 // Electron's stdout is not reliable on Windows, which is why stdio is not used.
-const { app } = require('electron');
+const { app, powerMonitor, screen } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const readline = require('node:readline');
 const net = require('node:net');
+const { execFile } = require('node:child_process');
+const { parseIoClients, otherDecoderClients } = require('./ioclients.cjs');
 
 // Asynchronous on purpose: a synchronous PowerShell call here blocked the main
 // process for about a second on Windows and caused the frame drops it measured.
 function childPidsOf(parents) {
   if (!parents.length) return Promise.resolve([]);
-  const { execFile } = require('node:child_process');
   return new Promise((resolve) => {
     const done = (error, stdout) => resolve(error ? [] : stdout);
     if (process.platform === 'win32') {
@@ -62,6 +63,28 @@ function create(host, mode) {
     if (notes.length > 2000) notes.shift();
   }
 
+  // Events that can invalidate a measurement window: sleep, screen lock, display
+  // changes (a remote-desktop connection usually adds, removes or resizes a display),
+  // power source changes, graphics process loss and graphics feature changes.
+  // Counts, sizes and reasons only; no window titles, names or contents.
+  const hostEvents = [];
+  const hostEvent = (kind, data = {}) => { hostEvents.push({ kind, wall: Date.now(), ...data }); if (hostEvents.length > 1000) hostEvents.shift(); };
+  for (const name of ['suspend', 'resume', 'lock-screen', 'unlock-screen', 'on-ac', 'on-battery', 'thermal-state-change', 'speed-limit-change']) {
+    try { powerMonitor.on(name, (e) => hostEvent(name, e && typeof e === 'object' ? { state: e.state ?? e.limit ?? null } : {})); } catch { /* not on this platform */ }
+  }
+  const displays = () => screen.getAllDisplays().map((d) => ({ w: d.size.width, h: d.size.height, scale: d.scaleFactor, hz: d.displayFrequency ?? null }));
+  app.whenReady().then(() => {
+    hostEvent('displays', { displays: displays() });
+    for (const name of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(name, () => hostEvent(name, { displays: displays() }));
+  });
+  let gpuStatus = null;
+  app.on('gpu-info-update', () => {
+    const next = JSON.stringify(app.getGPUFeatureStatus());
+    if (gpuStatus !== null && next !== gpuStatus) hostEvent('gpu-feature-change', { featureStatus: JSON.parse(next) });
+    gpuStatus = next;
+  });
+  app.on('child-process-gone', (_e, d) => hostEvent('child-process-gone', { type: d.type, reason: d.reason }));
+
   function status(s) {
     transitions.push({ id: s.id, state: s.state, reason: s.reason, wall: Date.now() });
     if (transitions.length > 5000) transitions.shift();
@@ -90,7 +113,53 @@ function create(host, mode) {
     return Object.fromEntries([...host.sessions].map(([id, s]) => [id, s.child?.pid ?? null]));
   }
 
-  const workerUsage = { at: 0, pending: false, value: {} };
+  // macOS GPU utilisation from the IOAccelerator statistics (no administrator
+  // rights needed). Windows GPU engine counters are sampled by the harness.
+  const gpuStats = { at: 0, pending: false, value: null };
+  function refreshGpu() {
+    if (process.platform !== 'darwin' || gpuStats.pending || gpuStats.at > Date.now() - 5000) return;
+    gpuStats.pending = true;
+    execFile('/usr/sbin/ioreg', ['-r', '-d', '1', '-c', 'IOAccelerator'], { timeout: 4000, maxBuffer: 4 << 20 }, (error, stdout) => {
+      gpuStats.pending = false;
+      gpuStats.at = Date.now();
+      if (error) return;
+      const num = (name) => { const m = new RegExp(`"${name}"=(\\d+)`).exec(stdout); return m ? Number(m[1]) : null; };
+      gpuStats.value = { deviceUtilization: num('Device Utilization %'), rendererUtilization: num('Renderer Utilization %'), tilerUtilization: num('Tiler Utilization %') };
+    });
+  }
+  // macOS, hardware-only decoding runs only: IOKit user clients held by this
+  // application's processes (ioreg needs no administrator rights). Each user client
+  // records the pid that opened it, so this is process-specific. Only the class
+  // names opened by our own pids are kept; nothing else from the registry is stored.
+  // This is a recorded observation for review, not hardware-decoding proof (D-L32).
+  const ioClients = { at: 0, pending: false, value: null };
+  function refreshIoClients(pids) {
+    if (process.platform !== 'darwin' || host.launch.decoderPreference !== 'prefer-hardware' || ioClients.pending || ioClients.at > Date.now() - 5000) return;
+    ioClients.pending = true;
+    const own = new Set(pids);
+    execFile('/usr/sbin/ioreg', ['-l', '-w0'], { timeout: 8000, maxBuffer: 128 << 20 }, (error, stdout) => {
+      ioClients.pending = false;
+      ioClients.at = Date.now();
+      if (error) { ioClients.value = { error: 'ioreg_failed' }; return; }
+      const text = String(stdout);
+      ioClients.value = { at: Date.now(), clients: parseIoClients(text, own), otherDecoderProcesses: otherDecoderClients(text, own) };
+    });
+  }
+  const footprint = { at: 0, pending: false, value: {} };
+  const probePath = path.join(path.dirname(host.launch.workerPath), process.platform === 'win32' ? 'sentriface-live-probe.exe' : 'sentriface-live-probe');
+  function refreshFootprint(pids) {
+    if (footprint.pending || footprint.at > Date.now() - 5000 || !fs.existsSync(probePath)) return;
+    footprint.pending = true;
+    execFile(probePath, ['memory', ...pids.map(String)], { timeout: 4000, windowsHide: true }, (error, stdout) => {
+      footprint.pending = false;
+      footprint.at = Date.now();
+      if (error) return;
+      try {
+        const parsed = JSON.parse(stdout);
+        footprint.value = Object.fromEntries(Object.entries(parsed).map(([pid, v]) => [pid, v.private]));
+      } catch { /* keep the previous answer */ }
+    });
+  }
 
   async function sample() {
     const metrics = app.getAppMetrics().map((m) => ({
@@ -98,27 +167,36 @@ function create(host, mode) {
       workingSetKiB: m.memory.workingSetSize, peakKiB: m.memory.peakWorkingSetSize, privateKiB: m.memory.privateBytes ?? null,
     }));
     // Include the worker's own children (the FFmpeg engine runs ffmpeg under it).
+    // retina workers have none, so they are not looked up (a PowerShell query on Windows).
     const direct = Object.values(workerPids()).filter(Boolean);
-    for (const p of direct) {
+    const withChildren = [...host.sessions.values()].filter((s) => s.camera.engine === 'ffmpeg' && s.child?.pid).map((s) => s.child.pid);
+    for (const p of withChildren) {
       const cached = childCache.get(p);
       if (!cached || cached.at < Date.now() - 15000) {
         childCache.set(p, { at: Date.now(), kids: cached?.kids ?? [] });
         childPidsOf([p]).then((kids) => { childCache.set(p, { at: Date.now(), kids }); });
       }
     }
+    // Workers report their own memory and CPU once a second (see worker/src/mem.rs),
+    // so they are not sampled from outside. Only FFmpeg-engine children are.
+    const workers = {};
+    for (const s of host.sessions.values()) {
+      const pid = s.child?.pid;
+      const w = s.workerStats;
+      if (!pid || !w || w.at < Date.now() - 3000 || w.memOfficialBytes === null) continue;
+      workers[pid] = { cpu: w.cpuPercent ?? 0, memory: w.memOfficialBytes, privateBytes: w.memPrivateBytes, heapLive: w.heapLiveBytes, heapPeak: w.heapPeakBytes,
+        basis: w.memOfficialBasis, privateBasis: w.memPrivateBasis, self: true };
+    }
     const pids = [...direct, ...direct.flatMap((p) => childCache.get(p)?.kids ?? [])];
-    let workers = {};
-    if (pidusage && pids.length && process.platform === 'win32') {
-      // pidusage starts a PowerShell WMI query per call on Windows, which takes
-      // seconds on a loaded machine. Refresh in the background every 5 s and use
-      // the latest answer, so sampling never waits on it.
-      if (!workerUsage.pending && workerUsage.at < Date.now() - 5000) {
-        workerUsage.pending = true;
-        pidusage(pids).then((v) => { workerUsage.value = v; }).catch(() => {}).finally(() => { workerUsage.at = Date.now(); workerUsage.pending = false; });
-      }
-      workers = Object.fromEntries(pids.filter((p) => workerUsage.value[p]).map((p) => [p, workerUsage.value[p]]));
-    } else if (pidusage && pids.length) {
-      try { workers = await pidusage(pids); } catch { workers = {}; }
+    const kids = pids.filter((p) => !direct.includes(p));
+    if (pidusage && kids.length && process.platform !== 'win32') {
+      try { Object.assign(workers, await pidusage(kids)); } catch { /* gone */ }
+    }
+    // macOS: Electron reports only a working set. The probe reads the physical
+    // footprint (Activity Monitor's "Memory" column), refreshed every 5 s.
+    if (process.platform === 'darwin') {
+      refreshFootprint(metrics.map((m) => m.pid));
+      for (const m of metrics) m.footprintKiB = footprint.value[m.pid] != null ? footprint.value[m.pid] / 1024 : null;
     }
     // Memory basis: Linux PSS (shared pages apportioned) where readable; otherwise
     // Electron's private bytes (Windows, macOS) or working set as a last resort.
@@ -128,9 +206,10 @@ function create(host, mode) {
     let memoryBasis = 'workingSet';
     if (process.platform === 'linux') {
       for (const m of metrics) m.pssKiB = pss(m.pid);
-      for (const pid of pids) if (workers[pid]) workers[pid].pssKiB = pss(pid);
+      for (const pid of kids) if (workers[pid]) workers[pid].pssKiB = pss(pid);
       memoryBasis = metrics.every((m) => m.pssKiB != null) ? 'pss' : 'workingSet';
-    } else if (metrics.every((m) => m.privateKiB != null)) memoryBasis = 'private';
+    } else if (process.platform === 'darwin' && metrics.every((m) => m.footprintKiB != null)) memoryBasis = 'footprint';
+    else if (metrics.every((m) => m.privateKiB != null)) memoryBasis = 'private';
     const io = {};
     if (process.platform === 'linux') {
       for (const pid of [...metrics.map((m) => m.pid), ...pids]) {
@@ -140,7 +219,9 @@ function create(host, mode) {
         } catch { /* gone */ }
       }
     }
-    return { wall: Date.now(), memoryBasis, metrics, workers: Object.fromEntries(Object.entries(workers).map(([pid, v]) => [pid, { cpu: v.cpu, memory: v.memory, pssKiB: v.pssKiB ?? null }])), workerPids: workerPids(), io };
+    refreshGpu();
+    refreshIoClients(metrics.map((m) => m.pid));
+    return { wall: Date.now(), memoryBasis, gpu: gpuStats.value, ioClients: ioClients.value, metrics, workers: Object.fromEntries(Object.entries(workers).map(([pid, v]) => [pid, { cpu: v.cpu, memory: v.memory, pssKiB: v.pssKiB ?? null, privateBytes: v.privateBytes ?? null, heapLive: v.heapLive ?? null, heapPeak: v.heapPeak ?? null, self: Boolean(v.self) }])), workerPids: workerPids(), io };
   }
 
   async function waitStreaming(cameras, timeoutMs) {
@@ -195,12 +276,15 @@ function create(host, mode) {
     lock: () => renderer('lock'),
     unlock: () => renderer('unlock'),
     tiles: () => renderer('tiles'),
+    // Latest per-tile counters as reported by the renderer (resilience diagnostics).
+    'tile-stats': () => ({ tiles: latestTiles }),
     theme: ({ theme }) => renderer('theme', { theme }),
     renderer: ({ renderer: kind }) => renderer('renderer', { renderer: kind }),
     'manage-cameras': ({ open }) => renderer('manage-cameras', { open }),
     'idle-state': () => renderer('idle-state'),
     statuses: () => Object.fromEntries([...host.sessions].map(([id, s]) => [id, s.snapshot()])),
     session: () => host.session,
+    events: ({ since = 0 }) => hostEvents.filter((e) => e.wall >= since),
     transitions: ({ since = 0 }) => transitions.filter((t) => t.wall >= since),
     async collect({ seconds }) {
       collecting = { tiles: [], samples: [] };
@@ -214,6 +298,20 @@ function create(host, mode) {
       collecting = null;
       return result;
     },
+    // Minimise, restore, hide or show the window (resilience suite).
+    async window({ action }) {
+      const w = host.window;
+      if (!w) return { error: 'no_window' };
+      const t0 = Date.now();
+      if (action === 'minimize') w.minimize();
+      else if (action === 'restore') { w.restore(); w.focus(); }
+      else if (action === 'hide') w.hide();
+      else if (action === 'show') w.show();
+      else return { error: 'unknown_action' };
+      return { ok: true, at: t0, minimized: w.isMinimized(), visible: w.isVisible(), focused: w.isFocused() };
+    },
+    'save-cameras': ({ cameras }) => renderer('save-cameras', { cameras }),
+    assign: ({ index, camera }) => renderer('assign', { index, camera }),
     async 'kill-worker'({ camera }) {
       const s = host.sessions.get(camera);
       if (!s?.child) return { error: 'no_worker' };

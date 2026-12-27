@@ -20,6 +20,15 @@ const { values: a } = parseArgs({
     bframes: { type: "string", default: "0" },
     bitrate: { type: "string", default: "" },
     url: { type: "string" },
+    // Optional second, lower-resolution output of the same pictures (camera substream).
+    "sub-url": { type: "string" },
+    "sub-width": { type: "string", default: "640" },
+    "sub-height": { type: "string", default: "360" },
+    "sub-bitrate": { type: "string", default: "600k" },
+    // Write a fixture file instead of publishing (replay mode; see lab/labctl.mjs).
+    file: { type: "string" },
+    // Write raw I420 frames to stdout (events go to stderr). Used by the MJPEG fixture.
+    "raw-stdout": { type: "boolean", default: false },
     ffmpeg: { type: "string" },
     duration: { type: "string", default: "0" },
   },
@@ -32,11 +41,15 @@ const FPS = Number(a.fps);
 const GOP = Math.max(1, Math.round(Number(a.gop) * FPS));
 const BF = Number(a.bframes);
 const codec = a.codec;
-if (!a.url || !a.ffmpeg) throw new Error("--url and --ffmpeg are required");
-const url = new URL(a.url);
-if (url.protocol !== "rtsp:" || !["127.0.0.1", "[::1]", "localhost"].includes(url.hostname)) {
-  throw new Error("The synthetic generator publishes to loopback only");
-}
+const RAW = a["raw-stdout"];
+if (!RAW && ((!a.url && !a.file) || !a.ffmpeg)) throw new Error("--url (or --file) and --ffmpeg are required");
+const loopback = (value) => {
+  const u = new URL(value);
+  if (u.protocol !== "rtsp:" || !["127.0.0.1", "[::1]", "localhost"].includes(u.hostname)) throw new Error("The synthetic generator publishes to loopback only");
+  return u;
+};
+const url = a.url ? loopback(a.url) : null;
+const subUrl = a["sub-url"] ? loopback(a["sub-url"]) : null;
 
 const PALETTE = [
   [64, 90, 160], [96, 160, 90], [80, 110, 196], [120, 70, 170], [150, 150, 70], [70, 170, 150], [110, 90, 110], [90, 140, 140],
@@ -65,12 +78,18 @@ for (let y = 0; y < stamp.height / 2 + 1; y++) {
   base.fill(128, ySize + cSize + y * (W / 2), ySize + cSize + (y + 1) * (W / 2));
 }
 
-const encoder = buildEncoderArgs();
-const ffmpeg = spawn(a.ffmpeg, [
+const outputs = RAW ? [] : a.file
+  ? [...buildEncoderArgs(H, a.bitrate), "-f", "mpegts", "-y", a.file]
+  : [...buildEncoderArgs(H, a.bitrate), "-f", "rtsp", "-rtsp_transport", "tcp", url.toString()];
+if (subUrl) {
+  const sw = Number(a["sub-width"]) & ~1;
+  const sh = Number(a["sub-height"]) & ~1;
+  outputs.push("-map", "0:v", "-vf", `scale=${sw}:${sh}:flags=area`, ...buildEncoderArgs(sh, a["sub-bitrate"]), "-f", "rtsp", "-rtsp_transport", "tcp", subUrl.toString());
+}
+const ffmpeg = RAW ? rawSink() : spawn(a.ffmpeg, [
   "-hide_banner", "-loglevel", process.env.SFL_GEN_LOGLEVEL || "error", "-nostdin",
   "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", `${W}x${H}`, "-r", String(FPS), "-i", "pipe:0",
-  ...encoder,
-  "-f", "rtsp", "-rtsp_transport", "tcp", url.toString(),
+  ...outputs,
 ], { stdio: ["pipe", "ignore", "pipe"], windowsHide: true });
 
 let stderrTail = "";
@@ -81,8 +100,15 @@ ffmpeg.on("exit", (code, signal) => {
 });
 ffmpeg.stdin.on("error", () => {});
 
-function buildEncoderArgs() {
-  const bitrate = a.bitrate || (H >= 1000 ? "4M" : H >= 700 ? "2M" : "800k");
+// Raw mode: frames go to stdout, which the MJPEG fixture pipes into its encoder.
+function rawSink() {
+  const sink = { stdin: process.stdout, stderr: { on() {} }, on(event, fn) { if (event === "exit") process.stdout.on("close", () => fn(0, null)); }, kill() { process.exit(0); } };
+  process.stdout.on("error", () => process.exit(0));
+  return sink;
+}
+
+function buildEncoderArgs(height, explicit) {
+  const bitrate = explicit || (height >= 1000 ? "4M" : height >= 700 ? "2M" : "800k");
   const rate = ["-b:v", bitrate, "-maxrate", bitrate, "-bufsize", bitrate];
   if (codec === "h264") {
     const profile = a.profile || "high";
@@ -103,7 +129,7 @@ function buildEncoderArgs() {
 }
 
 function emit(record) {
-  process.stdout.write(`${JSON.stringify({ cam, ...record })}\n`);
+  (RAW ? process.stderr : process.stdout).write(`${JSON.stringify({ cam, ...record })}\n`);
 }
 
 const frame = Buffer.alloc(base.length);
@@ -145,7 +171,8 @@ async function loop() {
     const due = start + (n * 1000) / FPS;
     if (due > stopAt) break;
     const wait = due - performance.now();
-    if (wait > 1) await new Promise((r) => setTimeout(r, wait - 0.5));
+    // A fixture file is written as fast as the encoder allows; live output is paced.
+    if (wait > 1 && !a.file) await new Promise((r) => setTimeout(r, wait - 0.5));
     lagMaxMs = Math.max(lagMaxMs, performance.now() - due);
     drawFrame(n, Date.now());
     const ok = ffmpeg.stdin.write(frame);

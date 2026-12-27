@@ -27,6 +27,7 @@ on:
 
 permissions:
   contents: read
+  actions: read  # final-kit: download this run's own kit artifact, as the Windows agent will
 
 concurrency:
   group: qualification-${{ github.ref }}-${{ github.event_name }}
@@ -40,7 +41,7 @@ jobs:
       matrix:
         os: [windows-latest, macos-15, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -85,9 +86,23 @@ jobs:
           SFL_WORKER: ${{ github.workspace }}/worker/target/release/sentriface-live-camera${{ runner.os == 'Windows' && '.exe' || '' }}
         run: |
           if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a -s "-screen 0 1920x1200x24" node tests/e2e/smoke.mjs; else node tests/e2e/smoke.mjs; fi
+      - name: Qualification console end-to-end (fake camera only)
+        shell: bash
+        env:
+          SFL_WORKER: ${{ github.workspace }}/worker/target/release/sentriface-live-camera${{ runner.os == 'Windows' && '.exe' || '' }}
+        run: |
+          electron="$(node -e 'process.stdout.write(require("electron"))')"
+          export SFL_NODE="$(command -v node)"
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a -s "-screen 0 1920x1200x24" "$electron" tests/e2e/console-harness.cjs console-e2e tour; else "$electron" tests/e2e/console-harness.cjs console-e2e tour; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: console-e2e-${{ matrix.os }}-${{ github.sha }}
+          path: console-e2e
+          retention-days: 14
 
   bench:
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/bench/'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/bench/') && !contains(github.ref_name, '-campaign') && !contains(github.ref_name, '-finalkit'))
     strategy:
       fail-fast: false
       matrix:
@@ -157,4 +172,486 @@ jobs:
         with:
           name: bench-${{ matrix.os }}-${{ github.sha }}
           path: bench-out
+          retention-days: 30
+
+  # SL-A01b preparation: one targeted hosted campaign from bench/*-campaign* branches.
+  # Builds the prebuilt worker and probe for the owner kits, builds and extracts a
+  # kit, runs the kit's own setup and quick qualification, then the targeted
+  # measurements (pacing, substream, replay, H.265 and MJPEG, hardware-only
+  # decoding, resilience).
+  campaign:
+    if: github.event_name == 'push' && contains(github.ref_name, '-campaign')
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 110
+    env:
+      SFL_REVISION: ${{ github.sha }}
+      # Job-level env cannot use the runner context; the matrix value says the same.
+      SFL_WORKER: ${{ github.workspace }}/worker/target/release/sentriface-live-camera${{ matrix.os == 'windows-latest' && '.exe' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            worker/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('worker/Cargo.lock') }}
+      - uses: actions/cache@v4
+        with:
+          path: .lab-runtime
+          key: lab-${{ runner.os }}-${{ hashFiles('lab/runtime.json') }}
+      - run: npm ci --no-audit --no-fund
+      - run: node node_modules/electron/install.js
+      - name: Build
+        shell: bash
+        run: |
+          (cd worker && cargo build --release --locked && cargo test --release --locked)
+          npx vite build --config vite.config.mjs --logLevel warn
+          node lab/lab.mjs fetch
+      - name: Kit binaries
+        shell: bash
+        run: |
+          plat="$(node -p 'process.platform + "-" + process.arch')"
+          mkdir -p kit-bin/$plat
+          for b in sentriface-live-camera sentriface-live-probe; do cp worker/target/release/$b${{ runner.os == 'Windows' && '.exe' || '' }} kit-bin/$plat/; done
+          # Ad-hoc signature (no identity) so Apple Silicon runs the binaries after download.
+          if [ "$RUNNER_OS" = "macOS" ]; then codesign --force -s - kit-bin/$plat/*; codesign -v kit-bin/$plat/*; fi
+          node scripts/kit/build-kit.mjs --platform $plat --bin kit-bin/$plat --out kit-out --revision ${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kit-${{ matrix.os }}-${{ github.sha }}
+          path: |
+            kit-bin
+            kit-out
+          retention-days: 30
+      - name: Kit self-test (fresh extracted kit, its own setup and quick qualification)
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/kit" camp
+          zip="$(ls kit-out/*.zip)"
+          if [ "$RUNNER_OS" = "Windows" ]; then pwsh -NoProfile -Command "Expand-Archive -LiteralPath '$zip' -DestinationPath '$RUNNER_TEMP/kit'"; else ditto -x -k "$zip" "$RUNNER_TEMP/kit"; fi
+          kit="$(ls -d "$RUNNER_TEMP"/kit/SentriFace-Live-Qualification-Kit-*)"
+          ls -la "$kit" | head -20
+          # The kit must not see this checkout's worker or Node.
+          unset SFL_WORKER
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            pwsh -NoProfile -ExecutionPolicy Bypass -File "$kit/scripts/kit/bootstrap.ps1" -Action setup < /dev/null
+            knode="$kit/.kit/node/node.exe"
+          else
+            test -x "$kit/Test-SentriFace-Live.command"
+            bash "$kit/scripts/kit/bootstrap.sh" setup < /dev/null
+            knode="$kit/.kit/node/bin/node"
+          fi
+          (cd "$kit" && "$knode" qualify/engine.mjs check && "$knode" qualify/engine.mjs run --profile quick)
+          cp "$kit"/results/*.zip camp/ || true
+          echo "### Kit self-test" >> "$GITHUB_STEP_SUMMARY"; ls camp >> "$GITHUB_STEP_SUMMARY"
+      - name: Resilience only (correction round)
+        if: always() && contains(github.ref_name, '-kitonly')
+        shell: bash
+        run: node bench/run.mjs --suite resilience --out camp/resilience
+      - name: Targeted measurements
+        if: always() && !contains(github.ref_name, '-kitonly')
+        shell: bash
+        run: |
+          mkdir -p camp
+          node bench/run.mjs --suite pacing --reps 3 --out camp/pacing
+          node bench/run.mjs --suite substream --reps 2 --out camp/substream
+          node bench/run.mjs --suite capacity --lab-mode replay --out camp/replay
+          node bench/run.mjs --suite codecs,mjpeg --out camp/codecs
+          if [ "$RUNNER_OS" = "Windows" ]; then pwsh -File scripts/windows-gpu-telemetry.ps1 -Seconds 150 -Out camp/hardware-windows-gpu-telemetry.json & fi
+          SFL_DECODER_PREFERENCE=prefer-hardware node bench/run.mjs --suite hardware --out camp/hardware
+          wait || true
+          node bench/run.mjs --suite resilience --out camp/resilience
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: campaign-${{ matrix.os }}-${{ github.sha }}
+          path: camp
+          retention-days: 30
+
+  # Windows 60-minute stability with the worker's self-reported memory and live heap.
+  campaign-endurance:
+    if: github.event_name == 'push' && contains(github.ref_name, '-campaign') && !contains(github.ref_name, '-noendurance')
+    runs-on: windows-latest
+    timeout-minutes: 110
+    env:
+      SFL_REVISION: ${{ github.sha }}
+      SFL_WORKER: ${{ github.workspace }}/worker/target/release/sentriface-live-camera.exe
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            worker/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('worker/Cargo.lock') }}
+      - uses: actions/cache@v4
+        with:
+          path: .lab-runtime
+          key: lab-${{ runner.os }}-${{ hashFiles('lab/runtime.json') }}
+      - run: npm ci --no-audit --no-fund
+      - run: node node_modules/electron/install.js
+      - name: Build
+        shell: bash
+        run: |
+          (cd worker && cargo build --release --locked)
+          npx vite build --config vite.config.mjs --logLevel warn
+          node lab/lab.mjs fetch
+      - name: Stability 60 minutes
+        shell: bash
+        run: node bench/run.mjs --suite stability --stability-minutes 60 --out endurance
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: campaign-endurance-windows-${{ github.sha }}
+          path: endurance
+          retention-days: 30
+
+  # Final owner kits (bench/*-finalkit*): build each kit from this exact revision and
+  # verify it from a fresh extraction: provenance, setup, compatibility check, the
+  # console (tour and cancellation), a quick qualification, report, sanitized export
+  # and clean-up. No benchmark matrix and no endurance run.
+  final-kit:
+    if: github.event_name == 'push' && contains(github.ref_name, '-finalkit')
+    strategy:
+      fail-fast: false
+      matrix:
+        # bench/...-finalkit...-winonly: Windows only (targeted re-verification).
+        os: ${{ fromJSON(contains(github.ref_name, '-winonly') && '["windows-latest"]' || '["macos-15","windows-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            worker/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('worker/Cargo.lock') }}
+      - name: Build kit binaries and the kit ZIP at this revision
+        shell: bash
+        run: |
+          (cd worker && cargo build --release --locked)
+          plat="$(node -p 'process.platform + "-" + process.arch')"
+          mkdir -p kit-bin/$plat
+          for b in sentriface-live-camera sentriface-live-probe; do cp worker/target/release/$b${{ matrix.os == 'windows-latest' && '.exe' || '' }} kit-bin/$plat/; done
+          if [ "$RUNNER_OS" = "macOS" ]; then codesign --force -s - kit-bin/$plat/*; codesign -v kit-bin/$plat/*; fi
+          node scripts/kit/build-kit.mjs --platform $plat --bin kit-bin/$plat --out kit-out --revision ${{ github.sha }}
+          cat kit-out/*.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-kit-${{ matrix.os }}-${{ github.sha }}
+          path: kit-out
+          retention-days: 30
+      - name: Fresh extraction, provenance and setup
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/kit" verify
+          zip="$(ls kit-out/*.zip)"
+          if [ "$RUNNER_OS" = "Windows" ]; then pwsh -NoProfile -Command "Expand-Archive -LiteralPath '$zip' -DestinationPath '$RUNNER_TEMP/kit'"; else ditto -x -k "$zip" "$RUNNER_TEMP/kit"; fi
+          kit="$(ls -d "$RUNNER_TEMP"/kit/SentriFace-Live-Qualification-Kit-*)"
+          echo "KIT=$kit" >> "$GITHUB_ENV"
+          node -e 'const m=require(process.argv[1]); if (m.revision !== process.argv[2]) { console.error("revision mismatch", m.revision); process.exit(1); } console.log("kit revision", m.revision)' "$kit/kit/manifest.json" "${{ github.sha }}"
+          # Nothing from this checkout may leak into the kit's run.
+          unset SFL_WORKER
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            pwsh -NoProfile -ExecutionPolicy Bypass -File "$kit/scripts/kit/bootstrap.ps1" -Action setup < /dev/null
+            echo "KNODE=$kit/.kit/node/node.exe" >> "$GITHUB_ENV"
+          else
+            test -x "$kit/Test-SentriFace-Live.command" && test -x "$kit/Start-SentriFace-Live.command"
+            bash "$kit/scripts/kit/bootstrap.sh" setup < /dev/null
+            echo "KNODE=$kit/.kit/node/bin/node" >> "$GITHUB_ENV"
+          fi
+      - name: Compatibility check
+        shell: bash
+        run: cd "$KIT" && "$KNODE" qualify/engine.mjs check | tee "$GITHUB_WORKSPACE/verify/check.txt"
+      - name: Console tour and cancellation (fake camera only)
+        shell: bash
+        run: |
+          cd "$KIT"
+          electron="$("$KNODE" -e 'process.stdout.write(require("electron"))')"
+          export SFL_NODE="$KNODE"
+          "$electron" tests/e2e/console-harness.cjs "$GITHUB_WORKSPACE/verify/console-tour" tour
+          "$electron" tests/e2e/console-harness.cjs "$GITHUB_WORKSPACE/verify/console-cancel" cancel
+      - name: Quick qualification
+        shell: bash
+        run: cd "$KIT" && "$KNODE" qualify/engine.mjs run --profile quick | tee "$GITHUB_WORKSPACE/verify/quick.txt"
+      - name: macOS decoder observation (hardware-only runs, recorded, not proof)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          cd "$KIT"
+          # Which decoder-related IOKit classes exist on this machine (class names only).
+          /usr/sbin/ioreg -l -w0 | grep -oE '<class [A-Za-z0-9_]+' | sort -u | grep -iE 'AVD|Decod|VXD|Video' > "$GITHUB_WORKSPACE/verify/macos-decoder-classes.txt" || true
+          # Run the bench directly with the environment the engine gives its children
+          # (the kit's prebuilt worker; without it the suite stops before starting).
+          mkdir -p "$KIT/tmp"
+          SFL_WORKER="$KIT/kit/bin/darwin-arm64/sentriface-live-camera" SFL_TEMP_ROOT="$KIT/tmp" SFL_REVISION="${{ github.sha }}" \
+            SFL_DECODER_PREFERENCE=prefer-hardware "$KNODE" bench/run.mjs --suite hardware --out "$GITHUB_WORKSPACE/verify/hardware"
+          "$KNODE" -e 'const fs=require("fs"),d=process.argv[1];for(const f of fs.readdirSync(d).filter((x)=>x.startsWith("hw-"))){const r=JSON.parse(fs.readFileSync(d+"/"+f));console.log(f,r.ok,JSON.stringify(r.grid?.ioClients??null))}' "$GITHUB_WORKSPACE/verify/hardware" | tee "$GITHUB_WORKSPACE/verify/macos-decoder-observation.txt"
+      - name: Unattended run through the owner launcher, macOS (rehearsal, shortened stages, not evidence)
+        if: always() && runner.os == 'macOS'
+        shell: bash
+        run: |
+          cd "$KIT"
+          bash ./Run-Full-Qualification.command --yes --rehearsal 2>&1 | tee "$GITHUB_WORKSPACE/verify/rehearsal.txt"
+          bash ./Run-Full-Qualification.command --status 2>&1 | tee "$GITHUB_WORKSPACE/verify/rehearsal-status.txt"
+          zip="$(ls results/SentriFace-Live-Mac-Essential-*.zip | head -1)"
+          "$KNODE" qualify/engine.mjs verify --zip "$zip" | tee "$GITHUB_WORKSPACE/verify/rehearsal-verify.txt"
+      - name: Windows PowerShell module path (cause of the 52143085481 failure, recorded)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          # Through cmd (as `cmd /c Run-Full-Qualification.cmd` does), Windows PowerShell 5.1 inherits PowerShell 7's
+          # module path; PowerShell 7 only adjusts it when it starts powershell.exe itself.
+          $o = "$env:GITHUB_WORKSPACE/verify/windows-powershell-cause.txt"
+          $probe = "if (Get-Command Get-FileHash -ErrorAction SilentlyContinue) { 'found' } else { 'NOT FOUND' }"
+          "PowerShell $($PSVersionTable.PSVersion) PSModulePath: $env:PSModulePath" | Out-File $o
+          "5.1 started through cmd (inherits it): Get-FileHash " + (cmd /c "powershell.exe -NoProfile -Command `"$probe`"") | Out-File $o -Append
+          "5.1 started directly by PowerShell 7: Get-FileHash " + (powershell.exe -NoProfile -Command $probe) | Out-File $o -Append
+          "5.1 through cmd after set PSModulePath= (the launcher fix): Get-FileHash " + (cmd /c "set PSModulePath=&& powershell.exe -NoProfile -Command `"$probe`"") | Out-File $o -Append
+          Get-Content $o
+          exit 0
+      - name: Kit setup through Windows PowerShell 5.1 from PowerShell 7, PowerShell 7 and CMD
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          SFL_UNATTENDED: '1'
+        run: |
+          Set-Location $env:KIT
+          $log = "$env:GITHUB_WORKSPACE/verify/windows-launch-paths.txt"
+          # Remove the kit's Node.js so 5.1 downloads it again: its checksum and the ZIP extraction run under 5.1.
+          Remove-Item -Recurse -Force .kit/node
+          # Through cmd, not through a launcher: bootstrap.ps1 itself must cope with the inherited module path.
+          cmd /c "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\kit\bootstrap.ps1 -Action setup" 2>&1 | Tee-Object $log
+          if ($LASTEXITCODE -ne 0) { "Windows PowerShell 5.1 with PowerShell 7's module path: FAILED ($LASTEXITCODE)" | Tee-Object $log -Append; exit 1 }
+          "Windows PowerShell 5.1 with PowerShell 7's module path inherited through cmd (fresh Node.js download, checksum and extraction under 5.1): OK" | Tee-Object $log -Append
+          pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/kit/bootstrap.ps1 -Action setup 2>&1 | Tee-Object $log -Append
+          if ($LASTEXITCODE -ne 0) { "PowerShell 7: FAILED" | Tee-Object $log -Append; exit 1 }
+          "PowerShell 7: OK" | Tee-Object $log -Append
+          # A damaged component must still stop setup (checksum check kept).
+          $w = "kit/bin/win32-x64/sentriface-live-probe.exe"; Copy-Item $w "$w.bak"; Add-Content -LiteralPath $w -Value "x"
+          cmd /c "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts\kit\bootstrap.ps1 -Action setup" 2>&1 | Tee-Object $log -Append
+          $bad = $LASTEXITCODE; Move-Item -Force "$w.bak" $w
+          if ($bad -eq 0) { "Damaged binary NOT detected" | Tee-Object $log -Append; exit 1 }
+          "Damaged binary detected by the checksum check: OK (exit $bad)" | Tee-Object $log -Append
+          # The expected failure above leaves $LASTEXITCODE at 1; this step succeeded.
+          exit 0
+      - name: Direct CMD launch of Run-Full-Qualification.cmd
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          cd /d "%KIT%"
+          call Run-Full-Qualification.cmd --status > "%GITHUB_WORKSPACE%\verify\cmd-status.txt" 2>&1
+          if errorlevel 1 (type "%GITHUB_WORKSPACE%\verify\cmd-status.txt" & exit /b 1)
+          call Run-Full-Qualification.cmd --plan > "%GITHUB_WORKSPACE%\verify\cmd-plan.txt" 2>&1
+          type "%GITHUB_WORKSPACE%\verify\cmd-status.txt" "%GITHUB_WORKSPACE%\verify\cmd-plan.txt"
+          findstr /c:"Windows Complete" "%GITHUB_WORKSPACE%\verify\cmd-plan.txt" >nul || exit /b 1
+      - name: Compressed-duration unattended runs through the launcher (stop, crash and resume, clean-up)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          SFL_QUALIFY_NO_GPU_PROBE: '1'
+          SFL_CAMPAIGN_RETRY_DELAY_MS: '10'
+        run: |
+          Set-Location $env:KIT
+          # Test-only fixture bench from the kit itself: seconds per stage, synthetic records, never evidence.
+          $env:SFL_BENCH_SCRIPT = "$env:KIT/tests/fixtures/fake-bench.mjs"
+          $out = "$env:GITHUB_WORKSPACE/verify/fixture"; New-Item -ItemType Directory -Force $out | Out-Null
+          function Campaigns { Get-ChildItem results -Directory -Filter "*-campaign-*" | Sort-Object Name | ForEach-Object { Get-Content (Join-Path $_.FullName "campaign.json") -Raw | ConvertFrom-Json } }
+          function WaitStage($n, $p) {
+            for ($i = 0; $i -lt 300; $i++) {
+              try { $c = Campaigns | Select-Object -Last 1 } catch { $c = $null }  # read while being written
+              if ($c) { for ($k = $n - 1; $k -lt $c.stages.Count; $k++) { if ($c.stages[$k].status -eq "running") { return $true } } }
+              if ($p.HasExited) { return $false }
+              Start-Sleep 1
+            }
+            return $false
+          }
+          function Launch($a, $log) { Start-Process cmd.exe -ArgumentList "/c Run-Full-Qualification.cmd $a > `"$log`" 2>&1" -WorkingDirectory $env:KIT -PassThru -WindowStyle Hidden }
+          $before = @(Get-ChildItem results -Force -ErrorAction SilentlyContinue | ForEach-Object Name)
+          # 1. Safe stop from another window while stage 4 (full) is running.
+          $env:SFL_FAKE_BENCH = "matrix=hang"
+          $p = Launch "--yes" "$out/stop-run.txt"
+          if (-not (WaitStage 4 $p)) { Get-Content "$out/stop-run.txt"; throw "stage 4 never started" }
+          cmd /c "Run-Full-Qualification.cmd --stop" 2>&1 | Tee-Object "$out/stop-request.txt"
+          if (-not $p.WaitForExit(300000)) { throw "the stopped run did not end" }
+          $c = Campaigns | Select-Object -Last 1
+          if ($c.status -ne "stopped" -or -not $c.verification.ok) { $c | ConvertTo-Json -Depth 6; throw "stop: unexpected state" }
+          "stop: status $($c.status), full $($c.stages[3].result), later stages $(($c.stages[4..6] | ForEach-Object status) -join ','), ZIP verified $($c.verification.ok)" | Tee-Object "$out/summary.txt"
+          # 2. Crash (process tree killed) during stage 4, then the same command continues where it stopped.
+          $p = Launch "--yes --new" "$out/crash-run.txt"
+          if (-not (WaitStage 4 $p)) { throw "stage 4 never started (crash run)" }
+          taskkill /PID $p.Id /T /F | Out-Null; Start-Sleep 5
+          cmd /c "Run-Full-Qualification.cmd --status" 2>&1 | Tee-Object "$out/crash-status.txt"
+          if (-not (Select-String -Path "$out/crash-status.txt" -Pattern "interrupted" -Quiet)) { throw "status did not report the interruption" }
+          Remove-Item Env:SFL_FAKE_BENCH
+          cmd /c "Run-Full-Qualification.cmd --yes" 2>&1 | Tee-Object "$out/resume-run.txt"
+          $c = Campaigns | Select-Object -Last 1
+          if (-not (Select-String -Path "$out/resume-run.txt" -Pattern "Continuing the Windows Complete run" -Quiet) -or $c.resumes -ne 1 -or $c.stages[2].attempts -ne 1 -or -not $c.verification.ok) { $c | ConvertTo-Json -Depth 6; throw "resume: unexpected state" }
+          "resume: resumes $($c.resumes), quick attempts $($c.stages[2].attempts), full sessions $($c.stages[3].sessions.Count), 24-hour stage $($c.stages[6].status), ZIP verified $($c.verification.ok)" | Tee-Object "$out/summary.txt" -Append
+          # 3. A measured failure and a transient failure, then an interruption that keeps the 24-hour stage from starting.
+          $env:SFL_FAKE_BENCH = "quick=fail-transient-once,matrix=fail-measured"; $env:SFL_FAKE_BENCH_COUNTER = "$env:RUNNER_TEMP/fake-counter"
+          cmd /c "Run-Full-Qualification.cmd --yes --new" 2>&1 | Tee-Object "$out/failure-run.txt"
+          $c = Campaigns | Select-Object -Last 1
+          if ($c.stages[2].attempts -ne 2 -or $c.stages[3].attempts -ne 1 -or $c.stages[3].result -ne "FAIL" -or $c.verdict -ne "FAIL" -or -not $c.verification.ok) { $c | ConvertTo-Json -Depth 6; throw "failure: unexpected state" }
+          "failure: transient quick failure retried once ($($c.stages[2].attempts) attempts), measured full FAIL not retried, verdict $($c.verdict), ZIP verified $($c.verification.ok)" | Tee-Object "$out/summary.txt" -Append
+          $env:SFL_FAKE_BENCH = "stability=interrupt"
+          cmd /c "Run-Full-Qualification.cmd --yes --new" 2>&1 | Tee-Object "$out/interrupt-run.txt"
+          $c = Campaigns | Select-Object -Last 1
+          if ($c.stages[5].result -ne "BLOCKED" -or $c.stages[6].status -ne "not run" -or $c.verdict -eq "PASS" -or -not $c.verification.ok) { $c | ConvertTo-Json -Depth 6; throw "interruption: unexpected state" }
+          "interruption: lock in the one-hour stage, gate $($c.stages[5].result), 24-hour stage $($c.stages[6].status), verdict $($c.verdict), ZIP verified $($c.verification.ok)" | Tee-Object "$out/summary.txt" -Append
+          Remove-Item Env:SFL_FAKE_BENCH
+          # 4. Damaged evidence is rejected: a consolidated ZIP with one changed byte fails verification.
+          $z = Get-ChildItem results -Filter "SentriFace-Live-Windows-Complete-*.zip" | Select-Object -First 1
+          $bytes = [IO.File]::ReadAllBytes($z.FullName); $bytes[[int]($bytes.Length / 2)] = $bytes[[int]($bytes.Length / 2)] -bxor 0xFF
+          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP/tampered.zip", $bytes); Copy-Item "$($z.FullName).sha256" "$env:RUNNER_TEMP/tampered.zip.sha256"
+          & $env:KNODE qualify/engine.mjs verify --zip "$env:RUNNER_TEMP/tampered.zip" 2>&1 | Tee-Object "$out/tampered-verify.txt"
+          if ($LASTEXITCODE -eq 0) { throw "a damaged results ZIP was accepted" }
+          "damaged results ZIP rejected (exit $LASTEXITCODE)" | Tee-Object "$out/summary.txt" -Append
+          # 5. Exports never contain addresses (audit L1): the fixture writes IPv6 and IPv4 addresses into every record and log.
+          foreach ($z in Get-ChildItem results -Filter "SentriFace-Live-Windows-Complete-*.zip") {
+            $all = & $env:KNODE --input-type=module -e 'const { readZip } = await import("./qualify/zip.mjs"); const fs = await import("node:fs"); for (const e of readZip(fs.readFileSync(process.argv[1]))) process.stdout.write(e.data.toString("latin1"));' $z.FullName
+            if ("$all" -match "2001:db8|fe80::1|192\.0\.2\.1") { throw "an address survived in $($z.Name)" }
+          }
+          "no address in any consolidated ZIP" | Tee-Object "$out/summary.txt" -Append
+          # 6. Automatic clean-up: nothing the kit started is left running; every consolidated ZIP verifies.
+          & $env:KNODE -e 'import("./qualify/engine.mjs").then((m) => { const l = m.ownedProcesses(); console.log("left over", l.length); process.exit(l.length ? 1 : 0); })' 2>&1 | Tee-Object "$out/summary.txt" -Append
+          if ($LASTEXITCODE -ne 0) { throw "processes left over" }
+          foreach ($z in Get-ChildItem results -Filter "SentriFace-Live-Windows-Complete-*.zip") { & $env:KNODE qualify/engine.mjs verify --zip $z.FullName 2>&1 | Tee-Object "$out/summary.txt" -Append; if ($LASTEXITCODE -ne 0) { throw "ZIP failed verification" } }
+          Get-ChildItem results -Directory -Filter "*-campaign-*" | ForEach-Object { Copy-Item (Join-Path $_.FullName "campaign.json") "$out/$($_.Name).json" }
+          # Keep the fixture runs out of the later checks and exports (earlier results stay).
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/fixture-results" | Out-Null
+          Get-ChildItem results -Force | Where-Object { $before -notcontains $_.Name } | Move-Item -Destination "$env:RUNNER_TEMP/fixture-results"
+          Copy-Item "$env:RUNNER_TEMP/fixture-results/SentriFace-Live-Windows-Complete-*.zip*" $out
+          exit 0
+      - name: The Windows agent's exact steps from CODEX-WINDOWS.md (download this run's artifact, checksum, extract, detached start, then stop)
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The artifact this job uploaded, retrieved the way the Windows agent retrieves it.
+          mkdir -p /c/SentriFace-Kit verify/codex
+          id="$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq '.artifacts[] | select(.name == "final-kit-windows-latest-${{ github.sha }}") | .id')"
+          echo "artifact $id" | tee verify/codex/artifact.txt
+          # As in CODEX-WINDOWS.md; if the CLI refuses a run that is still in progress, fetch the same artifact by ID.
+          if gh run download "${{ github.run_id }}" -R "${{ github.repository }}" -n "final-kit-windows-latest-${{ github.sha }}" -D 'C:\SentriFace-Kit' 2>&1 | tee -a verify/codex/artifact.txt && [ -f /c/SentriFace-Kit/SentriFace-Live-Qualification-Kit-Windows-x64.zip ]; then
+            echo "retrieved with: gh run download" | tee -a verify/codex/artifact.txt
+          else
+            gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > "$RUNNER_TEMP/artifact.zip"
+            pwsh -NoProfile -Command "Expand-Archive -LiteralPath '$RUNNER_TEMP\artifact.zip' -DestinationPath 'C:\SentriFace-Kit' -Force"
+            echo "retrieved with: gh api (artifact $id), gh run download refused an in-progress run" | tee -a verify/codex/artifact.txt
+          fi
+          ls /c/SentriFace-Kit | tee -a verify/codex/artifact.txt
+          sha256sum /c/SentriFace-Kit/SentriFace-Live-Qualification-Kit-Windows-x64.zip | tee -a verify/codex/artifact.txt
+          # The exact one-line command, taken from the handoff document itself.
+          sed -n '/^```powershell$/,/^```$/p' user-docs/qualification/CODEX-WINDOWS.md | sed -n 2p > "$RUNNER_TEMP/codex-command.ps1"
+          cat "$RUNNER_TEMP/codex-command.ps1" > verify/codex/command.txt
+      - name: Run the exact Codex command, watch it start unattended, stop it safely
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $out = "$env:GITHUB_WORKSPACE/verify/codex"
+          # Damaged input first: a kit ZIP with one changed byte must be refused before anything runs.
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/damaged" | Out-Null
+          $b = [IO.File]::ReadAllBytes("C:\SentriFace-Kit\SentriFace-Live-Qualification-Kit-Windows-x64.zip"); $b[1000] = $b[1000] -bxor 0xFF
+          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP/damaged/SentriFace-Live-Qualification-Kit-Windows-x64.zip", $b)
+          Copy-Item "C:\SentriFace-Kit\SentriFace-Live-Qualification-Kit-Windows-x64.zip.sha256" "$env:RUNNER_TEMP/damaged/"
+          $cmd = Get-Content "$env:RUNNER_TEMP/codex-command.ps1" -Raw
+          $damaged = $cmd.Replace("'C:\SentriFace-Kit'", "'$env:RUNNER_TEMP\damaged'")
+          $refused = $false; try { Invoke-Expression $damaged } catch { $refused = $_.Exception.Message -match "checksum mismatch" }
+          if (-not $refused -or (Test-Path "$env:RUNNER_TEMP/damaged/SentriFace-Live-Qualification-Kit-Windows-x64")) { throw "a damaged kit ZIP was not refused" }
+          "damaged kit ZIP refused before extraction" | Tee-Object "$out/summary.txt"
+          # The real command, unmodified, in Windows PowerShell 5.1 as many agents' shells are.
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP/codex-command.ps1" 2>&1 | Tee-Object "$out/start.txt"
+          if ($LASTEXITCODE -ne 0) { throw "the Codex command failed" }
+          $kit = "C:\SentriFace-Kit\SentriFace-Live-Qualification-Kit-Windows-x64"
+          $m = Get-Content "$kit\kit\manifest.json" -Raw | ConvertFrom-Json
+          if ($m.revision -ne "${{ github.sha }}") { throw "kit revision $($m.revision)" }
+          # Fresh setup then the run itself; wait until stage 3 (quick, real bench) is running, then stop.
+          $deadline = (Get-Date).AddMinutes(25); $seen = $false
+          while ((Get-Date) -lt $deadline -and -not $seen) {
+            Start-Sleep 10
+            $d = Get-ChildItem "$kit\results" -Directory -Filter "*-campaign-*" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($d) { try { $c = Get-Content (Join-Path $d.FullName "campaign.json") -Raw | ConvertFrom-Json; $seen = $c.stages[2].status -eq "running" } catch { } }
+          }
+          cmd /c "$kit\Run-Full-Qualification.cmd --status" 2>&1 | Tee-Object "$out/status-running.txt"
+          if (-not $seen) { throw "the detached run did not reach stage 3 within 25 minutes" }
+          cmd /c "$kit\Run-Full-Qualification.cmd --stop" 2>&1 | Tee-Object "$out/stop.txt"
+          $deadline = (Get-Date).AddMinutes(10)
+          do { Start-Sleep 10; $c = Get-Content (Join-Path $d.FullName "campaign.json") -Raw | ConvertFrom-Json } while (-not $c.finishedAt -and (Get-Date) -lt $deadline)
+          cmd /c "$kit\Run-Full-Qualification.cmd --status" 2>&1 | Tee-Object "$out/status-stopped.txt"
+          if ($c.status -ne "stopped" -or -not $c.verification.ok -or $c.stages[0].result -ne "PASS" -or $c.stages[1].result -ne "PASS") { $c | ConvertTo-Json -Depth 6; throw "unexpected state after the stop" }
+          $zip = Get-ChildItem "$kit\results" -Filter "SentriFace-Live-Windows-Complete-*.zip" | Select-Object -First 1
+          & "$kit\.kit\node\node.exe" "$kit\qualify\engine.mjs" verify --zip $zip.FullName 2>&1 | Tee-Object "$out/verify.txt"
+          if ($LASTEXITCODE -ne 0) { throw "the stopped run's ZIP failed verification" }
+          & "$kit\.kit\node\node.exe" -e 'import("file:///C:/SentriFace-Kit/SentriFace-Live-Qualification-Kit-Windows-x64/qualify/engine.mjs").then((m) => { const l = m.ownedProcesses(); console.log("left over", l.length); process.exit(l.length ? 1 : 0); })' 2>&1 | Tee-Object "$out/summary.txt" -Append
+          if ($LASTEXITCODE -ne 0) { throw "processes left over after the stop" }
+          "exact command: checksum, extraction, fresh setup, detached start, stages check=$($c.stages[0].result) integrity=$($c.stages[1].result), stop during quick, status $($c.status), ZIP verified" | Tee-Object "$out/summary.txt" -Append
+          Copy-Item (Join-Path $d.FullName "campaign.json") "$out/campaign.json"; Copy-Item $zip.FullName $out; Copy-Item "$($zip.FullName).sha256" $out
+          exit 0
+      - name: Detached unattended run with the real bench, as an agent starts it (rehearsal, shortened stages, not evidence)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Set-Location $env:KIT
+          # The exact Codex command, with --rehearsal to shorten every stage. It returns at once.
+          cmd /c "Run-Full-Qualification.cmd --yes --detach --rehearsal" 2>&1 | Tee-Object "$env:GITHUB_WORKSPACE/verify/rehearsal-start.txt"
+          $deadline = (Get-Date).AddMinutes(100); $done = $null
+          while ((Get-Date) -lt $deadline) {
+            Start-Sleep 30
+            $d = Get-ChildItem results -Directory -Filter "*-campaign-*" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($d) { $c = Get-Content (Join-Path $d.FullName "campaign.json") -Raw | ConvertFrom-Json; if ($c.finishedAt) { $done = $c; break } }
+          }
+          cmd /c "Run-Full-Qualification.cmd --status" 2>&1 | Tee-Object "$env:GITHUB_WORKSPACE/verify/rehearsal-status.txt"
+          if (-not $done) { throw "the detached rehearsal did not finish within 100 minutes" }
+          if (-not $done.rehearsal) { throw "the detached run lost --rehearsal" }
+          Copy-Item (Join-Path $d.FullName "campaign.json") "$env:GITHUB_WORKSPACE/verify/rehearsal-campaign.json"
+          Copy-Item (Join-Path $d.FullName "campaign.log") "$env:GITHUB_WORKSPACE/verify/rehearsal.txt"
+          $zip = Get-ChildItem results -Filter "SentriFace-Live-Windows-Complete-*.zip" | Select-Object -First 1
+          & $env:KNODE qualify/engine.mjs verify --zip $zip.FullName 2>&1 | Tee-Object "$env:GITHUB_WORKSPACE/verify/rehearsal-verify.txt"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          "stages: " + (($done.stages | ForEach-Object { "$($_.id)=$($_.result)" }) -join ", ") | Tee-Object "$env:GITHUB_WORKSPACE/verify/rehearsal-summary.txt"
+          exit 0
+      - name: Sanitized export and clean-up
+        if: always()
+        shell: bash
+        run: |
+          cd "$KIT"
+          cp results/*.zip results/*.sha256 "$GITHUB_WORKSPACE/verify/" || true
+          "$KNODE" qualify/engine.mjs cleanup
+          "$KNODE" -e 'import("./qualify/engine.mjs").then((m) => { const left = m.ownedProcesses(); console.log("left over", left.length); if (left.length) { console.log(left); process.exit(1); } })'
+          user="$("$KNODE" -p 'require("os").userInfo().username')"; host="$("$KNODE" -p 'require("os").hostname()')"
+          bad=0
+          for z in results/*.zip "$GITHUB_WORKSPACE"/verify/codex/*.zip; do
+            [ -f "$z" ] || continue
+            mkdir -p "$RUNNER_TEMP/unz"; "$KNODE" -e 'const fs=require("fs"),zlib=require("zlib");const b=fs.readFileSync(process.argv[1]);let out="";const end=b.lastIndexOf(Buffer.from([0x50,0x4b,5,6]));let p=b.readUInt32LE(end+16);const n=b.readUInt16LE(end+10);for(let i=0;i<n;i++){const m=b.readUInt16LE(p+10),cs=b.readUInt32LE(p+20),nl=b.readUInt16LE(p+28),el=b.readUInt16LE(p+30),cl=b.readUInt16LE(p+32),lo=b.readUInt32LE(p+42);const ds=lo+30+b.readUInt16LE(lo+26)+b.readUInt16LE(lo+28);const body=b.subarray(ds,ds+cs);out+=(m===8?zlib.inflateRawSync(body):body).toString("latin1");p+=46+nl+el+cl;}fs.writeFileSync(process.argv[2],out)' "$z" "$RUNNER_TEMP/unz/all.txt"
+            # The user name is checked as a path segment (a bare "runner" also appears in field names).
+            for needle in "$host" "$RUNNER_TEMP" "$HOME" "${USERPROFILE:-}" "Users/$user" "Users\\$user" "Users\\\\$user" "home/$user"; do
+              [ ${#needle} -ge 4 ] || continue
+              if grep -aqiF "$needle" "$RUNNER_TEMP/unz/all.txt"; then echo "found personal detail ($needle) in $z"; bad=1; fi
+            done
+          done
+          echo "sanitization check: $([ $bad = 0 ] && echo clean || echo FAILED)" | tee "$GITHUB_WORKSPACE/verify/sanitize.txt"
+          exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-kit-verify-${{ matrix.os }}-${{ github.sha }}
+          path: verify
           retention-days: 30

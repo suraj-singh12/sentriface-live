@@ -4,7 +4,151 @@
 
 This is the live tracker. It follows the [Live Project Tracker Standard](SOP.md#live-project-tracker-standard-adopted-from-sentriface-edge). Add new dated entries above older ones and keep the older ones.
 
-## Live tracker · 26 December 2026 · SL-A01a hosted qualification
+## Live tracker · 27 December 2026 · final pre-physical pass: audit L1 and L2 fixed, Windows kit READY
+
+**Verdict.** Pre-physical engineering is finished. The Windows Complete kit at `daf4ed0` passed the hosted final-kit verification on the first attempt, including the Windows agent's exact download and command. The handoff record `records/live-windows-ready.json` (private `sentriface-research-assets`, branch `handoff/agent-transfers`) is **READY** and read back byte-identical. The physical run is not started; that is the owner's decision.
+
+**Ledger**
+- Independent Linux audit ([register](https://github.com/suraj-singh12/sentriface-live/blob/778a7e162f04046bdb5c6a73c5c33f1914044f84/audit/2026-12-27-linux/defect-register.md)):
+  - L1: non-loopback IPv6 replaced in every export (D-L45);
+  - L2 and every equivalent check: a check passes only on measured evidence; missing, partial, unsupported, interrupted and failed are separate states (D-L46).
+- Final review across #11 and #14 found and fixed: locks defeated by PID reuse after a restart, the telemetry sampler outliving a crashed engine, unbounded laboratory events, a minute without tiles counted as video, the sleep banner (D-L47). Deterministic regression tests for each; 94/94 unit tests, smoke, console tour and cancel, Rust tests.
+- Hosted final-kit run 52156719991 (Windows only, `bench/sl-a01b-finalkit-r5-winonly`): **PASS**, no correction round used.
+  - Fresh extraction; setup through Windows PowerShell 5.1 (inherited PowerShell 7 module path), PowerShell 7 and CMD; damaged binary refused.
+  - Accelerated fixtures through the launcher: stop, crash and resume, transient failure retried once, measured FAIL not retried, lock interruption gating the 24-hour stage, damaged results ZIP rejected, no address in any ZIP, 0 processes left over.
+  - The Windows agent's steps: `gh run download` of the run's own artifact into `C:\SentriFace-Kit`, the command taken from `CODEX-WINDOWS.md` under Windows PowerShell 5.1, damaged kit refused, detached start, `--stop`, ZIP verified.
+  - Detached rehearsal with the real bench: 8 stages, 106 files verified.
+- Kits at `daf4ed0`: Windows Complete `74b33bfc…80d6` (artifact 17994413213, until 26 Jan 2027); Mac Essential `a8d9837a…61b8`, built locally with the CI macOS binaries (`worker/` tree `e629d73` unchanged). The 148 source files in the Windows kit match `daf4ed0`.
+- PR CI at `daf4ed0` (run 52156721467): Windows, Ubuntu and macOS passed (macOS re-run once after the runner was not acquired).
+- Evidence: `evidence/sl-a01b-prep/final-kit-r4/` at `469830d`, read back (78 files).
+- Not preserved permanently: the kit bytes. A private draft (499935943) was created, but the asset upload was refused from this sandbox (`uploads.github.com` HTTP 401). The record says so and becomes BLOCKED when the artifact expires.
+
+**Documentation after the tested revision.** Commits after `daf4ed0` on #14 change documentation only (`docs/`, `CHANGELOG.md`). The delivered kit is the tested artifact and does not change.
+
+**Integration (D-L44).** Unchanged: merge #11 (`fa07f3a`) with a merge commit, then #14. #13 (docs, `AGENTS.md`) is independent and may go before or after.
+
+**Next**
+- Owner: decide when the Windows agent starts the run; it then follows the record alone (about 26 hours, one ZIP).
+- Owner: authorise #11, then #14; #13 separately.
+- Engineering agent: verify the returned ZIP and accept it onto `evidence/sl-a01b`.
+
+## Live tracker · 27 December 2026 · Windows launcher fixed, final kits delivered
+
+**Verdict.** The unattended qualification is finished and verified on a hosted Windows runner. The next step needs the Windows PC. Windows Complete and Mac Essential kits are delivered at `279561e`.
+
+**Ledger**
+- PR [#14](https://github.com/suraj-singh12/sentriface-live/pull/14), head after this entry; kits at `279561e`. Not merged.
+- Windows fix (D-L42). Cause reproduced on the runner: Windows PowerShell 5.1 started through `cmd` from PowerShell 7 inherits PowerShell 7's module path and cannot find `Get-FileHash`. Fix: SHA-256 and unzip with .NET, Windows PowerShell's own module folders. All checksum checks kept.
+- Targeted run final-kit 52147990276 (Windows only): **PASS**.
+  - Setup worked through Windows PowerShell 5.1 with the inherited path, PowerShell 7 and CMD; a damaged binary was refused.
+  - Compressed-duration campaigns through the launcher passed: stop, crash and resume, clean-up, consolidated ZIP verification.
+  - The detached Codex command with the real bench (rehearsal) passed: 8 stages, ZIP verified.
+- Defects found along the way, all fixed:
+  - the verification step's own exit code (run 52145867290);
+  - **product:** the Windows integrity stage looked for `.exe.exe` (run 52146806826);
+  - a flaky first-sample check in `sysmon.test.mjs` on Windows (PR CI 52147994408). This was a third, test-only change, made after the two correction rounds.
+- Evidence: `evidence/sl-a01b-prep/final-kit-r3/` and `m3-owner-2026-12-27/`, index `evidence/INDEX.md`.
+
+**M3.** The records were retrieved from the private repository and analysed (D-L43).
+- Quick and Full met every measured target: 4 × 1080p25 at 100%, interval p95 47.8 ms, latency p95 60 ms, 362.8 MiB.
+- One hour: 0 lost source frames. The 3 low minutes were late frames, shown later.
+  - Renderer memory rose during the first 12 minutes and then stayed flat.
+  - The interval was over the limit in 22 minutes; those minutes also had higher laboratory and Live CPU.
+  - This run stays mixed-workload evidence, verdict PARTIAL.
+- H.265 stamp misses of 30–42% are confirmed on the M3. The original ZIPs were retrieved from private draft 499808096 and their hashes match the records. Their per-scenario records show that every miss is a check-bit failure after a correct sync, on both read paths and both preferences, and that H.264 has 0 misses. The read path is ruled out; the cause is open.
+
+**Physical Windows (Windows qualification agent).** Quick at `9793bd8` on an AMD Ryzen 5 5600H: every tested target PASS (4 × 1080p25 at 25 fps, interval p95 58.8 ms, latency 88 ms). Full was interrupted, so there is no Full result. Retrieved from private draft 499828135 and verified; see `evidence/sl-a01b-prep/windows-agent-2026-12-27/`.
+
+**macOS.** Mac Essential passed through the launcher on hosted macOS at `d232bce` (run 52143085481).
+
+**Integration (D-L44).** Merge #11 with a merge commit, then #14. #11's head `fa07f3a` is an ancestor of #14, so no change is lost.
+
+**Next**
+- Windows PC: Codex runs [CODEX-WINDOWS](../user-docs/qualification/CODEX-WINDOWS.md); about 26 hours, one ZIP.
+- Owner: authorise #11, then #14. Mac Essential is optional.
+- Separately: transfer the release assets listed in the private manifest.
+
+## Live tracker · 27 December 2026 · evidence preservation (standing owner instruction)
+
+**Verdict** · The public evidence is preserved and read back. The large payloads are **not** preserved: this sandbox's GitHub gateway refuses release-asset uploads.
+
+**Ledger**
+- Public evidence, read back by SHA-256:
+  - `evidence/sl-a01b-prep` at `4966624`: new folder `unattended/` and `evidence/INDEX.md`.
+  - `evidence/sl-a01a` at `6509ec6`.
+- Private repository `sentriface-research-assets`, read back:
+  - branch `evidence/sentriface-live/sl-a01b`, holding `MANIFEST.md` and `SHA256SUMS`;
+  - temporary branches `temp/sentriface-live/d232bce-unattended` and `temp/sentri-face-edge/i18-7ecd68b9`;
+  - three empty private draft releases: 499808096, 499808114 and 499808126.
+- Not uploaded: the delivered kits at `9793bd8`, 36 CI artifact ZIPs (these expire on GitHub after 30 days), the deliverables bundle and the temporary payloads. Their sizes and checksums are in the manifest. They exist only in the workspace.
+
+**M3** · The owner's M3 textual records are now on GitHub: private branch `evidence/sentriface/m3-20261227`, `qualification/2026-12-27/m3/records.json`, SHA-256 `d489f88f…`. They contain results.json, capacity.csv and scenarios.csv from the Quick, Full and One-hour ZIPs, plus stability.csv from the One-hour ZIP, and the source ZIP hashes; the full ZIPs are not stored. This supersedes "not received" in D-L41 for those records. The hour run stays mixed-workload evidence. Analysing them is still open.
+
+**Open defect** · `Run-Full-Qualification.cmd` failed when started from PowerShell 7 (final-kit run 52143085481): Windows PowerShell 5.1 could not find `Get-FileHash`, most likely because PowerShell 7's `PSModulePath` was passed on to it. Until this is fixed and verified, the kits at `d232bce` are not deliverable and the Codex handoff cannot be used.
+
+**Next** · Fix that defect (one correction round), then deliver the kit. An agent with working asset uploads must upload the payloads listed in the manifest and read them back.
+
+## Live tracker · 27 December 2026 · SL-A01b unattended qualification
+
+**Verdict** · The one-click unattended qualification is built and verified with accelerated synthetic tests; the Windows physical run is the next step and needs only the owner (or Codex on the Windows PC) to start it. The owner's M3 Quick, Full and One-hour figures were reported but their ZIPs never reached the workspace, so they stay mixed-workload, owner-reported and unverified (D-L41); no cause is concluded from them.
+
+**Ledger** · Work preserved first as found on `feature/sl-a01b-unattended-qualification` (`18fff42`), then completed there; follow-up PR into `integration/standalone-live`, building on PR [#11](https://github.com/suraj-singh12/sentriface-live/pull/11) (merge #11 first). Decisions D-L36 to D-L41. Kits, hosted launcher rehearsal and checksums: PR, `evidence/sl-a01b-prep/unattended/` and [HANDOFF](HANDOFF.md#exact-state). Earlier fixes and their regression tests kept.
+
+**Investigation** · Minute-level rates above 25 fps: backlog shown faster than real time at window boundaries (D-L37). Renderer: no retained frames, decoders, canvases or textures; per-frame stamp buffers now reused. Worker private memory: still open (allocator retention suspected, live heap flat). Whole-computer load is now recorded to separate Live's growth from other load (D-L38).
+
+**Next** · Windows PC: one command for Codex ([CODEX-WINDOWS](../user-docs/qualification/CODEX-WINDOWS.md)), about 26 hours, one ZIP. M3: optional Mac Essential (about 20 minutes) and, if available, the original Quick, Full and One-hour ZIPs. Owner: authorise merging #11, then the follow-up PR.
+
+## Live tracker · 27 December 2026 · SL-A01b preparation, final non-physical pass
+
+**Verdict** · All non-physical engineering for PR #11 is done; the next meaningful action is the owner's (review PR #11, run the M3 kit). The final audit found and fixed four defects (macOS memory basis, unrecorded sleep or lock during a test, a run continuing after the console closed, a sanitizer that altered field names) and added a results-ZIP integrity check (D-L33 to D-L35). macOS offers no process-specific hardware-decoder telemetry without administrator rights; the kit now records the IOKit decoder connections held by SentriFace Live's own processes as an observation, not proof, and the macOS hardware-decoding check stays PARTIAL (D-L32). The SL-A02 integration experiment is specified as a proposal ([SL-A02-SPEC](SL-A02-SPEC.md)), with Edge re-checked read-only.
+
+**Ledger** · PR [#11](https://github.com/suraj-singh12/sentriface-live/pull/11), still open and not merged. Earlier fixes (camera activation race, D-L29 to D-L31) and their regression tests are kept. One targeted hosted macOS attempt was authorised for this pass: the `final-kit` job on a `bench/*-finalkit*` branch at the PR head, which also rebuilds the Windows kit at the same revision because kit files changed. Its outcome, the kit checksums and provenance are on `evidence/sl-a01b-prep/final-kit-r2/` and in PR #11; earlier Windows and Linux evidence is reused. Regression: 65 Node tests, 16 Rust tests, smoke, console tour and cancel, `verify --zip` on a real and a tampered results ZIP, all passing locally.
+
+**Edge** · Read only. `main` `8b85d71c` and `dev` `94a7eca0` unchanged since SL-F01. The desktop host (#240, #253, #262, #263) is merged into Edge's `integration/standalone-desktop` (`ce7ba2bc`), not `dev`. No Edge file was changed.
+
+**Next** · Owner: review PR #11 and authorise its merge into `integration/standalone-live`; run the macOS kit on the M3 (Check, Quick, Full, One hour) and send the results ZIPs; decide whether to approve SL-A02 and the owner questions listed in [SL-A02-SPEC section 10](SL-A02-SPEC.md#10-owner-decisions-needed-before-sl-a02-starts). Acceptance criterion for SL-A01b unchanged from the entries below.
+
+## Live tracker · 27 December 2026 · SL-A01b preparation, final correction pass
+
+**Verdict** · Pre-physical engineering complete; physical owner qualification is the next step. This pass fixed the camera experiment's activation race, made the hardware-decoding and overall verdicts unable to pass on missing or inconclusive evidence (D-L29, D-L30, D-L31), and kept Windows worker memory open with allocator retention as the leading, unconfirmed explanation.
+
+**Ledger** · PR [#11](https://github.com/suraj-singh12/sentriface-live/pull/11), still open and not merged. The final owner kits are built in CI from the PR head revision by the `final-kit` job (branch `bench/sl-a01b-finalkit`) and verified there from a fresh extraction: provenance, setup, compatibility check, console tour and cancellation, quick qualification, report, sanitized export and clean-up. Results: `evidence/sl-a01b-prep/final-kit/` and PR #11. Regression: 56 Node tests (12 new camera, 4 new verdict tests), 16 Rust tests, smoke, console tour and cancel, all passing locally.
+
+**Next** · Owner: run the macOS kit on the M3 (Check, Quick, Full, One hour) and send the results ZIPs. Expect PARTIAL on the Mac even if all measured targets pass: hardware decoding cannot be verified on macOS without administrator rights. Acceptance criterion unchanged from the entry below.
+
+## Live tracker · 27 December 2026 · SL-A01b preparation (pre-physical engineering and qualification kit)
+
+**Verdict** · All reasonable pre-physical engineering is done and the owner has a working qualification kit; the next meaningful step is physical testing. The kit was built in CI and exercised from a freshly extracted ZIP on hosted macOS (virtual M1) and Windows: its own setup, compatibility check, quick qualification, report and results ZIP all worked. Two defects were found and fixed (frozen tiles after saving the camera list; Windows lab extraction in long folders). Physical questions remain open by design: four 1080p grid tiles on real hardware, the M3 footprint, macOS smoothness, Windows worker memory, hardware decoding evidence.
+
+**Ledger** · Issue [#12](https://github.com/suraj-singh12/sentriface-live/issues/12) under #1, preparing #4. Branch `feature/sl-a01b-prep-qualification-kit` from `integration/standalone-live` `ddc1248`; PR [#11](https://github.com/suraj-singh12/sentriface-live/pull/11) (not merged: awaits owner authorization). Hosted campaign at `eb620a3` (run 52052395167, including the Windows 60-minute verification), correction round at `564086d` (run 52054844947: Windows kit self-test and resilience). A workflow-file error at `58a93e2` (job-level `runner` context) used the first of the two allowed correction rounds without running anything. Evidence: `evidence/sl-a01b-prep`. Exact final revisions: [HANDOFF](HANDOFF.md#exact-state).
+
+**Blocker** · None for the preparation. SL-A01b needs the owner's M3 (available) and a Windows 11 PC (not yet available).
+
+**Next** · Owner: run the kit on the M3 (Check, Quick, Full, One hour, optionally 24 hours) and send the results ZIPs ([MAC.md](../user-docs/qualification/MAC.md)). Acceptance criterion for SL-A01b: every target PASS, FAIL or UNSUPPORTED on the M3 and the Windows PC from reviewed results, hardware decoding evidence recorded, results on `evidence/sl-a01b`.
+
+### Findings and dispositions
+
+See [KNOWN_LIMITATIONS · audit](KNOWN_LIMITATIONS.md#audit-of-open-findings--sl-a01b-preparation-27-december-2026). Summary:
+
+| Finding | Result here | Open for |
+|---|---|---|
+| Windows worker memory | Open: live heap flat; private bytes +9.4% after warm-up (allocator retention suspected, unconfirmed); working-set basis −47% (Windows trimming), reported PARTIAL by the kit | Physical Windows 1 h and 24 h |
+| macOS 4 × 1080p smoothness | 93.1 → 60.2 ms median interval p95 (virtual M1); per-refresh painting tested and rejected as default | M3 |
+| Four 1080p cameras | Grid substreams meet the targets on the virtual M1 (footprint 413–423 MiB); replay shows the lab's share of the load | Physical hardware |
+| HEVC stamps | Dropped-frame figure corrected (0.44%); 26–35% of hardware-decoded HEVC stamps still unreadable | M3 |
+| Resilience | Camera-list freeze found and fixed; minimise and restore keeps playing (macOS, Windows) | — |
+| MJPEG | Lab fixture works on macOS and Windows | Physical MJPEG cameras (SL-A05) |
+
+### Verification
+
+| Platform | Unit (Rust, Node) | Smoke | Console e2e | Kit self-test (fresh ZIP) | Targeted campaign |
+|---|---|---|---|---|---|
+| Linux container | PASS (16 Rust, 40 Node) | PASS | PASS (tour, cancel) | PASS (setup from a fresh folder; quick run via the engine) | pacing, substream, replay, resilience |
+| Hosted macOS 15 (virtual M1) | PASS (PR #11 CI) | PASS (PR #11 CI) | PASS (PR #11 CI) | PASS (setup, check, quick: FAIL on 4 × 1080p smoothness, report and ZIP produced) | completed |
+| Hosted Windows Server 2025 | PASS (PR #11 CI) | PASS (PR #11 CI) | PASS (PR #11 CI) | PASS in the correction round (setup, check, quick: FAIL on 4 × 1080p delivery and latency, report and ZIP produced) | completed; 60-minute stability |
+| Hosted Ubuntu 24.04 | PASS (PR #11 CI) | PASS (PR #11 CI) | PASS (PR #11 CI) | — | — |
+
+## 26 December 2026 · SL-A01a hosted qualification
 
 **Verdict** · B. Promising, with specific engineering gaps. The prototype runs end to end on hosted Windows x64, macOS Apple Silicon (virtual M1) and Linux runners as well as the engineering container: real RTSP over TCP, a sandboxed retina worker per camera, WebCodecs and Canvas 2D, with lock, recovery and shutdown inside every target on every platform. One to four 720p feeds and two 1080p feeds meet the frame-delivery, smoothness and latency targets everywhere except one macOS 2 × 1080p25 run. Four 1080p feeds are the limit of these small virtual machines: Windows passes in four of five runs, macOS misses smoothness, and the 4-vCPU Linux runner without a GPU drops half the frames. Hardware decoding telemetry, the M3 memory figure and physical hardware remain unproven.
 

@@ -4,14 +4,110 @@
 
 ## Read this first
 
-Two sets of measurements are recorded here, both on 26 December 2026, both with synthetic streams and the synthetic lab on the same machine (its cost is reported separately and excluded from Live's figures).
+Measurement sets recorded here: the SL-A01b preparation campaign of 27 December 2026 ([below](#sl-a01b-preparation--27-december-2026)), and two sets from 26 December 2026, both with synthetic streams and the synthetic lab on the same machine (its cost is reported separately and excluded from Live's figures).
 
 1. **Hosted GitHub Actions runners** at revision `16fcb8a` (bench run [51966286151](https://github.com/suraj-singh12/sentriface-live/actions/runs/51966286151)), plus the painter comparison at `4eb12e2` and 60-minute stability at `ec6ac32` (macOS, Linux) and `f13d4e2` (Windows). See [Hosted runners](#hosted-runners--windows-macos-and-linux). These are virtual machines: no Intel iGPU, no physical Apple M3, Hyper-V video on Windows.
 2. **One Linux x86-64 engineering container**: Intel Xeon Platinum 8488C, 8 vCPU, 30 GiB, **no GPU**, Xvfb, software decoding and compositing, **Chromium OS sandbox disabled** (root only). All sections after the hosted section are container figures.
 
+**Basis correction (27 December 2026, D-L34).** From the final non-physical pass on, macOS process-tree totals on the footprint basis count each worker's own physical footprint instead of its resident size. The hosted macOS figures below were recorded before that change and mix the two bases for the worker share (four workers, a few MiB each). They are not re-measured; the M3 run reports the corrected figure.
+
 Neither set qualifies physical Windows 11, Intel integrated graphics, the Apple M3 8 GB, physical cameras, glass-to-glass latency or installed firewall enforcement. Those belong to SL-A01b.
 
 Raw records, per-run JSON and the aggregated summaries are on the evidence branch `evidence/sl-a01a` (see [Testing · evidence custody](TESTING.md#evidence-custody)).
+
+## SL-A01b preparation · 27 December 2026
+
+New measurements for the pre-physical engineering assignment ([#12](https://github.com/suraj-singh12/sentriface-live/issues/12)). Hosted campaign at `eb620a3` (run [52052395167](https://github.com/suraj-singh12/sentriface-live/actions/runs/52052395167)): macOS 15 on a virtual Apple M1 (3 vCPU, 7 GiB) and Windows Server 2025 on an AMD EPYC 7763 runner (4 vCPU, no GPU; a slower type than the EPYC 9V45 of most SL-A01a Windows runs). Container: the SL-A01a engineering container. None of this is physical hardware.
+
+### Before and after
+
+| Measure | Before (SL-A01a) | After (this assignment) | Reading |
+|---|---|---|---|
+| macOS 4 × 1080p25 frame interval p95 | 93.1 ms median of 5 (`16fcb8a`) | 60.2 ms median of 3 (58.2, 60.2, 85.2), quick test 66 ms (`eb620a3`) | Better, still at or above the 60 ms limit. The SL-A01a bench sampled every worker with an external `ps` call once a second; workers now report themselves (D-L25). Same runner type, different instances: indicative, not proof |
+| macOS 4 × 1080p25 latency p95 | 460 ms median | 85 ms median (84, 85, 475) | Better in two of three runs |
+| macOS 4 × 1080p25 memory | 679 MiB working set | 617–665 MiB **physical footprint** (the M3 target's basis) | First footprint measurement. Virtual M1, not an M3 |
+| H.265 on hardware decoding (macOS): reported dropped frames | 23–28% | 0.44% | Stamp misses are no longer counted as drops (R-13). Stamps are still unreadable on 26–35% of hardware-decoded HEVC frames; latency comes from the rest |
+| Windows bench sampling | PowerShell WMI query per sample | none; workers self-report | Removed the measurement's own disturbance |
+| Windows worker memory over 60 min (four workers) | +7.42% working set (external sampler, `f13d4e2`) | working set −47.0%, private bytes +64.1% (+9.4% after warm-up), live heap 0% after warm-up (`eb620a3`) | Open. No growth in the worker's live heap; allocator retention is the leading, unconfirmed explanation for the private-byte rise; working-set basis unreliable (see below) |
+| Windows 4 × 1080p25 over 60 min, EPYC 9V45 runner | 25 fps median, latency p95 median 375 ms, 17 minutes above 500 ms (`f13d4e2`) | 25 fps every minute, latency p95 median 92 ms, highest 419 ms, 0 stalls (`eb620a3`) | Better on the same runner type; the external PowerShell sampling no longer competes |
+| Tiles after saving the camera list | froze until the layout changed (found here) | keep playing | Defect fixed at `564086d`; smoke test added |
+| MJPEG | not testable (lab interoperability) | 25 fps at 1 × 720p25 on macOS and Windows | Through the lab's RFC 2435 fixture (D-L24) |
+
+### Frame pacing · four 1080p cameras (D-L21)
+
+| Platform | Presentation | Runs | Delivered fps | Dropped | Interval p95 ms | Latency p95 ms | Superseded |
+|---|---|---:|---|---|---|---|---:|
+| macOS (virtual M1) | immediate (default) | 3 | 25.6, 25, 25 | 0% | 85.2, 58.2, 60.2 | 475, 85, 84 | 0 |
+| macOS (virtual M1) | vsync | 3 | 23.4, 24.9, 24.9 | 2.1%, 0.5%, 0.6% | 90.1, 76.6, 77.1 | 231, 175, 187 | 7, 2, 2 |
+| Windows (EPYC 7763) | immediate | 3 | 15.6–16.2 | 33–36% | 60.0–68.8 | 814–856 | 0 |
+| Windows (EPYC 7763) | vsync | 3 | 15.4–16.8 | 31–40% | 59.4–76.1 | 826–862 | 0–1 |
+| Container | immediate | 2 | 25, 24.9 | 0% | 50.6, 53.8 | 73, 78 | 0 |
+| Container | vsync | 2 | 25, 25 | 0% | 74.3, 55.2 | 107, 115 | 0 |
+
+**Result: immediate stays the default.** Painting once per display refresh did not even out delivery on any platform and added latency. The remaining macOS unevenness is not in Live's scheduling; it needs the physical M3 (compositor and GPU process on real hardware).
+
+### Grid substream · four cameras, 640 × 360 in the grid, 1080p main stream full screen (D-L22)
+
+| Platform | Runs | Grid fps | Interval p95 ms | Latency p95 ms | Live CPU % | Live memory | Full screen fps | Switch to main / back ms |
+|---|---:|---|---|---|---|---|---|---|
+| macOS (virtual M1) | 2 | 25, 24.9 | 59.2, 55.8 | 75, 83 | 14.3, 13.5 (19–23 with four 1080p) | 423, 413 MiB footprint (617–665) | 25, 25.1 | 576 / 314, 798 / 462 |
+| Windows (EPYC 7763) | 2 | 25.1, 22.0 | 55.5, 183.5 | 74, 517 | 15.4, 13.9 (35–36) | 170, 166 MiB private (210–214) | 25, 24.1 | 1297 / 1006, 988 / 761 |
+| Container | 1 | 25 | 45.0 | 53 | 7.4 (18) | 742 MiB PSS | 25 | 1268 / 1105 |
+
+With substreams, four cameras met every playback target on the virtual M1 (and its memory stayed under 600 MiB) and in one of two Windows runs; the second Windows run had a burst of late frames. This is a different configuration from four 1080p grid tiles and is reported separately.
+
+### Pre-encoded replay fixtures · four 1080p cameras (D-L23)
+
+| Platform | Runs | Delivered fps | Dropped | Interval p95 ms | Lab CPU % (live lab) | Live CPU % |
+|---|---:|---|---|---|---|---|
+| Windows (EPYC 7763) | 3 | 19.6, 23.9, 24.5 | 19.9%, 12.3%, 3.1% | 57.1, 49.2, 48.7 | 4.5–5.2 (180–231) | 42–44 |
+| macOS (virtual M1) | 3 | 24.8, 25, 24.9 | 0% | 169–171 (p50 5–7) | 2.5–3.2 (115–144) | 17–20 |
+| Container | 2 | 25, 25 | 0% | 48.3, 58.7 | 3.5–3.7 (164–173) | 17.1–17.4 |
+
+Replay removes almost all laboratory load (on Windows, delivery rose from about 16 to 20–24.5 fps). Latency is not measured in this mode. On macOS the replayed stream arrives in bursts (interval p50 5–7 ms, p95 about 170 ms), so replay smoothness on macOS is not comparable with live results; delivery and resource figures are.
+
+### H.265, MJPEG and hardware-only decoding
+
+| Test | macOS (virtual M1) | Windows (EPYC 7763) |
+|---|---|---|
+| H.265 Main, retina | 25 fps, latency p95 50 ms, 0.44% dropped, stamp unreadable on 26.2% (NV12 copy path) | unsupported, guidance shown |
+| H.265 Main 10, retina | 25 fps, latency p95 39 ms, 0.44% dropped, stamp unreadable on 35.1% (canvas path, no pixel format) | unsupported, guidance shown |
+| MJPEG 1 × 720p25 | 25 fps, interval p95 45 ms, latency p95 53 ms | 25 fps, interval p95 42.5 ms, latency p95 92 ms |
+| MJPEG 4 × 720p15 | 15.1 fps, interval p95 76.9 ms (limit 100), latency p95 93 ms | 17.3 fps reported (bursts), interval p95 69.9 ms, latency p99 2051 ms |
+| Hardware-only H.264 (1 × and 4 × 1080p) | no hardware decoder accepted the stream (UNSUPPORTED on this virtual Mac) | UNSUPPORTED (no GPU) |
+| Hardware-only H.265 1 × 720p | **decoded**: 25 fps, latency p95 24 ms | UNSUPPORTED |
+| Windows GPU Video Decode counters | — | available, 0 samples (Hyper-V video adapter) |
+
+Software decoding of the same stamped H.264, H.265 Main, Main 10 and MJPEG streams reads 100% of stamps at 300 kbit/s and 2 Mbit/s (`bench/stamp-check.mjs`), so the unreadable HEVC stamps come from the macOS hardware decoder's output path, not from encoding damage.
+
+### Resilience (2 × 720p25)
+
+| Scenario | macOS (virtual M1) | Windows (EPYC 7763) | Container |
+|---|---|---|---|
+| Five repeated 3 s outages, recovery after the source returns | 1.92–2.00 s | 1.94–3.98 s | 3.91–3.96 s |
+| Both sources stopped 5 s | 2.0 s and 6.0 s | 2.0 s and 4.0 s | 1.9 s and 1.9 s |
+| Camera removed: its worker stopped · returned and playing | yes · 1.9 s | yes · 1.1 s | yes · 1.9 s |
+| Rapid switching (30 full-screen, 20 layout changes in 2.5 s) | playing afterwards, no open frames | same | same |
+| Quit while a camera reconnects | 266 ms, 0 left over | 215 ms, 0 left over | 126 ms, 0 left over |
+| Minimise and restore (correction round `564086d`) | playing throughout; video advancing 625 ms after restore | playing throughout; 80 ms after restore | not testable (no window manager) |
+
+The varying recoveries (2, 4 or 6 s) are the reconnect backoff: the source returned while the worker waited for its next attempt. All are within the 10 s target.
+
+### Windows worker memory (R-5)
+
+Windows Server 2025, AMD EPYC 9V45 runner, revision `eb620a3`, four 1080p25 cameras for 60 minutes (run 52052395167, job `campaign-endurance`). Playback: 25 fps in every minute (lowest 24.9), latency p95 median 92 ms (highest 419 ms), interval p95 median 52.7 ms, 0 stalls over 2 s, 0 restarts, shutdown 243 ms with nothing left over.
+
+| Worker memory, four workers | Minute 1–3 | Minute 10–12 | Minute 58–60 | Growth (first 3 → last 3) | After warm-up (10–12 → last 3) |
+|---|---|---|---|---|---|
+| Acceptance basis (working set, self-reported) | 24.9 MiB | 26.3 MiB | 13.2 MiB | **−47.0%** | −49.8% |
+| Private bytes (commit charge) | 6.4 MiB | 9.6 MiB | 10.5 MiB | **+64.1%** | **+9.4%** |
+| Live heap (counting allocator) | 1.1 MiB | 1.2 MiB | 1.2 MiB | +9.1% (one buffer step) | **0%** |
+
+Reading: the bytes the worker holds through its allocator do not grow after warm-up, so this run shows no growth in the worker's own live allocations. Private bytes keep rising slowly after warm-up (about 0.02 MiB per minute for all four workers). The leading explanation is memory the Windows heap keeps after frames of varying sizes are freed (allocator retention and fragmentation); it is **not confirmed**: memory outside the counting allocator (thread stacks, OS and runtime buffers) was not measured separately, and one 60-minute run on a virtual machine cannot show whether the rise levels off. **Windows worker memory qualification stays open** for the physical PC (one-hour and 24-hour tests), with the acceptance definition unchanged. The working set falls because Windows trims it, so the unchanged acceptance definition reports a pass that says nothing about memory use; the kit now reports that combination as **PARTIAL**. SL-A01a's +7.42% was measured on the same working-set basis by an external PowerShell sampler. Possible mitigations (reusing frame buffers in the worker, periodic `HeapSetInformation(HeapOptimizeResources)`) are deliberately not implemented: they would be speculative until the physical runs confirm the mechanism.
+
+### Worker memory without Electron (container, 15 minutes, four 1080p25 workers)
+
+`bench/worker-soak.mjs`: live heap per worker stayed at about 238 KB for the whole run except one step of 64 KiB in one worker at minute 6 (its largest frame, 437 KB, grew a buffer). Private memory for four workers rose from 2.45 to 2.78 MiB in steps up to minute 9 and was flat afterwards; acceptance-basis memory (PSS) rose from 4.38 to 4.71 MiB. About 219 allocations per second per worker. The live heap does not grow with time; the early rise is consistent with buffer high-water marks and allocator retention (Linux container, 15 minutes; not a Windows result).
 
 ## Hosted runners · Windows, macOS and Linux
 
@@ -139,6 +235,17 @@ The Linux runner for this run was a faster machine type (Intel Xeon 6975P-C) tha
 | Linux | None (no GPU) |
 
 No OS-level hardware-decode telemetry was obtained on any runner. That remains an SL-A01b item.
+
+## Apple M3 owner runs (27 December 2026, mixed workload)
+
+Kit `9793bd8`; records and analysis: [evidence](https://github.com/suraj-singh12/sentriface-live/blob/evidence/sl-a01b-prep/evidence/sl-a01b-prep/m3-owner-2026-12-27/README.md).
+- **Full:** 4 × 1080p25 at 25 fps, interval p95 47.8 ms, latency p95 60 ms, 362.8 MiB footprint. SentriFace Live used about 5% of one core; the laboratory used about 150%.
+- **Renderers:** WebGL was 3 ms smoother at p95 and used about 45 MiB more than Canvas 2D.
+- **One hour:** 25.01 fps mean with 0 lost source frames. The interval was over the limit in 22 minutes; those minutes also had higher laboratory and SentriFace Live CPU. Browser load at those times is unknown (D-L43). The renderer rose 70 → about 142 MiB in 12 minutes, then stayed flat for 48 minutes.
+
+## Minute-level frame rates above the source rate (27 December 2026)
+
+The owner's M3 one-hour report and the hosted 60-minute runs show minutes at 25.1 fps for a 25 fps source; hosted quick runs showed 25.6 fps over 9-second windows while the generator produced 24.5–24.7 fps over the same collection. Delivered fps is the presented-frame count between the first and last once-a-second renderer report of a window, divided by the time between them. When a window starts with frames that are late (a short stall in the renderer or the computer, or the laboratory's generator catching up on its absolute schedule), those frames are shown inside the window, faster than real time, so the window's rate exceeds the source rate while no frame is extra and the previous window reads low. Records now carry, per tile and window, how far the source's own stamped frame counter advanced (`sourceAdvanceFps`, `catchUpFrames`) and the share of source frames shown (`shownOfSource`), so this is visible in the data. The renderer's wall clock was also used for the span; it is now monotonic (a clock adjustment can no longer change a rate). No clock jump was found in existing records. Acceptance figures are unchanged (D-L37).
 
 ## Method
 

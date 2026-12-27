@@ -27,12 +27,15 @@ flowchart TB
 | Area | Control | Status |
 |---|---|---|
 | Renderer | `sandbox`, `contextIsolation`, `webSecurity` on; Node integration, webviews, DevTools (unless `SFL_ALLOW_DEVTOOLS=1` in development) and spellcheck off | Implemented |
+| Whole-computer load (qualification only) | Totals only: processor, available memory, pressure, swap or paging, GPU utilisation, free storage; on Windows a remote-session flag, display sizes and a yes/no for the Chrome Remote Desktop host process. No program names, window titles, browsing, screen contents or paths (D-L38) | Implemented, unit-tested |
+| Power during long runs | Temporary no-sleep request only; the screen lock is never bypassed and no setting is changed (D-L39) | Implemented |
+| macOS decoder observation | Hardware-only runs only: reads the IOKit registry with `ioreg` (no administrator rights, read-only) and keeps class names of user clients opened by Live's own pids, plus process names holding decoder clients. No pids of other processes, no registry values | Implemented, unit-tested |
 | Content | CSP `default-src 'none'`, scripts and styles from `app://live` only, `connect-src 'none'`, no frames, objects or workers; `nosniff`, `no-store`, COOP same-origin | Implemented, unit-tested |
 | Origin | Only `app://live/index.html` and its assets load. Encoded dots, separators and NUL in asset paths are refused | Implemented, unit-tested (regression for encoded traversal) |
 | Navigation | `will-navigate`, `will-redirect`, frame navigation, popups and webviews refused | Implemented |
 | Permissions | Everything denied except element full screen from the app origin. Camera and microphone permissions are denied (USB capture is SL-A04) | Implemented, unit-tested |
 | Network from Chromium | No listening sockets. `host-resolver-rules MAP * ~NOTFOUND`, no proxy, background networking off, all requests other than `app://` cancelled | Implemented (mitigation). OS firewall rule: installed-build |
-| Bridge | 10 named operations. Sender must be the app's main frame on `app://live`. Every argument schema-checked; unknown keys refused; sizes capped | Implemented, unit-tested |
+| Bridge | 11 named operations (`setFocus` added for the grid-substream strategy; validated against known camera ids). Sender must be the app's main frame on `app://live`. Every argument schema-checked; unknown keys refused; sizes capped | Implemented, unit-tested |
 | Camera input | Parsed only in the worker. Worker frames are size-checked (8 MiB) and protocol violations kill the worker | Implemented, unit-tested |
 | Worker destinations | IP literals only. Loopback by default, private ranges only with `--scope=private`. Host names refused, so no DNS | Implemented, unit-tested in Rust and Node |
 | Worker restrictions | Linux: zero-byte file-size limit, no core dumps, fd limit, exit with host, no new privileges, not dumpable, 2 GiB address space. macOS: file-size, core and fd limits. Windows: job object with 512 MiB, two processes, kill on close, UI restrictions | Implemented. Linux restrictions measured (reported by every worker). Windows and macOS not executed |
@@ -44,6 +47,18 @@ flowchart TB
 | Renderer failure | Forwarding stops, session locks, page reloads behind the lock | Measured |
 | Packaged launch | Refused. Inspection switches refused | Implemented |
 | Chromium OS sandbox | Active on normal desktops. Disabled only in a root-only engineering container through an explicit flag that every result records | Implemented. Linux results in this assignment ran without it |
+
+### Qualification kit (SL-A01b preparation)
+
+| Area | Control | Status |
+|---|---|---|
+| Setup | No administrator rights; downloads only Node.js 24.24.0 (SHA-256 pinned), npm packages (package-lock integrity), Electron (installer checksums) and the lab's FFmpeg and MediaMTX (SHA-256 pinned); caches and Chromium profile data inside the kit folder. Quarantine and mark-of-the-web removed for the kit's own files only | Implemented; exercised on hosted macOS and Windows from a fresh extracted kit |
+| Prebuilt worker | Verified against `kit/bin/<platform>/SHA256SUMS` before use and in the compatibility check; macOS binaries ad-hoc signed | Implemented |
+| Console | Sandboxed page, context isolation, CSP, named operations only, sender checked, navigation and new windows refused, every non-file request cancelled, files opened only from `results/` | Implemented; console end-to-end test |
+| Clean-up | Stops only processes whose command line is inside the kit folder and that are not the console, its children or its ancestors | Implemented; unit-tested recovery |
+| Camera experiment | Separate non-persistent session; camera operations accepted only from the camera window; one video-only permission request per Start press within 15 s ([camera-gate.cjs](../qualify/console/camera-gate.cjs)); disarmed by Stop, Escape, lock, sleep, closing and quitting; arming refused while locked and never restored by unlocking; a start interrupted by any of these is invalidated and a stream that arrives late is stopped at once ([camera-controller.js](../qualify/console/camera-controller.js)); one start at a time; no microphone; no recorder, no pixel export, nothing logged | Implemented; 12 unit tests with mocked devices and host; end-to-end with Chromium's fake camera (lock and Escape during activation, slow camera stopped while opening, Start refused while locked, no restart on unlock, one camera on a double click). The race reproduced on `3dacaa1` |
+| Results | Personal paths, user and host names, non-loopback addresses, MAC addresses, UUIDs and credentials removed before export; screenshots are synthetic test patterns; nothing uploaded | Implemented; unit-tested |
+| Endurance override | `--idle-seconds` (up to 48 h) is passed only by the bench harness to unpackaged launches; the demonstration and normal launches keep the ordinary inactivity lock | Implemented |
 
 ## Defensible statements for this prototype
 

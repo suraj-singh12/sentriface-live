@@ -90,7 +90,7 @@ test('CSP forbids remote content, connections, frames and workers', () => {
 
 test('camera validation refuses non-loopback, credentials and unknown keys', () => {
   const good = { id: 'cam1', name: 'Front', url: 'rtsp://127.0.0.1:8554/cam1', engine: 'retina', enabled: true };
-  assert.deepEqual(validate.cameras([good], 'loopback'), [good]);
+  assert.deepEqual(validate.cameras([good], 'loopback'), [{ ...good, subUrl: null }]);
   const bad = (patch, code, scope = 'loopback') => assert.throws(() => validate.cameras([{ ...good, ...patch }], scope), (e) => e.code === code || e.code.startsWith(code));
   bad({ url: 'rtsp://192.168.1.4/s' }, 'camera_url_destination');
   bad({ url: 'rtsp://user:pw@127.0.0.1/s' }, 'camera_url_credentials');
@@ -109,8 +109,9 @@ test('camera validation refuses non-loopback, credentials and unknown keys', () 
 test('workspace validation accepts only known layouts, cameras and settings', () => {
   const ids = new Set(['cam1', 'cam2']);
   const ws = { layout: 2, tiles: ['cam1', 'cam2', null, null], theme: 'dark', idleMinutes: 5, renderer: '2d' };
-  assert.deepEqual(validate.workspace(ws, ids), ws);
-  for (const patch of [{ layout: 3 }, { tiles: ['cam9', null, null, null] }, { tiles: [] }, { theme: 'neon' }, { idleMinutes: 0 }, { renderer: 'webgpu' }, { evil: true }]) {
+  assert.deepEqual(validate.workspace(ws, ids), { ...ws, presentation: 'immediate', streamStrategy: 'main' }, 'older workspaces get the defaults');
+  assert.equal(validate.workspace({ ...ws, presentation: 'vsync', streamStrategy: 'grid-substream' }, ids).streamStrategy, 'grid-substream');
+  for (const patch of [{ layout: 3 }, { tiles: ['cam9', null, null, null] }, { tiles: [] }, { theme: 'neon' }, { idleMinutes: 0 }, { renderer: 'webgpu' }, { evil: true }, { presentation: 'turbo' }, { streamStrategy: 'lowest' }]) {
     assert.throws(() => validate.workspace({ ...ws, ...patch }, ids), validate.ValidationError);
   }
   assert.throws(() => validate.lockReason('reboot'), validate.ValidationError);
@@ -258,5 +259,64 @@ test('a successful connection resets the backoff so a later crash restarts quick
   spawned.at(-1).emit('exit', null, 'SIGKILL');
   await new Promise((r) => setTimeout(r, 700));
   assert.equal(spawned.length, before + 1, 'restarted within the first backoff step');
+  session.stop();
+});
+
+test('a camera substream is optional and validated like the main stream', () => {
+  const base = { id: 'cam1', name: 'Gate', url: 'rtsp://127.0.0.1:8554/cam1', engine: 'retina', enabled: true };
+  assert.equal(validate.cameras([base], 'loopback')[0].subUrl, null);
+  assert.equal(validate.cameras([{ ...base, subUrl: 'rtsp://127.0.0.1:8554/cam1-sub' }], 'loopback')[0].subUrl, 'rtsp://127.0.0.1:8554/cam1-sub');
+  for (const subUrl of ['rtsp://10.0.0.9/sub', 'rtsp://u:p@127.0.0.1/sub', 'http://127.0.0.1/sub']) {
+    assert.throws(() => validate.cameras([{ ...base, subUrl }], 'loopback'), validate.ValidationError, subUrl);
+  }
+  assert.equal(validate.focus(null, new Set(['cam1'])), null);
+  assert.throws(() => validate.focus('cam9', new Set(['cam1'])), validate.ValidationError);
+});
+
+test('switching between main stream and substream restarts the worker at once without a visible reconnect', async () => {
+  const spawned = [];
+  const session = new CameraSession({ id: 'cam1', url: 'rtsp://127.0.0.1:1/cam1-sub', engine: 'retina', variant: 'sub' }, {
+    workerPath: '/worker', spawnImpl: () => { const c = fakeChild(); spawned.push(c); return c; },
+  });
+  const states = [];
+  session.on('status', (s) => states.push(s.state));
+  session.start();
+  const port = fakePort();
+  session.attachPort(port);
+  spawned[0].stdout.write(json(3, { state: 'streaming' }));
+  await new Promise((r) => setImmediate(r));
+  states.length = 0;
+  session.switchVariant('rtsp://127.0.0.1:1/cam1', 'main');
+  assert.equal(spawned.length, 2, 'new worker started immediately');
+  assert.ok(JSON.parse(spawned[1].written.trim()).url.endsWith('/cam1'), 'main stream requested');
+  assert.ok(!states.includes('connecting') && !states.includes('reconnecting'), 'tile keeps its picture while switching');
+  spawned[0].emit('exit', 0, null);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(session.child, spawned[1], 'the old worker exiting does not trigger a restart');
+  spawned[1].stdout.write(json(3, { state: 'streaming' }));
+  spawned[1].stdout.write(frame(true, 1, [1]));
+  await new Promise((r) => setImmediate(r));
+  assert.ok(session.lastSwitchMs !== null, 'switch time recorded at the first key frame');
+  assert.equal(session.snapshot().variant, 'main');
+  session.switchVariant('rtsp://127.0.0.1:1/cam1', 'main');
+  assert.equal(spawned.length, 2, 'no restart when nothing changes');
+  session.stop();
+});
+
+test('worker stats carry self-reported memory and CPU as percent of one core', async () => {
+  let t = 1000;
+  const spawned = [];
+  const session = new CameraSession({ id: 'cam1', url: 'rtsp://127.0.0.1:1/cam1', engine: 'retina' }, { workerPath: '/w', now: () => t, spawnImpl: () => { const c = fakeChild(); spawned.push(c); return c; } });
+  session.start();
+  spawned[0].stdout.write(json(4, { framesIn: 1, dropped: 0, memOfficialBytes: 4 << 20, memOfficialBasis: 'pss', memPrivateBytes: 3 << 20, heapLiveBytes: 500000, cpuMs: 100 }));
+  await new Promise((r) => setImmediate(r));
+  t = 2000;
+  spawned[0].stdout.write(json(4, { framesIn: 2, dropped: 0, memOfficialBytes: 4 << 20, memPrivateBytes: 3 << 20, heapLiveBytes: 500000, cpuMs: 150 }));
+  await new Promise((r) => setImmediate(r));
+  assert.equal(session.workerStats.cpuPercent, 5);
+  assert.equal(session.workerStats.memPrivateBytes, 3 << 20);
+  spawned[0].stdout.write(json(4, { framesIn: 3, memOfficialBytes: -5, cpuMs: 'x' }));
+  await new Promise((r) => setImmediate(r));
+  assert.equal(session.workerStats.memOfficialBytes, null, 'invalid numbers are dropped');
   session.stop();
 });

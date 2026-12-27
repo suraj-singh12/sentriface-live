@@ -10,6 +10,13 @@ description = "Per-camera ingest worker for the SentriFace Live prototype. Forwa
 name = "sentriface-live-camera"
 path = "src/main.rs"
 
+# Bench and qualification helper: memory and CPU of other processes of the same
+# user (macOS physical footprint is not available from Electron). Never handles
+# camera data.
+[[bin]]
+name = "sentriface-live-probe"
+path = "src/probe.rs"
+
 [dependencies]
 retina = "=0.4.21"
 tokio = { version = "1", features = ["rt", "macros", "io-std", "io-util", "time", "process", "net", "sync"] }
@@ -24,7 +31,7 @@ anyhow = "1"
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Security"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Security", "Win32_System_ProcessStatus"] }
 
 [profile.release]
 opt-level = 3

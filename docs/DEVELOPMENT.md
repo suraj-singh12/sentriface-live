@@ -56,3 +56,10 @@ Generated output (`dist/`, `worker/target/`) is never committed.
 | GitHub | Read access to Edge. Repository creation for `sentriface-live` refused (HTTP 403); the owner then created it (public). Branch pushes, issues, PRs and Actions work through the REST API |
 | Hosted runners | `windows-latest` (Windows Server 2025 build 26100, AMD EPYC 7763, 4 vCPU, 16 GiB, Hyper-V video adapter, no GPU), `macos-15` (Apple M1 virtual, 3 vCPU, 7 GiB, Metal), `ubuntu-24.04` (AMD EPYC 7763, 4 vCPU, 16 GiB, no GPU). Free for public repositories |
 | Limits | One command may run at most 30 minutes; background processes do not survive between commands |
+
+## Qualification kit (SL-A01b preparation)
+
+- Headless: `node qualify/engine.mjs check | run --profile quick|full|hour|day | list | cleanup | demo` (add `--json` for machine-readable events). Results go to `results/` (git-ignored); set `SFL_RESULTS_DIR` to use another folder.
+- Console: `npx electron qualify/console/main.cjs` (set `SFL_NODE` to the Node binary the engine should use).
+- Build a kit ZIP: `node scripts/kit/build-kit.mjs --platform darwin-arm64|win32-x64 --bin DIR_WITH_WORKER_AND_PROBE --out downloads`. CI builds the binaries in the `campaign` job.
+- Tests: `node --test tests/unit/qualify.test.mjs`; console end to end: `npx electron tests/e2e/console-harness.cjs OUT tour` (or `cancel`).

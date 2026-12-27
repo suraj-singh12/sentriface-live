@@ -1,5 +1,7 @@
 # GitHub issues and pull request · original texts
 
+Later objects created directly on GitHub: PR [#11](https://github.com/suraj-singh12/sentriface-live/pull/11) and issue [#12](https://github.com/suraj-singh12/sentriface-live/issues/12) (SL-A01b preparation).
+
 These texts were drafted while the repository could not be created (HTTP 403). After the owner created `suraj-singh12/sentriface-live` (public), they were opened on 26 December 2026 as issues [#1](https://github.com/suraj-singh12/sentriface-live/issues/1) (master), [#2](https://github.com/suraj-singh12/sentriface-live/issues/2) SL-F01 (closed), [#3](https://github.com/suraj-singh12/sentriface-live/issues/3) SL-A01a, [#4](https://github.com/suraj-singh12/sentriface-live/issues/4) SL-A01b, [#5](https://github.com/suraj-singh12/sentriface-live/issues/5) SL-A02, [#6](https://github.com/suraj-singh12/sentriface-live/issues/6) SL-A03, [#7](https://github.com/suraj-singh12/sentriface-live/issues/7) SL-A04, [#8](https://github.com/suraj-singh12/sentriface-live/issues/8) SL-A05 and [#9](https://github.com/suraj-singh12/sentriface-live/issues/9) SL-A06, and pull request [#10](https://github.com/suraj-singh12/sentriface-live/pull/10). **The issues on GitHub are the live record**; this file keeps the original texts. [scripts/github-bootstrap.sh](../../scripts/github-bootstrap.sh) is not needed any more and must not be run against the existing repository (it would create duplicates). Each block between `<!-- issue:… -->` markers is one issue body.
 
 <!-- issue:master title:SentriFace Live · master tracker -->

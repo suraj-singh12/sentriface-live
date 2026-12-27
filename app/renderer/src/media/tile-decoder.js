@@ -5,6 +5,7 @@
 // dropped until the next key frame. Nothing is stored.
 import { readStamp, stampGeometry, unwrapWallMs } from '../../../../shared/stamp.js';
 import { WebGLPainter, createPainter } from './painters.js';
+import { StampBuffers } from './stamp-buffer.js';
 
 // Absorb short stalls: each overflow forces a wait for the next key frame (up to
 // one GOP of frozen video), so the bound is set by latency, not by a tiny count.
@@ -18,6 +19,31 @@ function now() {
   return Date.now();
 }
 
+// One animation-frame loop for every tile in 'vsync' presentation. Each tile paints
+// at most one frame per display refresh and holds at most two decoded frames; when
+// a third arrives the oldest is closed unpainted (counted as superseded), so a
+// burst after a stall never shows stale video. Normal jitter, where two frames land
+// within one refresh, does not drop anything.
+const vsyncTiles = new Set();
+let vsyncHandle = null;
+function vsyncLoop() {
+  vsyncHandle = null;
+  for (const tile of vsyncTiles) tile.flushPending();
+  if (vsyncTiles.size) vsyncHandle = requestAnimationFrame(vsyncLoop);
+}
+function vsyncAdd(tile) {
+  vsyncTiles.add(tile);
+  if (vsyncHandle === null) vsyncHandle = requestAnimationFrame(vsyncLoop);
+}
+
+// Every live tile, so that all of them can be revived when the window is shown again.
+const allTiles = new Set();
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') for (const tile of allTiles) tile.revive();
+  });
+}
+
 class Ring {
   constructor(size) { this.size = size; this.values = []; }
   push(v) { this.values.push(v); if (this.values.length > this.size) this.values.shift(); }
@@ -25,7 +51,7 @@ class Ring {
 }
 
 export class TileDecoder {
-  constructor({ canvas, cameraId, measure = false, painter = '2d', preference = 'no-preference', onState = () => {}, onConfig = () => {}, onUnsupported = () => {} }) {
+  constructor({ canvas, cameraId, measure = false, painter = '2d', preference = 'no-preference', presentation = 'immediate', onState = () => {}, onConfig = () => {}, onUnsupported = () => {} }) {
     this.canvas = canvas;
     this.cameraId = cameraId;
     this.measure = measure;
@@ -34,6 +60,11 @@ export class TileDecoder {
     // Report the painter actually in use: WebGL falls back to 2D when unavailable.
     this.painterKind = this.painter instanceof WebGLPainter ? 'webgl' : '2d';
     this.requestedPainter = painter;
+    this.presentation = presentation === 'vsync' ? 'vsync' : 'immediate';
+    this.pendingFrames = [];
+    if (this.presentation === 'vsync') vsyncAdd(this);
+    this.revives = 0;
+    allTiles.add(this);
     this.onState = onState;
     this.onConfig = onConfig;
     this.onUnsupported = onUnsupported;
@@ -50,10 +81,12 @@ export class TileDecoder {
     this.firstPresentedAt = null;
     this.openedAt = now();
     this.pendingAcks = 0;
+    this.stampBuffers = new StampBuffers();
   }
 
   freshStats() {
-    return { presented: 0, received: 0, decodeErrors: 0, droppedQueue: 0, droppedWaitingKey: 0, gaps: 0, duplicates: 0, stampMisses: 0,
+    return { presented: 0, received: 0, decodeErrors: 0, droppedQueue: 0, droppedWaitingKey: 0, gaps: 0, duplicates: 0, stampMisses: 0, superseded: 0, stampReads: 0, stampPaths: { copy: 0, canvas: 0, error: 0, format: {} }, missReasons: {}, frameInfo: null,
+      lastReadIndex: null,
       latency: new Ring(RING), workerToPaint: new Ring(RING), intervals: new Ring(RING), lastPresentAt: null, openFrames: 0, maxOpenFrames: 0 };
   }
 
@@ -94,6 +127,21 @@ export class TileDecoder {
     this.decoder = new VideoDecoder({ output: (frame) => this.present(frame), error: () => this.decodeError() });
     this.decoder.configure(config);
     this.onConfig({ ...cfg, supported: true });
+  }
+
+  // When the window is shown again, a tile that has stopped painting (no frame for
+  // a second, or a closed decoder) restarts from the next key frame with a fresh
+  // decoder. Tiles that kept playing are left alone, so showing the window never
+  // costs a key-frame wait.
+  revive() {
+    if (this.disposed || !this.config) return;
+    const stalled = this.stats.lastPresentAt === null || performance.now() - this.stats.lastPresentAt > 1000 || (this.mode === 'webcodecs' && this.decoder?.state !== 'configured');
+    if (!stalled) return;
+    this.revives += 1;
+    for (const f of this.pendingFrames.splice(0)) this.closeFrame(f);
+    if (this.mode === 'webcodecs' || this.mode === null) this.configure(this.config);
+    this.needKey = true;
+    this.port?.postMessage({ type: 'need-key' });
   }
 
   decodeError() {
@@ -138,7 +186,15 @@ export class TileDecoder {
     let bitmap;
     try { bitmap = await createImageBitmap(new Blob([msg.data], { type: 'image/jpeg' })); } catch { this.stats.decodeErrors += 1; return; }
     if (this.disposed) { bitmap.close(); return; }
-    this.paint(bitmap, bitmap.width, bitmap.height, msg.recv, null);
+    const paintedAt = this.paint(bitmap, bitmap.width, bitmap.height, msg.recv, null);
+    if (this.measure) {
+      const index = this.stats.presented;
+      const w = bitmap.width & ~1;
+      const g = stampGeometry(w, bitmap.height);
+      let read = null;
+      try { read = this.sampleViaCanvas(bitmap, w, bitmap.height, Math.min(bitmap.height, (g.height + 2) & ~1)); } catch { read = null; }
+      this.recordStamp(read, paintedAt, index);
+    }
     bitmap.close();
   }
 
@@ -146,11 +202,37 @@ export class TileDecoder {
     if (this.disposed) { frame.close(); return; }
     this.stats.openFrames += 1;
     this.stats.maxOpenFrames = Math.max(this.stats.maxOpenFrames, this.stats.openFrames);
+    if (this.presentation === 'vsync') {
+      this.pendingFrames.push(frame);
+      while (this.pendingFrames.length > 2) {
+        this.closeFrame(this.pendingFrames.shift());
+        this.stats.superseded += 1;
+      }
+      return;
+    }
+    this.show(frame);
+  }
+
+  flushPending() {
+    const frame = this.pendingFrames.shift();
+    if (!frame) return;
+    if (this.disposed) { this.closeFrame(frame); return; }
+    this.show(frame);
+  }
+
+  closeFrame(frame) {
+    this.pending?.delete(frame.timestamp);
+    frame.close();
+    this.stats.openFrames -= 1;
+  }
+
+  show(frame) {
     const recv = this.pending?.get(frame.timestamp) ?? null;
     this.pending?.delete(frame.timestamp);
     const paintedAt = this.paint(frame, frame.displayWidth, frame.displayHeight, recv, frame);
     if (this.measure && this.stats.presented % this.sampleEvery === 0) {
-      this.sampleStamp(frame, paintedAt).finally(() => { frame.close(); this.stats.openFrames -= 1; });
+      const index = this.stats.presented;
+      this.sampleStamp(frame, paintedAt, index).finally(() => { frame.close(); this.stats.openFrames -= 1; });
     } else {
       frame.close();
       this.stats.openFrames -= 1;
@@ -193,39 +275,66 @@ export class TileDecoder {
     return t;
   }
 
-  async sampleStamp(frame, paintedAt) {
+  async sampleStamp(frame, paintedAt, index) {
     const w = frame.displayWidth & ~1;
     const h = frame.displayHeight & ~1;
     const g = stampGeometry(w, h);
     const rh = Math.min(h, (g.height + 2) & ~1);
     let read = null;
+    const paths = this.stats.stampPaths;
+    const key = String(frame.format ?? 'none');
+    // Geometry and colour description of the first measured frame, for diagnosing
+    // unreadable stamps on hardware decoders (R-13). Numbers and enum strings only.
+    if (!this.stats.frameInfo) {
+      const v = frame.visibleRect;
+      const cs = frame.colorSpace;
+      this.stats.frameInfo = { format: frame.format ?? null, coded: [frame.codedWidth, frame.codedHeight], display: [frame.displayWidth, frame.displayHeight],
+        visible: v ? [v.x, v.y, v.width, v.height] : null, fullRange: cs?.fullRange ?? null, matrix: cs?.matrix ?? null, transfer: cs?.transfer ?? null };
+    }
+    if (Object.keys(paths.format).length < 8 || key in paths.format) paths.format[key] = (paths.format[key] || 0) + 1;
     try {
       const format = frame.format;
       if (format && /^(I420|I420A|I422|I444|NV12)/.test(format)) {
         const high = /P1[02]$/.test(format);
         const rect = { x: 0, y: 0, width: w, height: rh };
-        const buf = new Uint8Array(frame.allocationSize({ rect }));
-        const layout = await frame.copyTo(buf, { rect });
+        const buf = this.stampBuffers.take(frame.allocationSize({ rect }));
+        let layout;
+        try { layout = await frame.copyTo(buf, { rect }); } catch (error) { this.stampBuffers.give(buf); throw error; }
         const { offset, stride } = layout[0];
         const sample = high
           ? (x, y) => ((buf[offset + y * stride + x * 2] | (buf[offset + y * stride + x * 2 + 1] << 8)) >> 2)
           : (x, y) => buf[offset + y * stride + x];
-        read = readStamp((x, y) => (sample(x, y) - 16) * 255 / 219, w, h);
+        try { read = readStamp((x, y) => (sample(x, y) - 16) * 255 / 219, w, h, this.stats.missReasons); } finally { this.stampBuffers.give(buf); }
+        paths.copy += 1;
       } else {
         read = this.sampleViaCanvas(frame, w, h, rh);
+        paths.canvas += 1;
       }
     } catch {
-      try { read = this.sampleViaCanvas(frame, w, h, rh); } catch { read = null; }
+      paths.error += 1;
+      try { read = this.sampleViaCanvas(frame, w, h, rh); paths.canvas += 1; } catch { read = null; }
     }
-    if (!read) { this.stats.stampMisses += 1; return; }
+    this.recordStamp(read, paintedAt, index);
+  }
+
+  // A frame whose stamp cannot be read is painted but unmeasured: it is counted as
+  // a stamp miss, never as a dropped frame. Gaps are source frames that were never
+  // painted: the counter advance minus the frames painted since the last read.
+  recordStamp(read, paintedAt, index) {
+    const s = this.stats;
+    if (!read) { s.stampMisses += 1; return; }
+    s.stampReads += 1;
     const source = unwrapWallMs(read.wallMs32, paintedAt);
-    this.stats.latency.push(paintedAt - source);
-    if (this.lastFrameCounter !== null) {
+    s.latency.push(paintedAt - source);
+    if (this.lastFrameCounter !== null && s.lastReadIndex !== null) {
       const delta = read.frame - this.lastFrameCounter;
-      if (delta === 0) this.stats.duplicates += 1;
-      else if (delta > 1 && delta < 10_000) this.stats.gaps += delta - 1;
+      const painted = index - s.lastReadIndex;
+      if (delta === 0) s.duplicates += 1;
+      else if (delta > 0 && delta < 10_000) s.gaps += Math.max(0, delta - painted);
+      // A negative delta is a looped replay fixture or a restarted source: no gap is inferred.
     }
     this.lastFrameCounter = read.frame;
+    s.lastReadIndex = index;
   }
 
   sampleViaCanvas(frame, w, h, rh) {
@@ -234,7 +343,7 @@ export class TileDecoder {
     const ctx = this.probe.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(frame, 0, 0, w, rh, 0, 0, w, rh);
     const data = ctx.getImageData(0, 0, w, rh).data;
-    return readStamp((x, y) => { const i = (y * w + x) * 4; return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]; }, w, h);
+    return readStamp((x, y) => { const i = (y * w + x) * 4; return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]; }, w, h, this.stats.missReasons);
   }
 
   // Report and reset the interval measurements. Counters stay cumulative.
@@ -243,7 +352,8 @@ export class TileDecoder {
     return {
       cameraId: this.cameraId, codec: this.config?.codec ?? null, kind: this.config?.kind ?? null, engine: this.config?.engine ?? null,
       painter: this.painterKind, requestedPainter: this.requestedPainter, preference: this.preference, presented: s.presented, received: s.received, decodeErrors: s.decodeErrors, droppedQueue: s.droppedQueue,
-      droppedWaitingKey: s.droppedWaitingKey, gaps: s.gaps, duplicates: s.duplicates, stampMisses: s.stampMisses, openFrames: s.openFrames,
+      droppedWaitingKey: s.droppedWaitingKey, gaps: s.gaps, duplicates: s.duplicates, stampMisses: s.stampMisses, stampReads: s.stampReads, stampPaths: { ...s.stampPaths, format: { ...s.stampPaths.format } }, missReasons: { ...s.missReasons }, frameInfo: s.frameInfo, superseded: s.superseded, sourceFrame: this.lastFrameCounter,
+      presentation: this.presentation, revives: this.revives, decoderState: this.decoder?.state ?? null, visibility: typeof document !== 'undefined' ? document.visibilityState : null, openFrames: s.openFrames,
       maxOpenFrames: s.maxOpenFrames, decodeQueueSize: this.decoder?.decodeQueueSize ?? 0, size: this.lastSize,
       latency: s.latency.drain().map((v) => Math.round(v * 10) / 10), workerToPaint: s.workerToPaint.drain().map((v) => Math.round(v * 10) / 10),
       intervals: s.intervals.drain().map((v) => Math.round(v * 10) / 10), firstPresentedAt: this.firstPresentedAt,
@@ -261,6 +371,9 @@ export class TileDecoder {
   // Stop decoding, release every frame and wipe the surface. Used on unmount and lock.
   dispose() {
     this.disposed = true;
+    vsyncTiles.delete(this);
+    allTiles.delete(this);
+    for (const f of this.pendingFrames.splice(0)) this.closeFrame(f);
     this.closeDecoder();
     try { this.port?.close(); } catch { /* closed */ }
     this.port = null;

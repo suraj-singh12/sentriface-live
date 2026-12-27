@@ -5,6 +5,7 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { MjpegServer } from "./mjpeg-rtsp.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, "..");
@@ -35,12 +36,21 @@ async function download(url, dest) {
   fs.writeFileSync(dest, Buffer.from(await response.arrayBuffer()));
 }
 
-function extract(archive, into) {
+function extract(archive, into, member = null) {
   fs.mkdirSync(into, { recursive: true });
   if (archive.endsWith(".zip") || archive.endsWith(".whl")) {
     if (process.platform === "win32") {
+      // Windows' own tar.exe extracts just the binary we need. Expanding the whole
+      // FFmpeg archive exceeds the 260-character path limit in a Downloads folder.
+      const tar = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe");
+      if (fs.existsSync(tar)) {
+        execFileSync(tar, ["-xf", archive, "-C", into, ...(member ? [member] : [])], { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+        return;
+      }
       execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
-        `Expand-Archive -LiteralPath '${archive}' -DestinationPath '${into}' -Force`], { stdio: "ignore" });
+        `Expand-Archive -LiteralPath '${archive}' -DestinationPath '${into}' -Force`], { stdio: "ignore",
+        // Not PowerShell 7's module path: Windows PowerShell 5.1 then cannot find Expand-Archive.
+        env: Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toLowerCase() !== "psmodulepath")) });
     } else {
       execFileSync("unzip", ["-q", "-o", archive, "-d", into], { stdio: "ignore" });
     }
@@ -72,7 +82,7 @@ async function ensureTool(name) {
   if (!fs.existsSync(archive) || sha256File(archive) !== entry.sha256) await download(entry.url, archive);
   const digest = sha256File(archive);
   if (digest !== entry.sha256) throw new Error(`${name} archive checksum mismatch: ${digest}`);
-  extract(archive, dir);
+  extract(archive, dir, entry.binary || null);
   found = locate();
   if (!found) throw new Error(`${name} binary missing after extraction`);
   if (process.platform !== "win32") fs.chmodSync(found, 0o755);
@@ -122,7 +132,14 @@ export class Lab {
   }
 
   url(id) {
+    // MJPEG cameras are served by the lab's own RFC 2435 fixture (MediaMTX rejects FFmpeg's packets).
+    if (this.cameras.get(id)?.spec.codec === "mjpeg" && this.mjpeg) return this.mjpeg.url(id);
     return `rtsp://127.0.0.1:${this.port}/${id}`;
+  }
+
+  // Path of a camera's optional substream (same pictures, lower resolution).
+  subUrl(id) {
+    return `rtsp://127.0.0.1:${this.port}/${id}-sub`;
   }
 
   async start() {
@@ -151,11 +168,12 @@ export class Lab {
     this.server.stdout.on("data", (c) => this.log(`[mediamtx] ${c.toString().trim()}`));
     this.server.stderr.on("data", (c) => this.log(`[mediamtx] ${c.toString().trim()}`));
     await waitFor(async () => (await rtspStatus(`rtsp://127.0.0.1:${this.port}/probe`, 500)) > 0, 15000, "MediaMTX did not start");
+    this.mjpeg = await new MjpegServer({ ffmpeg: this.runtime.ffmpeg, log: this.log }).start();
     return this;
   }
 
   addCamera(id, options) {
-    const spec = { id, number: options.number ?? this.cameras.size + 1, codec: "h264", profile: "", gop: 2, bframes: 0, ...PRESETS[options.preset || "720p25"], ...options };
+    const spec = { id, number: options.number ?? this.cameras.size + 1, codec: "h264", profile: "", gop: 2, bframes: 0, substream: false, replay: false, ...PRESETS[options.preset || "720p25"], ...options };
     this.cameras.set(id, { spec, proc: null, events: [] });
     return spec;
   }
@@ -165,11 +183,21 @@ export class Lab {
     if (!cam) throw new Error(`Unknown synthetic camera ${id}`);
     if (cam.proc) return cam;
     const s = cam.spec;
+    if (s.replay) return this.startReplay(id, cam);
+    if (s.codec === "mjpeg") {
+      const stream = this.mjpeg.startStream(id, s);
+      cam.proc = stream.gen;
+      cam.events = stream.events;
+      cam.startedAt = Date.now();
+      stream.gen.on("exit", () => { if (cam.proc === stream.gen) cam.proc = null; });
+      return cam;
+    }
     const args = [path.join(HERE, "generator.mjs"), "--cam", String(s.number), "--width", String(s.width), "--height", String(s.height),
       "--fps", String(s.fps), "--codec", s.codec, "--gop", String(s.gop), "--bframes", String(s.bframes),
       "--url", this.url(id), "--ffmpeg", this.runtime.ffmpeg];
     if (s.profile) args.push("--profile", s.profile);
     if (s.bitrate) args.push("--bitrate", s.bitrate);
+    if (s.substream) args.push("--sub-url", this.subUrl(id));
     const proc = spawn(process.execPath, args, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
     cam.proc = proc;
     cam.startedAt = Date.now();
@@ -179,7 +207,11 @@ export class Lab {
       let i;
       while ((i = buf.indexOf("\n")) >= 0) {
         const line = buf.slice(0, i); buf = buf.slice(i + 1);
-        try { cam.events.push(JSON.parse(line)); } catch { /* ignore */ }
+        try {
+          cam.events.push({ ...JSON.parse(line), receivedAt: Date.now() });
+          // Bounded: a 24-hour run sends a record every 5 s per camera; only recent ones are read.
+          if (cam.events.length > 500) cam.events.splice(0, cam.events.length - 500);
+        } catch { /* ignore */ }
       }
     });
     proc.stderr.on("data", (c) => this.log(`[gen ${id}] ${c.toString().trim()}`));
@@ -187,13 +219,58 @@ export class Lab {
     return cam;
   }
 
+  // Replay mode: a pre-encoded, looped fixture is published with stream copy, so the
+  // lab spends almost no CPU on encoding. The frame stamps were written when the
+  // fixture was made, so replay measures delivery and smoothness but NOT latency.
+  fixturePath(spec) {
+    const key = createHash("sha256").update(JSON.stringify([spec.number, spec.width, spec.height, spec.fps, spec.codec, spec.profile, spec.gop, spec.bframes, spec.bitrate || ""])).digest("hex").slice(0, 16);
+    return path.join(RUNTIME_DIR, "fixtures", `cam${spec.number}-${spec.width}x${spec.height}-${spec.fps}-${spec.codec}-${key}.ts`);
+  }
+
+  async prepareReplay(seconds = 10) {
+    for (const cam of this.cameras.values()) {
+      const s = cam.spec;
+      if (!s.replay) continue;
+      const file = this.fixturePath(s);
+      if (fs.existsSync(file) && fs.statSync(file).size > 0) continue;
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      const tmp = `${file}.part`;
+      const args = [path.join(HERE, "generator.mjs"), "--cam", String(s.number), "--width", String(s.width), "--height", String(s.height),
+        "--fps", String(s.fps), "--codec", s.codec, "--gop", String(s.gop), "--bframes", String(s.bframes), "--duration", String(seconds),
+        "--file", tmp, "--ffmpeg", this.runtime.ffmpeg];
+      if (s.profile) args.push("--profile", s.profile);
+      if (s.bitrate) args.push("--bitrate", s.bitrate);
+      await new Promise((resolve, reject) => {
+        const p = spawn(process.execPath, args, { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+        let err = "";
+        p.stderr.on("data", (c) => { err += c; });
+        p.on("exit", (code) => (code === 0 && fs.existsSync(tmp) ? resolve() : reject(new Error(`fixture generation failed: ${err.slice(-200)}`))));
+      });
+      fs.renameSync(tmp, file);
+    }
+  }
+
+  startReplay(id, cam) {
+    const file = this.fixturePath(cam.spec);
+    if (!fs.existsSync(file)) throw new Error(`Replay fixture for ${id} missing: call prepareReplay() first`);
+    const proc = spawn(this.runtime.ffmpeg, ["-hide_banner", "-loglevel", "error", "-nostdin", "-re", "-stream_loop", "-1", "-i", file,
+      "-map", "0:v:0", "-c", "copy", "-f", "rtsp", "-rtsp_transport", "tcp", this.url(id)], { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+    cam.proc = proc;
+    cam.startedAt = Date.now();
+    proc.stderr.on("data", (c) => this.log(`[replay ${id}] ${c.toString().trim()}`));
+    proc.on("exit", () => { if (cam.proc === proc) cam.proc = null; });
+    return cam;
+  }
+
   async waitReady(id, timeoutMs = 20000) {
     const auth = this.credentials;
     await waitFor(async () => (await rtspStatus(this.url(id), 800, auth)) === 200, timeoutMs, `Synthetic camera ${id} did not publish`);
+    if (this.cameras.get(id)?.spec.substream) await waitFor(async () => (await rtspStatus(this.subUrl(id), 800, auth)) === 200, timeoutMs, `Synthetic camera ${id} substream did not publish`);
   }
 
   stopCamera(id) {
     const cam = this.cameras.get(id);
+    if (cam?.spec.codec === "mjpeg" && this.mjpeg) { this.mjpeg.stopStream(id); cam.proc = null; return; }
     if (!cam?.proc) return;
     const proc = cam.proc;
     cam.proc = null;
@@ -219,6 +296,7 @@ export class Lab {
   async stop() {
     for (const id of this.cameras.keys()) this.stopCamera(id);
     if (this.server) { killTree(this.server); this.server = null; }
+    if (this.mjpeg) { await this.mjpeg.stop(); this.mjpeg = null; }
     await sleep(300);
     try { fs.rmSync(this.configPath, { force: true }); } catch { /* ignore */ }
   }

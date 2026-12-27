@@ -9,3 +9,6 @@ worker/target/
 *.log
 .DS_Store
 Thumbs.db
+# Owner qualification results and the kit's own runtimes and caches stay local.
+results/
+.kit/

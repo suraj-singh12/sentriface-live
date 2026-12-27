@@ -1,0 +1,15 @@
+body { display: flex; flex-direction: column; height: 100vh; background: var(--sf-bg); }
+.cam-bar { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--sf-line); background: var(--sf-surface); }
+.spacer { flex: 1; }
+.cam-off, .cam-on { font-size: 12.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+.cam-off { background: var(--sf-sunken); color: var(--sf-muted); }
+.cam-on { background: var(--sf-critical); color: #fff; }
+.seg { display: inline-flex; border: 1px solid var(--sf-line-strong); border-radius: var(--sf-radius); overflow: hidden; }
+.seg button { all: unset; padding: 0 12px; height: 30px; cursor: pointer; color: var(--sf-text); }
+.seg button[aria-pressed="true"] { background: var(--sf-accent); color: #fff; }
+.seg button:focus-visible { outline: 2px solid var(--sf-focus); }
+.cam-note { margin: 0; padding: 8px 14px; font-size: 12.5px; color: var(--sf-muted); }
+.cam-grid { flex: 1; display: grid; gap: 6px; padding: 6px; min-height: 0; }
+.cam-grid.g1 { grid-template-columns: 1fr; } .cam-grid.g2 { grid-template-columns: 1fr 1fr; } .cam-grid.g4 { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.cam-grid video { width: 100%; height: 100%; object-fit: contain; background: #000; border-radius: 6px; min-height: 0; }
+.cam-stats { padding: 8px 14px; font: 12.5px ui-monospace, Menlo, Consolas, monospace; color: var(--sf-muted); border-top: 1px solid var(--sf-line); }

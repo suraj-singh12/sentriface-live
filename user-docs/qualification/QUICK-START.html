@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>SentriFace Live qualification kit · quick start</title>
+<style>
+:root{--ink:#1c1c1a;--muted:#5c5c57;--line:#e2e2de;--bg:#f5f5f4;--card:#fff;--accent:#0a5f55;--soft:#e3f1ee}
+@media (prefers-color-scheme:dark){:root{--ink:#f1f1ee;--muted:#a8a8a2;--line:#33332f;--bg:#161615;--card:#1f1f1d;--accent:#5cc2b2;--soft:#1d302c}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 -apple-system,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:980px;margin:0 auto;padding:24px 18px 40px}h1{font-size:24px;margin:0 0 4px;color:var(--accent)}h2{font-size:17px;margin:0 0 8px}
+.lede{color:var(--muted);margin:0 0 16px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+ol{margin:0;padding-left:20px}li{margin:4px 0}.note{background:var(--soft);border-radius:10px;padding:10px 14px;margin-top:14px}code{font:13px ui-monospace,Menlo,Consolas,monospace}
+table{border-collapse:collapse;width:100%;margin-top:6px;font-size:14px}td{border-top:1px solid var(--line);padding:5px 6px;vertical-align:top}
+@media (max-width:720px){.cols{grid-template-columns:1fr}}@media print{body{background:#fff}.card{break-inside:avoid}}
+</style></head><body><main>
+<h1>SentriFace Live qualification kit · quick start</h1>
+<p class="lede">Measures how SentriFace Live plays synthetic test cameras on this computer and produces a report you can share. No administrator password, nothing installed outside this folder, nothing recorded or uploaded.</p>
+<div class="cols">
+<div class="card"><h2>Mac (Apple Silicon)</h2><ol>
+<li>Unzip the kit. Connect the charger.</li>
+<li><b>Right-click</b> <code>Test-SentriFace-Live.command</code> → <b>Open</b> → <b>Open</b> (first time only).</li>
+<li>Wait for the one-time setup (5–10 min, about 650 MB).</li>
+<li>In the window that opens: <b>1 Check</b>, then <b>3 Quick</b>, then <b>4 Full</b>, then <b>5 One hour</b>. Or, for this revision in about 20 minutes: right-click <code>Run-Full-Qualification.command</code> → <b>Open</b>, press Return.</li>
+<li>Do not use the Mac while a test runs.</li>
+<li><b>Open the report</b>, then <b>Show the results ZIP</b> and send the ZIP to the engineer.</li></ol></div>
+<div class="card"><h2>Windows 11 (x64)</h2><ol>
+<li>Right-click the ZIP → <b>Extract All…</b> to a short folder such as <code>C:\SentriFace-Kit</code>. Plug in the power.</li>
+<li>Double-click <code>Test-SentriFace-Live.cmd</code>. If asked: <b>More info → Run anyway</b>, or <b>Run</b>.</li>
+<li>Wait for the one-time setup (5–10 min, about 650 MB).</li>
+<li>Everything, unattended (about 26 hours, one ZIP at the end): double-click <code>Run-Full-Qualification.cmd</code> and press Enter. Or step by step in the menu: <b>1 Check</b>, <b>3 Quick</b>, <b>4 Full</b>, <b>5 One hour</b>.</li>
+<li>Do not use the PC while a test runs. If it restarts, start the same file again: it continues.</li>
+<li><b>Open the report</b>, then <b>Show the results ZIP</b> and send the ZIP to the engineer.</li></ol></div>
+</div>
+<div class="card" style="margin-top:14px"><h2>The menu</h2><table>
+<tr><td>1 Check computer compatibility</td><td>1 min</td><td>3 Quick qualification</td><td>about 6 min</td></tr>
+<tr><td>2 Open Live demonstration</td><td>try it, nothing measured</td><td>4 Full performance qualification</td><td>about 35 min</td></tr>
+<tr><td>5 One-hour stability test</td><td>about 1 hour</td><td>6 Extended 24-hour stability test</td><td>overnight, on mains power</td></tr>
+<tr><td>7 Optional built-in camera test</td><td>your choice; video only, nothing saved</td><td>8 View and export results · 9 Stop and clean up</td><td></td></tr>
+</table></div>
+<p class="note"><b>Expect PARTIAL, not PASS, on a Mac:</b> macOS gives no hardware-decoder evidence without an administrator password, and a quick test never covers everything. The report lists exactly what is still open.</p>
+<p class="note"><b>Stopping:</b> <i>Stop the test</i> keeps everything measured so far. After a crash, restart or sleep, open the kit and choose <b>9 Stop and clean up</b>; the partial results are kept. Full guides: <code>user-docs/qualification/MAC.md</code>, <code>WINDOWS.md</code> and <code>RESULTS.md</code>.</p>
+</main></body></html>
