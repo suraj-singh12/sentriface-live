@@ -56,6 +56,10 @@ Unchanged from SL-A01a. The overall verdict is PASS only when every mandatory ta
 
 Quick and Full: every measured target met, including memory (362.8 MiB) and 4 × 1080p smoothness. One hour: no lost frames, stall or crash; mixed workload, PARTIAL. Hardware decoding: PARTIAL by design. Open: the cause of the H.265 stamp misses. Details: [M3 analysis](https://github.com/suraj-singh12/sentriface-live/blob/evidence/sl-a01b-prep/evidence/sl-a01b-prep/m3-owner-2026-12-27/README.md).
 
+## Windows status (27 December 2026)
+
+Physical Quick at `9793bd8` on an AMD Ryzen 5 5600H (Windows qualification agent): every tested target PASS; Full interrupted, so no Full result. Windows Complete kit at `daf4ed0` verified on a hosted runner and named in the READY handoff record `records/live-windows-ready.json` (private). Physical Windows Complete: NOT EXECUTED.
+
 ## Unattended run
 
 `Run-Full-Qualification.cmd` (Windows Complete) or `.command` (Mac Essential) runs the stages in order and ends with one consolidated ZIP (D-L36); for Codex on the Windows PC see [CODEX-WINDOWS](../user-docs/qualification/CODEX-WINDOWS.md). Targets and verdict rules are unchanged.

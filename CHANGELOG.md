@@ -14,6 +14,9 @@ Unreleased engineering history. There are no releases.
 ### Changed
 - The Codex handoff reads the current kit from the private machine-readable record `records/live-windows-ready.json`. The hosted final-kit job runs the handoff's exact steps.
 
+### Verified
+- Kits at `daf4ed0`. Hosted final-kit run 52156719991 passed on the first attempt; evidence `evidence/sl-a01b-prep/final-kit-r4/`. Handoff record READY.
+
 ## SL-A01b · unattended qualification · 27 December 2026
 
 ### Fixed (later the same day)

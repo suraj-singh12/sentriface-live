@@ -4,6 +4,34 @@
 
 This is the live tracker. It follows the [Live Project Tracker Standard](SOP.md#live-project-tracker-standard-adopted-from-sentriface-edge). Add new dated entries above older ones and keep the older ones.
 
+## Live tracker · 27 December 2026 · final pre-physical pass: audit L1 and L2 fixed, Windows kit READY
+
+**Verdict.** Pre-physical engineering is finished. The Windows Complete kit at `daf4ed0` passed the hosted final-kit verification on the first attempt, including the Windows agent's exact download and command. The handoff record `records/live-windows-ready.json` (private `sentriface-research-assets`, branch `handoff/agent-transfers`) is **READY** and read back byte-identical. The physical run is not started; that is the owner's decision.
+
+**Ledger**
+- Independent Linux audit ([register](https://github.com/suraj-singh12/sentriface-live/blob/778a7e162f04046bdb5c6a73c5c33f1914044f84/audit/2026-12-27-linux/defect-register.md)):
+  - L1: non-loopback IPv6 replaced in every export (D-L45);
+  - L2 and every equivalent check: a check passes only on measured evidence; missing, partial, unsupported, interrupted and failed are separate states (D-L46).
+- Final review across #11 and #14 found and fixed: locks defeated by PID reuse after a restart, the telemetry sampler outliving a crashed engine, unbounded laboratory events, a minute without tiles counted as video, the sleep banner (D-L47). Deterministic regression tests for each; 94/94 unit tests, smoke, console tour and cancel, Rust tests.
+- Hosted final-kit run 52156719991 (Windows only, `bench/sl-a01b-finalkit-r5-winonly`): **PASS**, no correction round used.
+  - Fresh extraction; setup through Windows PowerShell 5.1 (inherited PowerShell 7 module path), PowerShell 7 and CMD; damaged binary refused.
+  - Accelerated fixtures through the launcher: stop, crash and resume, transient failure retried once, measured FAIL not retried, lock interruption gating the 24-hour stage, damaged results ZIP rejected, no address in any ZIP, 0 processes left over.
+  - The Windows agent's steps: `gh run download` of the run's own artifact into `C:\SentriFace-Kit`, the command taken from `CODEX-WINDOWS.md` under Windows PowerShell 5.1, damaged kit refused, detached start, `--stop`, ZIP verified.
+  - Detached rehearsal with the real bench: 8 stages, 106 files verified.
+- Kits at `daf4ed0`: Windows Complete `74b33bfc…80d6` (artifact 17994413213, until 26 Jan 2027); Mac Essential `a8d9837a…61b8`, built locally with the CI macOS binaries (`worker/` tree `e629d73` unchanged). The 148 source files in the Windows kit match `daf4ed0`.
+- PR CI at `daf4ed0` (run 52156721467): Windows, Ubuntu and macOS passed (macOS re-run once after the runner was not acquired).
+- Evidence: `evidence/sl-a01b-prep/final-kit-r4/` at `469830d`, read back (78 files).
+- Not preserved permanently: the kit bytes. A private draft (499935943) was created, but the asset upload was refused from this sandbox (`uploads.github.com` HTTP 401). The record says so and becomes BLOCKED when the artifact expires.
+
+**Documentation after the tested revision.** Commits after `daf4ed0` on #14 change documentation only (`docs/`, `CHANGELOG.md`). The delivered kit is the tested artifact and does not change.
+
+**Integration (D-L44).** Unchanged: merge #11 (`fa07f3a`) with a merge commit, then #14. #13 (docs, `AGENTS.md`) is independent and may go before or after.
+
+**Next**
+- Owner: decide when the Windows agent starts the run; it then follows the record alone (about 26 hours, one ZIP).
+- Owner: authorise #11, then #14; #13 separately.
+- Engineering agent: verify the returned ZIP and accept it onto `evidence/sl-a01b`.
+
 ## Live tracker · 27 December 2026 · Windows launcher fixed, final kits delivered
 
 **Verdict.** The unattended qualification is finished and verified on a hosted Windows runner. The next step needs the Windows PC. Windows Complete and Mac Essential kits are delivered at `279561e`.
