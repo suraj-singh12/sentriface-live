@@ -1,0 +1,18 @@
+{
+  "tag": "temp-live-quick-9793bd81-windows-x64-20261227",
+  "archive": {
+    "name": "SentriFace-Live-results-2026-12-27T15-44-33-quick.zip",
+    "bytes": 841260,
+    "sha256": "44717d0495d923633d872a98d6e1b126aa8319baa9905fdc9f9b41caad6daecb"
+  },
+  "revisions": {
+    "live": "9793bd812844b718a4589f3cbc4f7e7f35a7ef77"
+  },
+  "limitations": "Partial Quick run. Full interrupted. Live remains paused.",
+  "producer": "Windows qualification agent",
+  "consumer": "Authorised engineering and owner agents",
+  "cleanup": "Retain originals and drafts until independent verification and explicit owner approval. No automatic cleanup.",
+  "inventory": "https://github.com/suraj-singh12/sentriface-research-assets/blob/15de99997fed9676d74d69e1bc9a67124990ff7e/evidence/sentriface/windows-20261227/153024Z/inventory/transfers.json",
+  "inventory_item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/SentriFace-Live-results-2026-12-27T15-44-33-quick.zip",
+  "target": "handoff/agent-transfers"
+}
