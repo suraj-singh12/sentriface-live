@@ -44,6 +44,8 @@ app.whenReady().then(async () => {
     if (scenario === 'tour') {
       await click(win, 'Check computer compatibility');
       ok('compatibility check completes', await waitText(win, 'Details', 60000));
+      const gpuLine = await js(win, '[...document.querySelectorAll(".checks li")].map((li) => li.innerText).find((t) => t.includes("Graphics")) || ""');
+      ok('graphics and decoder details are reported', gpuLine && !gpuLine.includes('could not be queried'), gpuLine.replace(/\s+/g, ' ').slice(0, 120));
       await shot(win, 'console-02-check');
       await click(win, 'Quick qualification');
       ok('quick profile shows its duration', await waitText(win, 'Estimated duration', 5000));

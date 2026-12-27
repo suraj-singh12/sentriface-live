@@ -1,5 +1,7 @@
 # SentriFace Live · operator guide (prototype)
 
+Testing SentriFace Live on your own computer: see the [qualification kit guides](qualification/README.md).
+
 SentriFace Live shows live camera pictures on this computer. It does not record anything and has no sound.
 
 > This is a test version. It shows made-up test cameras only. Signing in with your SentriFace Edge account will come later.

@@ -50,16 +50,18 @@ test("ZIP entries round-trip with CRC and keep executable modes", () => {
 });
 
 test("the sanitizer removes personal paths, names, credentials and addresses", () => {
-  const clean = sanitizer({ kitRoot: "/Users/alice/Downloads/kit" });
+  const kit = path.resolve("/Users/alice/Downloads/kit");
+  const clean = sanitizer({ kitRoot: kit });
   const home = os.homedir();
   const user = os.userInfo().username;
   const text = [
-    "/Users/alice/Downloads/kit/results/x.json", `${home}/private/file`, `user=${user}`, `host ${os.hostname()}`,
+    `${kit}${path.sep}results${path.sep}x.json`, `${kit.replace(/\\/g, "/")}/results/y.json`, `${home}/private/file`, `user=${user}`, `host ${os.hostname()}`,
     "rtsp://admin:secret@192.168.1.20:554/stream", "password: hunter2", "loopback rtsp://127.0.0.1:8554/cam1",
     "mac 00:11:22:33:44:55", "uuid 123e4567-e89b-12d3-a456-426614174000", "driver 10.0.26100.1150",
   ].join("\n");
   const out = clean(text);
-  assert.ok(out.includes("<kit>/results/x.json"));
+  assert.ok(out.includes(`<kit>${path.sep}results${path.sep}x.json`), out);
+  assert.ok(out.includes("<kit>/results/y.json"), out);
   assert.ok(!out.includes(home) || home.length < 3);
   if (user.length >= 3) assert.ok(!out.includes(`user=${user}`));
   assert.ok(!out.includes("secret@") && !out.includes("hunter2") && !out.includes("192.168.1.20"));

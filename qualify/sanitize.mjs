@@ -22,7 +22,10 @@ export function sanitizer({ kitRoot = null, extra = [] } = {}) {
     }
   };
   // Longest first so the kit path wins over the home path that contains it.
-  for (const [value, label] of [[kitRoot, "<kit>"], [home, "<home>"], ...extra.map((e) => [e, "<redacted>"])].filter(([v]) => v).sort((a, b) => b[0].length - a[0].length)) add(path.resolve(value), label);
+  for (const [value, label] of [[kitRoot, "<kit>"], [home, "<home>"], ...extra.map((e) => [e, "<redacted>"])].filter(([v]) => v).sort((a, b) => b[0].length - a[0].length)) {
+    add(path.resolve(value), label);
+    add(value, label);
+  }
   add(user, "<user>");
   add(host, "<host>");
   if (host.includes(".")) add(host.split(".")[0], "<host>");

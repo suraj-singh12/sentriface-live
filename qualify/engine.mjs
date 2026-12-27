@@ -89,7 +89,9 @@ export async function probeGpu() {
   if (!electron) return null;
   return new Promise((resolve) => {
     const { binary, extra } = electronCommand();
-    execFile(binary, [...extra, path.join(ROOT, "qualify", "probe-gpu.cjs")], { timeout: 30_000, cwd: ROOT, env: { ...process.env, ELECTRON_RUN_AS_NODE: "" } }, (_e, stdout) => {
+    const env = { ...process.env };
+    delete env.ELECTRON_RUN_AS_NODE;
+    execFile(binary, [...extra, path.join(ROOT, "qualify", "probe-gpu.cjs")], { timeout: 30_000, cwd: ROOT, env, windowsHide: true }, (_e, stdout) => {
       const line = String(stdout || "").split("\n").find((l) => l.startsWith("@gpu "));
       try { resolve(line ? JSON.parse(line.slice(5)) : null); } catch { resolve(null); }
     });

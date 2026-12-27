@@ -35,6 +35,7 @@ app.whenReady().then(async () => {
   }
   // Read after a page has loaded: before the GPU process starts, Chromium reports software defaults.
   out.featureStatus = app.getGPUFeatureStatus();
-  process.stdout.write(`@gpu ${JSON.stringify(out)}\n`);
-  app.exit(0);
+  // Exit only after the line is written: on Windows a pipe write is asynchronous,
+  // and exiting at once lost the result in the hosted Windows kit self-test.
+  process.stdout.write(`@gpu ${JSON.stringify(out)}\n`, () => app.exit(0));
 });
