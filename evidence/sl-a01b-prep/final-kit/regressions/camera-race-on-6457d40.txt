@@ -1,0 +1,7 @@
+ok   Start is refused while the computer is locked: The computer is locked. Unlock it and press Start camera again.
+ok   unlocking does not restart the camera
+ok   Escape during activation leaves no live stream and nothing shown: {"indicator":"Camera off","shown":0,"live":0,"streams":0}
+ok   Stop while a slow camera is opening releases the stream that arrives late: {"indicator":"Camera off","shown":0,"live":0,"streams":1,"text":"Starting was cancelled. The camera is off."}
+ok   a lock during activation leaves no live stream: {"indicator":"Camera off","live":0}
+ok   explicit Start after unlocking turns the camera on, once: {"indicator":"● Camera on","live":1}
+ok   Stop releases every track

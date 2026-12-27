@@ -1,0 +1,30 @@
+{
+ "scenario": "cancel",
+ "checks": [
+  {
+   "name": "menu lists the nine steps",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "run starts and shows progress",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "other menu steps are locked during a run",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "cancelled run ends with partial results",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "report button offered after cancel",
+   "pass": true,
+   "detail": ""
+  }
+ ]
+}

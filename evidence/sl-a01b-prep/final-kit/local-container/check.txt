@@ -1,0 +1,14 @@
+NOTE  Operating system: Linux x64 (engineering only), version 6.1.193-244.421.amzn2023.x86_64
+OK    Memory: 30.8 GB installed, 28.5 GB free now
+OK    Free storage: 78.3 GB free in this folder's drive
+OK    Processor: Intel(R) Xeon(R) Platinum 8488C, 8 cores
+OK    Node.js runtime: version 24.24.0
+OK    Electron runtime: installed in this folder
+OK    Camera worker: camera worker built from source
+OK    Memory probe: present
+OK    Application interface: built
+OK    Synthetic camera laboratory: FFmpeg and MediaMTX present (test-only, checksum-verified)
+OK    Other test running: none
+NOTE  Graphics and video decoding: Chromium video decoding: disabled_software; WebGL: disabled_off
+      Video will be decoded in software, which limits how many 1080p cameras play smoothly.
+OK    Advertised decoders (not proof of use): H.264: software only; H.265: not supported; H.265 Main 10: not supported

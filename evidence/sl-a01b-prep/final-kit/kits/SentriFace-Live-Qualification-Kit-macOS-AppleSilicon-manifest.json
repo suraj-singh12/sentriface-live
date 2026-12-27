@@ -1,0 +1,17 @@
+{
+ "kind": "sentriface-live-qualification-kit",
+ "platform": "darwin-arm64",
+ "revision": "6457d40e3754527bbaca5d7e51e74a1274a5585d",
+ "builtAt": "2026-12-27T07:48:28.969Z",
+ "includes": "tracked source of this revision, launchers for this platform, prebuilt camera worker and memory probe (built from worker/ at this revision)",
+ "downloadsOnFirstStart": {
+  "node": "24.24.0 from nodejs.org, SHA-256 pinned in the launcher",
+  "electron": "45.8.2 via npm, checksum-verified by its installer",
+  "npm": "packages pinned by package-lock.json with integrity hashes",
+  "lab": "FFmpeg and MediaMTX test-only binaries, SHA-256 pinned in lab/runtime.json"
+ },
+ "binaries": {
+  "sentriface-live-camera": "afe0402b05c1f9144e6838b396f29faf6af53290efb850c37ade9f015ee9b9ad",
+  "sentriface-live-probe": "2d6162deb87b91cac31499ad6d82e355171d2251ae766156fdec4825928d13bd"
+ }
+}

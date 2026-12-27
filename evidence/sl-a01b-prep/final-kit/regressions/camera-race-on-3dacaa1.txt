@@ -1,0 +1,1 @@
+OLD CODE RESULT {"indicator":"● Camera on","shown":1,"live":1}   (3dacaa1: Start, Stop after 500 ms while a slow camera opens; camera came back on)

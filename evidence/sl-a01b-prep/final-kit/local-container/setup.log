@@ -1,0 +1,15 @@
+
+[1mStep 1 of 4 · Downloading Node.js 24.24.0 for this kit (about 50 MB, once)[0m
+
+[1mStep 2 of 4 · Installing SentriFace Live's pinned components into this folder (about 450 MB, once)[0m
+
+added 57 packages in 5s
+
+[1mBuilding the camera worker from source with Rust[0m
+    Finished `release` profile [optimized] target(s) in 25.96s
+
+[1mStep 3 of 4 · Preparing the interface[0m
+
+[1mStep 4 of 4 · Downloading the test-only camera laboratory (about 120 MB, once)[0m
+
+[1mSetup complete.[0m

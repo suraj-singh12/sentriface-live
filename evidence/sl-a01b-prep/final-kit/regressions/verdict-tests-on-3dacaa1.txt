@@ -1,0 +1,6 @@
+New tests in tests/unit/qualify.test.mjs run against qualify/acceptance.mjs from 3dacaa1:
+✖ prefer-hardware decoding alone never gives a hardware-decoding PASS
+✖ decoder telemetry from SentriFace Live's own GPU process during the window is required, per codec
+✖ no hardware decoder: H.264 fails the baseline, H.265 is unsupported
+✖ the overall verdict is never PASS while mandatory evidence is missing or inconclusive
+All four pass on 6457d40 (56 of 56 Node unit tests).
