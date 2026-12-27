@@ -21,6 +21,7 @@
 | Kits | Built by CI (`final-kit` job, branch `bench/sl-a01b-finalkit`) from the exact PR head revision, which each kit's `kit/manifest.json` records; verified there from a fresh extraction. Checksums in the delivery folder and on `evidence/sl-a01b-prep/final-kit/` |
 | Hosted runs | Campaign 52052395167 (`eb620a3`), correction round 52054844947 (`564086d`); PR CI on #11 |
 | GitHub objects | #12 created for the preparation; #4 stays open for physical qualification |
+| Preservation | Public: `evidence/sl-a01b-prep` `4966624` (index `evidence/INDEX.md`). Private: `sentriface-research-assets` branch `evidence/sentriface-live/sl-a01b` (`MANIFEST.md`: payload sizes and SHA-256, upload blocked from the Kiro sandbox), temporary branches `temp/sentriface-live/d232bce-unattended` and `temp/sentri-face-edge/i18-7ecd68b9`, empty draft releases 499808096, 499808114, 499808126. Owner M3 records: private `evidence/sentriface/m3-20261227` |
 | Edge | Read only, untouched. Last checked 27 December 2026: `main` `8b85d71c`, `dev` `94a7eca0`, `integration/standalone-desktop` `ce7ba2bc` |
 | Final kit evidence | `evidence/sl-a01b-prep/final-kit/` (previous pass) and `final-kit-r2/` (this pass: kits, checksums, macOS attempt outcome) |
 

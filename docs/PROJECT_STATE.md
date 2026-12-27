@@ -4,6 +4,26 @@
 
 This is the live tracker. It follows the [Live Project Tracker Standard](SOP.md#live-project-tracker-standard-adopted-from-sentriface-edge). Add new dated entries above older ones and keep the older ones.
 
+## Live tracker · 27 December 2026 · evidence preservation (standing owner instruction)
+
+**Verdict** · The public evidence is preserved and read back. The large payloads are **not** preserved: this sandbox's GitHub gateway refuses release-asset uploads.
+
+**Ledger**
+- Public evidence, read back by SHA-256:
+  - `evidence/sl-a01b-prep` at `4966624`: new folder `unattended/` and `evidence/INDEX.md`.
+  - `evidence/sl-a01a` at `6509ec6`.
+- Private repository `sentriface-research-assets`, read back:
+  - branch `evidence/sentriface-live/sl-a01b`, holding `MANIFEST.md` and `SHA256SUMS`;
+  - temporary branches `temp/sentriface-live/d232bce-unattended` and `temp/sentri-face-edge/i18-7ecd68b9`;
+  - three empty private draft releases: 499808096, 499808114 and 499808126.
+- Not uploaded: the delivered kits at `9793bd8`, 36 CI artifact ZIPs (these expire on GitHub after 30 days), the deliverables bundle and the temporary payloads. Their sizes and checksums are in the manifest. They exist only in the workspace.
+
+**M3** · The owner's M3 textual records are now on GitHub: private branch `evidence/sentriface/m3-20261227`, `qualification/2026-12-27/m3/records.json`, SHA-256 `d489f88f…`. They contain results.json, capacity.csv and scenarios.csv from the Quick, Full and One-hour ZIPs, plus stability.csv from the One-hour ZIP, and the source ZIP hashes; the full ZIPs are not stored. This supersedes "not received" in D-L41 for those records. The hour run stays mixed-workload evidence. Analysing them is still open.
+
+**Open defect** · `Run-Full-Qualification.cmd` failed when started from PowerShell 7 (final-kit run 52143085481): Windows PowerShell 5.1 could not find `Get-FileHash`, most likely because PowerShell 7's `PSModulePath` was passed on to it. Until this is fixed and verified, the kits at `d232bce` are not deliverable and the Codex handoff cannot be used.
+
+**Next** · Fix that defect (one correction round), then deliver the kit. An agent with working asset uploads must upload the payloads listed in the manifest and read them back.
+
 ## Live tracker · 27 December 2026 · SL-A01b unattended qualification
 
 **Verdict** · The one-click unattended qualification is built and verified with accelerated synthetic tests; the Windows physical run is the next step and needs only the owner (or Codex on the Windows PC) to start it. The owner's M3 Quick, Full and One-hour figures were reported but their ZIPs never reached the workspace, so they stay mixed-workload, owner-reported and unverified (D-L41); no cause is concluded from them.
