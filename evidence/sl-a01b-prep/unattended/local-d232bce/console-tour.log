@@ -1,0 +1,116 @@
+[2091:1227/170552.151435:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2091:1227/170552.151599:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170552.217743:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2091:1227/170552.217802:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2119:1227/170552.226093:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+ERR: Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+[2119:1227/170552.226245:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: glXQueryExtensionsString returned NULL
+[2119:1227/170552.226302:ERROR:ui/gl/gl_display.cc:613] eglInitialize OpenGL failed with error EGL_NOT_INITIALIZED, trying next display type
+[2119:1227/170552.226850:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+ERR: Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+[2119:1227/170552.226928:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: glXQueryExtensionsString returned NULL
+[2119:1227/170552.226992:ERROR:ui/gl/gl_display.cc:613] eglInitialize OpenGLES failed with error EGL_NOT_INITIALIZED
+
+(electron:2091): GLib-GIO-CRITICAL **: 17:05:52.227: g_settings_schema_source_lookup: assertion 'source != NULL' failed
+[2119:1227/170552.227065:ERROR:ui/gl/gl_display.cc:648] Initialization of all (2) EGL display types failed.
+[2119:1227/170552.227112:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.
+[2119:1227/170552.227526:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+ERR: Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+[2119:1227/170552.227612:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: glXQueryExtensionsString returned NULL
+[2119:1227/170552.227718:ERROR:ui/gl/gl_display.cc:613] eglInitialize OpenGL failed with error EGL_NOT_INITIALIZED, trying next display type
+[2119:1227/170552.228052:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+ERR: Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+[2119:1227/170552.228105:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: glXQueryExtensionsString returned NULL
+[2119:1227/170552.228144:ERROR:ui/gl/gl_display.cc:613] eglInitialize OpenGLES failed with error EGL_NOT_INITIALIZED
+[2119:1227/170552.228182:ERROR:ui/gl/gl_display.cc:648] Initialization of all (2) EGL display types failed.
+[2119:1227/170552.228262:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.
+[2119:1227/170552.229453:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
+[2091:1227/170552.233534:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170552.238643:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2091:1227/170552.238676:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2091:1227/170552.238687:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[2091:1227/170552.239525:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2091:1227/170552.239601:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170552.244221:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2149:1227/170552.250760:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+ERR: Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+[2149:1227/170552.250857:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: glXQueryExtensionsString returned NULL
+[2149:1227/170552.250904:ERROR:ui/gl/gl_display.cc:613] eglInitialize OpenGL failed with error EGL_NOT_INITIALIZED, trying next display type
+[2149:1227/170552.251155:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+ERR: Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+[2149:1227/170552.251207:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: glXQueryExtensionsString returned NULL
+[2149:1227/170552.251250:ERROR:ui/gl/gl_display.cc:613] eglInitialize OpenGLES failed with error EGL_NOT_INITIALIZED
+[2149:1227/170552.251293:ERROR:ui/gl/gl_display.cc:648] Initialization of all (2) EGL display types failed.
+[2149:1227/170552.251339:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.
+[2149:1227/170552.251591:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+ERR: Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+[2149:1227/170552.251636:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: glXQueryExtensionsString returned NULL
+[2149:1227/170552.251683:ERROR:ui/gl/gl_display.cc:613] eglInitialize OpenGL failed with error EGL_NOT_INITIALIZED, trying next display type
+[2149:1227/170552.251935:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+ERR: Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+[2149:1227/170552.251995:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: glXQueryExtensionsString returned NULL
+[2149:1227/170552.252041:ERROR:ui/gl/gl_display.cc:613] eglInitialize OpenGLES failed with error EGL_NOT_INITIALIZED
+[2149:1227/170552.252185:ERROR:ui/gl/gl_display.cc:648] Initialization of all (2) EGL display types failed.
+[2149:1227/170552.252226:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.
+[2149:1227/170552.253274:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
+ok   menu lists the ten steps, starting with Run all qualification tests
+ok   Run all explains it is for Windows and Mac
+ok   compatibility check completes
+ok   graphics and decoder details are reported: Graphics and video decoding Chromium video decoding: disabled_software; WebGL: disabled_off Video will be decoded in sof
+ok   quick profile shows its duration
+ok   full profile offers the optional WebGL comparison
+ok   24-hour profile warns about sleep
+ok   clean-up reports what it stopped
+ok   camera page explains the single-source limit
+[2091:1227/170558.674355:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+ok   camera window opens
+ok   camera is off until Start: Camera off
+[2091:1227/170602.127128:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170602.127211:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2091:1227/170602.127265:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170602.127288:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+ok   camera starts only after Start (fake device): 1 tile · 20.0 fps drawn · interval p50 50.0 ms, p95 66.7 ms · 1280×720 · single source, not a multi-camera test
+[2091:1227/170606.021359:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170606.021408:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2091:1227/170606.021440:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170606.021464:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2091:1227/170606.021842:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170606.021926:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2091:1227/170606.021986:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170606.022017:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2091:1227/170606.022063:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170606.022087:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2091:1227/170606.022090:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170606.022107:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2091:1227/170606.022269:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170606.022290:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170606.022321:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2091:1227/170606.022346:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+ok   four tiles share one stream
+ok   no microphone track: 0
+ok   lock releases the camera: Camera off
+ok   Start is refused while the computer is locked: The computer is locked. Unlock it and press Start camera again.
+ok   unlocking does not restart the camera
+ok   Escape during activation leaves no live stream and nothing shown: {"indicator":"Camera off","shown":0,"live":0,"streams":0}
+ok   Stop while a slow camera is opening releases the stream that arrives late: {"indicator":"Camera off","shown":0,"live":0,"streams":1,"text":"Starting was cancelled. The camera is off."}
+ok   a lock during activation leaves no live stream: {"indicator":"Camera off","live":0}
+[2091:1227/170622.912445:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170622.912491:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170622.912497:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170622.912546:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2091:1227/170622.912595:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2091:1227/170622.912603:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170622.912609:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2091:1227/170622.912610:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170622.912624:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2091:1227/170622.912628:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170622.912630:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2091:1227/170622.912638:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2091:1227/170622.913015:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170622.913044:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[2091:1227/170622.913093:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[2091:1227/170622.913117:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+ok   explicit Start after unlocking turns the camera on, once: {"indicator":"● Camera on","live":1}
+ok   Stop releases every track
+ok   the console page itself cannot open the camera: NotAllowedError
+console e2e passed

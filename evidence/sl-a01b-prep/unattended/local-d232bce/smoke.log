@@ -1,0 +1,15 @@
+ok   both synthetic cameras render moving video
+ok   frames keep arriving and the stamp decodes
+ok   every decoded frame is closed
+ok   workers report their restrictions
+ok   worker command lines carry no secret
+ok   lock hides video within 100 ms and removes every canvas
+ok   unlock restores the configured cameras
+ok   renaming cameras keeps their video playing
+ok   a painter switch uses WebGL wherever a fresh canvas can
+painter check: WebGL available false
+ok   shutdown leaves no worker or Electron process
+ok   shutdown is prompt
+ok   only configuration files are written
+ok   no credential appears in host output
+smoke passed
