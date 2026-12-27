@@ -1,0 +1,26 @@
+[
+  {
+    "process": "Live",
+    "engine": "3d",
+    "rows": 168,
+    "peak_percent": 15.929
+  },
+  {
+    "process": "Live",
+    "engine": "video decode 1",
+    "rows": 168,
+    "peak_percent": 0.0
+  },
+  {
+    "process": "CRD",
+    "engine": "3d",
+    "rows": 56,
+    "peak_percent": 6.646
+  },
+  {
+    "process": "CRD",
+    "engine": "video decode 1",
+    "rows": 56,
+    "peak_percent": 0.0
+  }
+]

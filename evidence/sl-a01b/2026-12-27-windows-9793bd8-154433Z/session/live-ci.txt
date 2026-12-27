@@ -1,0 +1,7 @@
+["campaign","skipped"]
+["bench","skipped"]
+["campaign-endurance","skipped"]
+["final-kit","skipped"]
+["test (ubuntu-24.04)","success"]
+["test (macos-15)","cancelled"]
+["test (windows-latest)","success"]

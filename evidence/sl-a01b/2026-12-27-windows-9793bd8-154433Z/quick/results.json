@@ -1,0 +1,568 @@
+{
+ "kind": "sentriface-live-owner-qualification",
+ "schema": 1,
+ "profile": "quick",
+ "title": "Quick qualification",
+ "status": "completed",
+ "reviewed": false,
+ "revision": "9793bd812844b718a4589f3cbc4f7e7f35a7ef77",
+ "startedAt": "2026-12-27T15:44:33.092Z",
+ "estimateS": 330,
+ "options": {
+  "webgl": false
+ },
+ "steps": [
+  {
+   "id": "quick",
+   "label": "Playback, lock and recovery",
+   "estimateS": 330,
+   "status": "completed",
+   "startedAt": "2026-12-27T15:44:33.790Z",
+   "finishedAt": "2026-12-27T15:47:25.528Z",
+   "exitCode": 0
+  }
+ ],
+ "finishedAt": "2026-12-27T15:47:25.529Z",
+ "computer": {
+  "facts": {
+   "platform": "win32",
+   "arch": "x64",
+   "osRelease": "10.0.26300",
+   "cpuModel": "AMD Ryzen 5 5600H with Radeon Graphics",
+   "cores": 12,
+   "memGiB": 15.4,
+   "diskFreeGiB": 46.2,
+   "node": "24.24.0",
+   "onBattery": null,
+   "gpu": {
+    "featureStatus": {
+     "2d_canvas": "enabled",
+     "direct_rendering_display_compositor": "disabled_off_ok",
+     "gpu_compositing": "enabled",
+     "multiple_raster_threads": "enabled_on",
+     "opengl": "enabled_on",
+     "rasterization": "enabled",
+     "raw_draw": "disabled_off_ok",
+     "skia_graphite": "disabled_off",
+     "trees_in_viz": "disabled_off",
+     "video_decode": "enabled",
+     "video_encode": "enabled",
+     "webgl": "enabled",
+     "webgpu": "enabled",
+     "webnn": "disabled_off"
+    },
+    "gpu": [
+     {
+      "vendorId": 4098,
+      "deviceId": 5688,
+      "active": false,
+      "driverVendor": null,
+      "driverVersion": "27.20.14032.15001"
+     },
+     {
+      "vendorId": 4318,
+      "deviceId": 8093,
+      "active": false,
+      "driverVendor": null,
+      "driverVersion": "32.0.15.6070"
+     },
+     {
+      "vendorId": 5140,
+      "deviceId": 140,
+      "active": false,
+      "driverVendor": null,
+      "driverVersion": "10.0.26100.9711"
+     }
+    ],
+    "decoders": {
+     "H.264 High 1080p": {
+      "no-preference": true,
+      "prefer-hardware": true,
+      "prefer-software": true
+     },
+     "H.265 Main": {
+      "no-preference": true,
+      "prefer-hardware": true,
+      "prefer-software": false
+     },
+     "H.265 Main 10": {
+      "no-preference": true,
+      "prefer-hardware": true,
+      "prefer-software": false
+     },
+     "VP9": {
+      "no-preference": true,
+      "prefer-hardware": true,
+      "prefer-software": true
+     },
+     "AV1": {
+      "no-preference": true,
+      "prefer-hardware": false,
+      "prefer-software": true
+     }
+    }
+   }
+  },
+  "checks": [
+   {
+    "id": "os",
+    "label": "Operating system",
+    "state": "ok",
+    "detail": "Windows x64, version 10.0.26300",
+    "help": ""
+   },
+   {
+    "id": "memory",
+    "label": "Memory",
+    "state": "ok",
+    "detail": "15.4 GB installed, 6.9 GB free now",
+    "help": ""
+   },
+   {
+    "id": "disk",
+    "label": "Free storage",
+    "state": "ok",
+    "detail": "46.2 GB free in this folder's drive",
+    "help": ""
+   },
+   {
+    "id": "cpu",
+    "label": "Processor",
+    "state": "ok",
+    "detail": "AMD Ryzen 5 5600H with Radeon Graphics, 12 cores",
+    "help": ""
+   },
+   {
+    "id": "node",
+    "label": "Node.js runtime",
+    "state": "ok",
+    "detail": "version 24.24.0",
+    "help": ""
+   },
+   {
+    "id": "electron",
+    "label": "Electron runtime",
+    "state": "ok",
+    "detail": "installed in this folder",
+    "help": ""
+   },
+   {
+    "id": "worker",
+    "label": "Camera worker",
+    "state": "ok",
+    "detail": "prebuilt camera worker from the kit, checksums verified",
+    "help": ""
+   },
+   {
+    "id": "probe",
+    "label": "Memory probe",
+    "state": "ok",
+    "detail": "present",
+    "help": ""
+   },
+   {
+    "id": "ui",
+    "label": "Application interface",
+    "state": "ok",
+    "detail": "built",
+    "help": ""
+   },
+   {
+    "id": "lab",
+    "label": "Synthetic camera laboratory",
+    "state": "ok",
+    "detail": "FFmpeg and MediaMTX present (test-only, checksum-verified)",
+    "help": ""
+   },
+   {
+    "id": "instance",
+    "label": "Other test running",
+    "state": "ok",
+    "detail": "none",
+    "help": ""
+   },
+   {
+    "id": "gpu",
+    "label": "Graphics and video decoding",
+    "state": "ok",
+    "detail": "Chromium video decoding: enabled; WebGL: enabled",
+    "help": ""
+   },
+   {
+    "id": "decoders",
+    "label": "Advertised decoders (not proof of use)",
+    "state": "ok",
+    "detail": "H.264: hardware; H.265: hardware; H.265 Main 10: hardware",
+    "help": ""
+   }
+  ]
+ },
+ "telemetry": null,
+ "evaluation": {
+  "verdict": "PARTIAL",
+  "incomplete": [
+   {
+    "id": "worker-growth",
+    "title": "Worker memory growth ≤ 5% over one hour (first 3 against last 3 minutes)",
+    "state": "NOT TESTED"
+   },
+   {
+    "id": "stalls",
+    "title": "No unrecovered stall longer than 2 s during endurance",
+    "state": "NOT TESTED"
+   },
+   {
+    "id": "h265",
+    "title": "H.265 Main and Main 10",
+    "state": "NOT TESTED"
+   },
+   {
+    "id": "hw-h264",
+    "title": "Hardware H.264 decoding (decoder telemetry)",
+    "state": "NOT TESTED"
+   }
+  ],
+  "checks": [
+   {
+    "id": "delivery",
+    "title": "Delivered frames ≥ 95% of the source rate",
+    "state": "PASS",
+    "value": "99% lowest",
+    "limit": "≥ 95%",
+    "detail": "1 × 720p25: PASS; 2 × 720p25: PASS; 1 × 1080p25: PASS; 4 × 720p25: PASS; 4 × 1080p25: PASS",
+    "mandatory": true
+   },
+   {
+    "id": "interval",
+    "title": "Frame interval p95 ≤ 1.5 × the frame period",
+    "state": "PASS",
+    "value": "58.8 ms at 4 × 1080p25 (limit 60)",
+    "limit": "≤ 1.5 × period",
+    "detail": "1 × 720p25: 49.4 ms (limit 60); 2 × 720p25: 54.1 ms (limit 60); 1 × 1080p25: 50.5 ms (limit 60); 4 × 720p25: 54.4 ms (limit 60); 4 × 1080p25: 58.8 ms (limit 60)",
+    "mandatory": true
+   },
+   {
+    "id": "latency",
+    "title": "Source-to-render latency p95 ≤ 500 ms (synthetic, not glass-to-glass)",
+    "state": "PASS",
+    "value": "88 ms highest",
+    "limit": "≤ 500 ms",
+    "detail": "1 × 720p25: PASS; 2 × 720p25: PASS; 1 × 1080p25: PASS; 4 × 720p25: PASS; 4 × 1080p25: PASS",
+    "mandatory": true
+   },
+   {
+    "id": "lock",
+    "title": "Lock hides video within 100 ms",
+    "state": "PASS",
+    "value": "22 ms worst of 4",
+    "limit": "≤ 100 ms",
+    "detail": "No video surface remained while locked",
+    "mandatory": true
+   },
+   {
+    "id": "reconnect",
+    "title": "Video returns within 10 s after the source recovers",
+    "state": "PASS",
+    "value": "2.32 s worst of 2",
+    "limit": "≤ 10 s",
+    "detail": "",
+    "mandatory": true
+   },
+   {
+    "id": "orphans",
+    "title": "No host crash and no process left after quitting",
+    "state": "PASS",
+    "value": "0 left over, 0 abnormal exits in 6 launches",
+    "limit": "0",
+    "detail": "",
+    "mandatory": true
+   },
+   {
+    "id": "shutdown",
+    "title": "Quitting finishes within 5 s",
+    "state": "PASS",
+    "value": "514 ms slowest",
+    "limit": "≤ 5 s",
+    "detail": "",
+    "mandatory": true
+   },
+   {
+    "id": "worker-growth",
+    "title": "Worker memory growth ≤ 5% over one hour (first 3 against last 3 minutes)",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "≤ 5% in 60 min",
+    "detail": "Diagnostics are reported separately; the target uses the first three minutes.",
+    "mandatory": true
+   },
+   {
+    "id": "stalls",
+    "title": "No unrecovered stall longer than 2 s during endurance",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "0 unrecovered",
+    "detail": "",
+    "mandatory": true
+   },
+   {
+    "id": "long-growth",
+    "title": "24-hour run: worker memory growth ≤ 5%, no unrecovered stall",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "≤ 5%",
+    "detail": "",
+    "mandatory": false
+   },
+   {
+    "id": "m3-memory",
+    "title": "SentriFace Live memory ≤ 600 MiB with four 1080p cameras (Apple M3, physical footprint)",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "≤ 600 MiB",
+    "detail": "Applies to the Apple M3 only.",
+    "mandatory": false
+   },
+   {
+    "id": "h265",
+    "title": "H.265 Main and Main 10",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "decodes, or clear guidance",
+    "detail": "",
+    "mandatory": true
+   },
+   {
+    "id": "mjpeg",
+    "title": "MJPEG (synthetic RFC 2435 fixture)",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "≥ 95% delivered",
+    "detail": "",
+    "mandatory": false
+   },
+   {
+    "id": "hw-h264",
+    "title": "Hardware H.264 decoding (decoder telemetry)",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "decode-engine activity during the measurement",
+    "detail": "The hardware-only decoding step was not part of this test.",
+    "mandatory": true
+   },
+   {
+    "id": "hw-h265",
+    "title": "Hardware H.265 decoding (decoder telemetry)",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "decode-engine activity during the measurement",
+    "detail": "The hardware-only decoding step was not part of this test.",
+    "mandatory": false
+   },
+   {
+    "id": "uninterrupted",
+    "title": "The computer stayed awake and unlocked for the whole test",
+    "state": "PASS",
+    "value": "no sleep or lock recorded",
+    "limit": "none",
+    "detail": "",
+    "mandatory": true
+   }
+  ],
+  "capacity": [
+   {
+    "key": "1x720p25",
+    "cams": 1,
+    "preset": "720p25",
+    "fps": 25,
+    "runs": 1,
+    "load": 23040000,
+    "delivery": "PASS",
+    "interval": "PASS",
+    "latency": "PASS",
+    "overall": "PASS",
+    "deliveredFps": 25,
+    "deliveredRatio": 1,
+    "droppedPct": 0,
+    "intervalP50": 40.6,
+    "intervalP95": 49.4,
+    "intervalP99": 52.9,
+    "intervalLimit": 60,
+    "latencyP50": 50,
+    "latencyP95": 58,
+    "latencyP99": 61,
+    "latencyWorst": 58,
+    "firstFrameMs": 1398,
+    "treeMemMiB": 239.7,
+    "treeWorkingSetMiB": 405.5,
+    "memoryBasis": "private",
+    "rendererMemMiB": 58.4,
+    "workersMemMiB": 7.4,
+    "treeCpu": 1.9,
+    "labCpu": 30,
+    "gpuUtilizationPct": null,
+    "fullscreenFps": null,
+    "stampMissPct": 0,
+    "res": "720p"
+   },
+   {
+    "key": "2x720p25",
+    "cams": 2,
+    "preset": "720p25",
+    "fps": 25,
+    "runs": 1,
+    "load": 46080000,
+    "delivery": "PASS",
+    "interval": "PASS",
+    "latency": "PASS",
+    "overall": "PASS",
+    "deliveredFps": 25,
+    "deliveredRatio": 0.998,
+    "droppedPct": 0,
+    "intervalP50": 41,
+    "intervalP95": 54.1,
+    "intervalP99": 59,
+    "intervalLimit": 60,
+    "latencyP50": 49,
+    "latencyP95": 61,
+    "latencyP99": 66,
+    "latencyWorst": 61,
+    "firstFrameMs": 567,
+    "treeMemMiB": 282.6,
+    "treeWorkingSetMiB": 441.7,
+    "memoryBasis": "private",
+    "rendererMemMiB": 70.5,
+    "workersMemMiB": 12.5,
+    "treeCpu": 4.6,
+    "labCpu": 107.4,
+    "gpuUtilizationPct": null,
+    "fullscreenFps": 25,
+    "stampMissPct": 0,
+    "res": "720p"
+   },
+   {
+    "key": "1x1080p25",
+    "cams": 1,
+    "preset": "1080p25",
+    "fps": 25,
+    "runs": 1,
+    "load": 51840000,
+    "delivery": "PASS",
+    "interval": "PASS",
+    "latency": "PASS",
+    "overall": "PASS",
+    "deliveredFps": 25,
+    "deliveredRatio": 1.001,
+    "droppedPct": 0,
+    "intervalP50": 41.7,
+    "intervalP95": 50.5,
+    "intervalP99": 54,
+    "intervalLimit": 60,
+    "latencyP50": 52,
+    "latencyP95": 61,
+    "latencyP99": 67,
+    "latencyWorst": 61,
+    "firstFrameMs": 575,
+    "treeMemMiB": 272.2,
+    "treeWorkingSetMiB": 419.3,
+    "memoryBasis": "private",
+    "rendererMemMiB": 67.7,
+    "workersMemMiB": 6.3,
+    "treeCpu": 2.1,
+    "labCpu": 73.4,
+    "gpuUtilizationPct": null,
+    "fullscreenFps": null,
+    "stampMissPct": 0,
+    "res": "1080p"
+   },
+   {
+    "key": "4x720p25",
+    "cams": 4,
+    "preset": "720p25",
+    "fps": 25,
+    "runs": 1,
+    "load": 92160000,
+    "delivery": "PASS",
+    "interval": "PASS",
+    "latency": "PASS",
+    "overall": "PASS",
+    "deliveredFps": 25,
+    "deliveredRatio": 1,
+    "droppedPct": 0,
+    "intervalP50": 40.6,
+    "intervalP95": 54.4,
+    "intervalP99": 64.3,
+    "intervalLimit": 60,
+    "latencyP50": 51,
+    "latencyP95": 64,
+    "latencyP99": 77,
+    "latencyWorst": 64,
+    "firstFrameMs": 1815,
+    "treeMemMiB": 309.7,
+    "treeWorkingSetMiB": 446.4,
+    "memoryBasis": "private",
+    "rendererMemMiB": 54.2,
+    "workersMemMiB": 24.9,
+    "treeCpu": 9.2,
+    "labCpu": 234.9,
+    "gpuUtilizationPct": null,
+    "fullscreenFps": 25,
+    "stampMissPct": 0,
+    "res": "720p"
+   },
+   {
+    "key": "4x1080p25",
+    "cams": 4,
+    "preset": "1080p25",
+    "fps": 25,
+    "runs": 1,
+    "load": 207360000,
+    "delivery": "PASS",
+    "interval": "PASS",
+    "latency": "PASS",
+    "overall": "PASS",
+    "deliveredFps": 25,
+    "deliveredRatio": 1,
+    "droppedPct": 0,
+    "intervalP50": 39.8,
+    "intervalP95": 58.8,
+    "intervalP99": 69.1,
+    "intervalLimit": 60,
+    "latencyP50": 62,
+    "latencyP95": 88,
+    "latencyP99": 245,
+    "latencyWorst": 88,
+    "firstFrameMs": 1017,
+    "treeMemMiB": 348.3,
+    "treeWorkingSetMiB": 487.3,
+    "memoryBasis": "private",
+    "rendererMemMiB": 57.1,
+    "workersMemMiB": 25.1,
+    "treeCpu": 13,
+    "labCpu": 436.8,
+    "gpuUtilizationPct": null,
+    "fullscreenFps": 25,
+    "stampMissPct": 0,
+    "res": "1080p"
+   }
+  ],
+  "recommended": "Of the configurations tested on this computer, up to 4 cameras at 1080p met every playback target.",
+  "causes": [],
+  "unverified": [
+   "Worker memory growth ≤ 5% over one hour (first 3 against last 3 minutes)",
+   "No unrecovered stall longer than 2 s during endurance",
+   "24-hour run: worker memory growth ≤ 5%, no unrecovered stall",
+   "SentriFace Live memory ≤ 600 MiB with four 1080p cameras (Apple M3, physical footprint)",
+   "H.265 Main and Main 10",
+   "MJPEG (synthetic RFC 2435 fixture)",
+   "Hardware H.264 decoding (decoder telemetry)",
+   "Hardware H.265 decoding (decoder telemetry)",
+   "Physical cameras, RTSP and ONVIF interoperability, USB capture devices and glass-to-glass latency (synthetic streams only)",
+   "24-hour endurance (run the extended test)"
+  ]
+ },
+ "recordCount": 6,
+ "notes": [
+  "Synthetic streams only. Source-to-render latency is not glass-to-glass latency.",
+  "Owner results: not reviewed engineering evidence until an engineer accepts them."
+ ]
+}

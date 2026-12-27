@@ -1,0 +1,19 @@
+15:47:29 SentriFace Live bench · matrix · output <Q>\live\SentriFace-Live-Qualification-Kit-Windows-x64\results\2026-12-27T15-47-28-full\raw\matrix
+@progress {"at":1798386449756,"type":"suite","name":"matrix"}
+15:47:29 matrix 1x720p25 rep 1/3
+@progress {"at":1798386449757,"type":"scenario","name":"matrix-1x720p25-h264-retina-r1","cams":1,"preset":"720p25","seconds":20}
+@progress {"at":1798386478185,"type":"saved","name":"matrix-1x720p25-h264-retina-r1","ok":true}
+15:47:58 matrix 1x720p25 rep 2/3
+@progress {"at":1798386478866,"type":"scenario","name":"matrix-1x720p25-h264-retina-r2","cams":1,"preset":"720p25","seconds":20}
+@progress {"at":1798386507125,"type":"saved","name":"matrix-1x720p25-h264-retina-r2","ok":true}
+15:48:27 matrix 1x720p25 rep 3/3
+@progress {"at":1798386507810,"type":"scenario","name":"matrix-1x720p25-h264-retina-r3","cams":1,"preset":"720p25","seconds":20}
+@progress {"at":1798386536263,"type":"saved","name":"matrix-1x720p25-h264-retina-r3","ok":true}
+15:48:56 matrix 4x720p25 rep 1/3
+@progress {"at":1798386536936,"type":"scenario","name":"matrix-4x720p25-h264-retina-r1","cams":4,"preset":"720p25","seconds":20}
+@progress {"at":1798386589977,"type":"saved","name":"matrix-4x720p25-h264-retina-r1","ok":true}
+15:49:51 matrix 4x720p25 rep 2/3
+@progress {"at":1798386591355,"type":"scenario","name":"matrix-4x720p25-h264-retina-r2","cams":4,"preset":"720p25","seconds":20}
+@progress {"at":1798386644297,"type":"saved","name":"matrix-4x720p25-h264-retina-r2","ok":true}
+15:50:45 matrix 4x720p25 rep 3/3
+@progress {"at":1798386645684,"type":"scenario","name":"matrix-4x720p25-h264-retina-r3","cams":4,"preset":"720p25","seconds":20}

@@ -1,0 +1,26 @@
+{
+ "kind": "sentriface-live-owner-qualification",
+ "schema": 1,
+ "profile": "quick",
+ "title": "Quick qualification",
+ "status": "completed",
+ "reviewed": false,
+ "revision": "9793bd812844b718a4589f3cbc4f7e7f35a7ef77",
+ "startedAt": "2026-12-27T15:44:33.092Z",
+ "estimateS": 330,
+ "options": {
+  "webgl": false
+ },
+ "steps": [
+  {
+   "id": "quick",
+   "label": "Playback, lock and recovery",
+   "estimateS": 330,
+   "status": "completed",
+   "startedAt": "2026-12-27T15:44:33.790Z",
+   "finishedAt": "2026-12-27T15:47:25.528Z",
+   "exitCode": 0
+  }
+ ],
+ "finishedAt": "2026-12-27T15:47:25.529Z"
+}

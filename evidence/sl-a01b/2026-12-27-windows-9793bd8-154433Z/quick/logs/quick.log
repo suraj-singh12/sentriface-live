@@ -1,0 +1,20 @@
+15:44:34 SentriFace Live bench · quick · output <kit>\results\2026-12-27T15-44-33-quick\raw\quick
+@progress {"at":1798386274048,"type":"suite","name":"quick"}
+15:44:34 quick 1x720p25
+@progress {"at":1798386274049,"type":"scenario","name":"quick-1x720p25","cams":1,"preset":"720p25","seconds":10}
+@progress {"at":1798386295134,"type":"saved","name":"quick-1x720p25","ok":true}
+15:44:55 quick 2x720p25
+@progress {"at":1798386295843,"type":"scenario","name":"quick-2x720p25","cams":2,"preset":"720p25","seconds":10}
+@progress {"at":1798386328425,"type":"saved","name":"quick-2x720p25","ok":true}
+15:45:29 quick 4x720p25
+@progress {"at":1798386329288,"type":"scenario","name":"quick-4x720p25","cams":4,"preset":"720p25","seconds":10}
+@progress {"at":1798386368478,"type":"saved","name":"quick-4x720p25","ok":true}
+15:46:09 quick 1x1080p25
+@progress {"at":1798386369759,"type":"scenario","name":"quick-1x1080p25","cams":1,"preset":"1080p25","seconds":10}
+@progress {"at":1798386386730,"type":"saved","name":"quick-1x1080p25","ok":true}
+15:46:27 quick 4x1080p25
+@progress {"at":1798386387418,"type":"scenario","name":"quick-4x1080p25","cams":4,"preset":"1080p25","seconds":10}
+@progress {"at":1798386426866,"type":"saved","name":"quick-4x1080p25","ok":true}
+@progress {"at":1798386432908,"type":"scenario","name":"quick-recovery","seconds":20}
+@progress {"at":1798386444639,"type":"saved","name":"quick-recovery","ok":true}
+15:47:25 done

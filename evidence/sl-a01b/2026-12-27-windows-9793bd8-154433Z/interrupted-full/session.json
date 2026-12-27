@@ -1,0 +1,77 @@
+{
+ "kind": "sentriface-live-owner-qualification",
+ "schema": 1,
+ "profile": "full",
+ "title": "Full performance qualification",
+ "status": "running",
+ "reviewed": false,
+ "revision": "9793bd812844b718a4589f3cbc4f7e7f35a7ef77",
+ "startedAt": "2026-12-27T15:47:28.802Z",
+ "estimateS": 2350,
+ "options": {
+  "webgl": true
+ },
+ "steps": [
+  {
+   "id": "matrix",
+   "label": "Camera matrix (1, 2 and 4 cameras, 720p and 1080p)",
+   "estimateS": 900,
+   "status": "running",
+   "startedAt": "2026-12-27T15:47:29.514Z"
+  },
+  {
+   "id": "codecs",
+   "label": "H.265 Main and Main 10",
+   "estimateS": 150,
+   "status": "pending"
+  },
+  {
+   "id": "mjpeg",
+   "label": "MJPEG",
+   "estimateS": 70,
+   "status": "pending"
+  },
+  {
+   "id": "hardware",
+   "label": "Hardware-preferred decoding",
+   "estimateS": 150,
+   "status": "pending"
+  },
+  {
+   "id": "faults",
+   "label": "Faults, lock cycles and restarts",
+   "estimateS": 260,
+   "status": "pending"
+  },
+  {
+   "id": "resilience",
+   "label": "Repeated and concurrent outages, camera removal, minimise",
+   "estimateS": 130,
+   "status": "pending"
+  },
+  {
+   "id": "pacing",
+   "label": "Frame pacing comparison (immediate and per-refresh painting)",
+   "estimateS": 180,
+   "status": "pending"
+  },
+  {
+   "id": "substream",
+   "label": "Grid substream with full-screen main stream",
+   "estimateS": 150,
+   "status": "pending"
+  },
+  {
+   "id": "replay",
+   "label": "Four 1080p cameras from pre-encoded fixtures (light laboratory load)",
+   "estimateS": 120,
+   "status": "pending"
+  },
+  {
+   "id": "webgl",
+   "label": "WebGL painter comparison (optional)",
+   "estimateS": 240,
+   "status": "pending"
+  }
+ ]
+}

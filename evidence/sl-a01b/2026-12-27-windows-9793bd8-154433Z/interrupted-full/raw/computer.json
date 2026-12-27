@@ -1,0 +1,175 @@
+{
+ "items": [
+  {
+   "id": "os",
+   "label": "Operating system",
+   "state": "ok",
+   "detail": "Windows x64, version 10.0.26300",
+   "help": ""
+  },
+  {
+   "id": "memory",
+   "label": "Memory",
+   "state": "ok",
+   "detail": "15.4 GB installed, 7.1 GB free now",
+   "help": ""
+  },
+  {
+   "id": "disk",
+   "label": "Free storage",
+   "state": "ok",
+   "detail": "46.2 GB free in this folder's drive",
+   "help": ""
+  },
+  {
+   "id": "cpu",
+   "label": "Processor",
+   "state": "ok",
+   "detail": "AMD Ryzen 5 5600H with Radeon Graphics, 12 cores",
+   "help": ""
+  },
+  {
+   "id": "node",
+   "label": "Node.js runtime",
+   "state": "ok",
+   "detail": "version 24.24.0",
+   "help": ""
+  },
+  {
+   "id": "electron",
+   "label": "Electron runtime",
+   "state": "ok",
+   "detail": "installed in this folder",
+   "help": ""
+  },
+  {
+   "id": "worker",
+   "label": "Camera worker",
+   "state": "ok",
+   "detail": "prebuilt camera worker from the kit, checksums verified",
+   "help": ""
+  },
+  {
+   "id": "probe",
+   "label": "Memory probe",
+   "state": "ok",
+   "detail": "present",
+   "help": ""
+  },
+  {
+   "id": "ui",
+   "label": "Application interface",
+   "state": "ok",
+   "detail": "built",
+   "help": ""
+  },
+  {
+   "id": "lab",
+   "label": "Synthetic camera laboratory",
+   "state": "ok",
+   "detail": "FFmpeg and MediaMTX present (test-only, checksum-verified)",
+   "help": ""
+  },
+  {
+   "id": "instance",
+   "label": "Other test running",
+   "state": "ok",
+   "detail": "none",
+   "help": ""
+  },
+  {
+   "id": "gpu",
+   "label": "Graphics and video decoding",
+   "state": "ok",
+   "detail": "Chromium video decoding: enabled; WebGL: enabled",
+   "help": ""
+  },
+  {
+   "id": "decoders",
+   "label": "Advertised decoders (not proof of use)",
+   "state": "ok",
+   "detail": "H.264: hardware; H.265: hardware; H.265 Main 10: hardware",
+   "help": ""
+  }
+ ],
+ "facts": {
+  "platform": "win32",
+  "arch": "x64",
+  "osRelease": "10.0.26300",
+  "cpuModel": "AMD Ryzen 5 5600H with Radeon Graphics",
+  "cores": 12,
+  "memGiB": 15.4,
+  "diskFreeGiB": 46.2,
+  "node": "24.24.0",
+  "onBattery": null,
+  "gpu": {
+   "featureStatus": {
+    "2d_canvas": "enabled",
+    "direct_rendering_display_compositor": "disabled_off_ok",
+    "gpu_compositing": "enabled",
+    "multiple_raster_threads": "enabled_on",
+    "opengl": "enabled_on",
+    "rasterization": "enabled",
+    "raw_draw": "disabled_off_ok",
+    "skia_graphite": "disabled_off",
+    "trees_in_viz": "disabled_off",
+    "video_decode": "enabled",
+    "video_encode": "enabled",
+    "webgl": "enabled",
+    "webgpu": "enabled",
+    "webnn": "disabled_off"
+   },
+   "gpu": [
+    {
+     "vendorId": 4098,
+     "deviceId": 5688,
+     "active": false,
+     "driverVendor": null,
+     "driverVersion": "27.20.14032.15001"
+    },
+    {
+     "vendorId": 4318,
+     "deviceId": 8093,
+     "active": false,
+     "driverVendor": null,
+     "driverVersion": "32.0.15.6070"
+    },
+    {
+     "vendorId": 5140,
+     "deviceId": 140,
+     "active": false,
+     "driverVendor": null,
+     "driverVersion": "10.0.26100.9711"
+    }
+   ],
+   "decoders": {
+    "H.264 High 1080p": {
+     "no-preference": true,
+     "prefer-hardware": true,
+     "prefer-software": true
+    },
+    "H.265 Main": {
+     "no-preference": true,
+     "prefer-hardware": true,
+     "prefer-software": false
+    },
+    "H.265 Main 10": {
+     "no-preference": true,
+     "prefer-hardware": true,
+     "prefer-software": false
+    },
+    "VP9": {
+     "no-preference": true,
+     "prefer-hardware": true,
+     "prefer-software": true
+    },
+    "AV1": {
+     "no-preference": true,
+     "prefer-hardware": false,
+     "prefer-software": true
+    }
+   }
+  }
+ },
+ "ready": true
+}

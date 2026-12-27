@@ -1,0 +1,338 @@
+[
+  {
+    "item": "inputs/live/SentriFace-Live-Qualification-Kit-Windows-x64.zip",
+    "scope": "source or kit input",
+    "bytes": 1351825,
+    "sha256": "ff003c5d08640edad8c1abf6dffc6cc0aef5c97a8465e0cabc5a0e09e3a9ec80"
+  },
+  {
+    "item": "inputs/live/SentriFace-Live-Qualification-Kit-Windows-x64.zip.sha256",
+    "scope": "source or kit input",
+    "bytes": 116,
+    "sha256": "4b1aec5d73f1f2b463101d8d4d9f2bbe2931c90c95af5301eded5a6ccf5aabd7"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/.qualify.lock",
+    "scope": "Live interrupted",
+    "bytes": 198,
+    "sha256": "2a0880661198b0c2fd1c6ad6772c78f2be8e511d18f1f9a40b9c1510754d8fda"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/export/capacity.csv",
+    "scope": "Live Quick",
+    "bytes": 939,
+    "sha256": "5162f0de83188516376042ee4cddd6797da1abcc2b5723a940a81a395b03629b"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/export/logs/quick.log",
+    "scope": "Live Quick",
+    "bytes": 1434,
+    "sha256": "35066311592cb784f30766da0d0075fbaed07f8001d9850fc52c218600ad6b66"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/export/README.txt",
+    "scope": "Live Quick",
+    "bytes": 549,
+    "sha256": "881a58950b4c5b577289e7e32b4be6f33ff5c42ba30af03375d7a85e7275758a"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/export/records/quick-quick-1x1080p25.json",
+    "scope": "Live Quick",
+    "bytes": 8759,
+    "sha256": "0bea264b946c943f25882b54ec60e3355fac5fd0f61d19eee09d8f6f3dd3b4ce"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/export/records/quick-quick-1x720p25.json",
+    "scope": "Live Quick",
+    "bytes": 8751,
+    "sha256": "76760e05a513b36b8686fcc04676b0b478a6b988c1767d12e178387dfe4a3076"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/export/records/quick-quick-2x720p25.json",
+    "scope": "Live Quick",
+    "bytes": 13499,
+    "sha256": "ae195650652cdb11c0e6d9e0843847ae0a929290732b0742da65b6da87ddd6b3"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/export/records/quick-quick-4x1080p25.json",
+    "scope": "Live Quick",
+    "bytes": 17086,
+    "sha256": "7f2b039b20347b1d6bd53a57d320645160a5cb74ee1708a67d4e3545b6058e6b"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/export/records/quick-quick-4x720p25.json",
+    "scope": "Live Quick",
+    "bytes": 17052,
+    "sha256": "467bfdd27d635beda876397e7c19af5725d26f859c247362636af775c7d8ee6a"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/export/records/quick-quick-recovery.json",
+    "scope": "Live Quick",
+    "bytes": 3893,
+    "sha256": "c0c7b6a981e9ce581267ade26034281b976c9ede343018a0cb2233f658ec449a"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/export/report.html",
+    "scope": "Live Quick",
+    "bytes": 581375,
+    "sha256": "45d53d77bca57ed7744c194c81959c7310ce2d46b0f0fe5eac47a39c67920e1c"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/export/results.json",
+    "scope": "Live Quick",
+    "bytes": 14225,
+    "sha256": "028fcf54965380820c74fe63560f0e589fd2ac8f241d6633d6ac5a89d011f8f8"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/export/scenarios.csv",
+    "scope": "Live Quick",
+    "bytes": 1120,
+    "sha256": "2426e2889cd71078d99dfcdea3dc6a61cada89cc00c48a9d5b03cf92ca72bd62"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/export/screenshots/quick-grid-4x1080p25.png",
+    "scope": "Live Quick",
+    "bytes": 209229,
+    "sha256": "3d215cb59e8b095a084cf5be7f908b69a3abdf6e2bdf48c094771220ffa413f2"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/export/screenshots/quick-grid-4x720p25.png",
+    "scope": "Live Quick",
+    "bytes": 208837,
+    "sha256": "c805cc79fc85dafe77f29fef23e8a9dec2de10868d258b7a196e4bd75d66bf67"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/export/SHA256SUMS",
+    "scope": "Live Quick",
+    "bytes": 1281,
+    "sha256": "a23c2b72665c3542a2133a9972a2dd932ce405f9998367ca916c4c0f5c8b2a07"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/logs/quick.log",
+    "scope": "Live Quick",
+    "bytes": 1516,
+    "sha256": "95a22371d3aa427460df26e915b8972cde48322a89204c54e74344ac3ed35b55"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/raw/computer.json",
+    "scope": "Live Quick",
+    "bytes": 3683,
+    "sha256": "d26d58ff9ebe648cbb0facc54a45a4887de7dd5f8b493c7ad9589b3d455f79e8"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/raw/quick/quick-1x1080p25.json",
+    "scope": "Live Quick",
+    "bytes": 8741,
+    "sha256": "4bf811f952e6c3dac0c3d887d5081f45e7f835957dec3b18a3326fa55daef9d0"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/raw/quick/quick-1x720p25.json",
+    "scope": "Live Quick",
+    "bytes": 8733,
+    "sha256": "26aa8259b34b59d863e9abfe256498468ca566f72edb5a88282ee178e5ce33f4"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/raw/quick/quick-2x720p25.json",
+    "scope": "Live Quick",
+    "bytes": 13481,
+    "sha256": "b220793b5eff98cb809b3ddc459c85595ef2c3ebc3dd91df301797f8c320b667"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/raw/quick/quick-4x1080p25.json",
+    "scope": "Live Quick",
+    "bytes": 17068,
+    "sha256": "48bd02863aa9a0cdc56f61dfba1c5ecba800131dcaaa33ece4556c0337d6ab7e"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/raw/quick/quick-4x720p25.json",
+    "scope": "Live Quick",
+    "bytes": 17034,
+    "sha256": "f4fb5dea07393f7c71359916ce4f6554abf576f4df86aa31699cc503dbe36ed4"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/raw/quick/quick-recovery.json",
+    "scope": "Live Quick",
+    "bytes": 3875,
+    "sha256": "d2be5b1d548f79645e2092d262c06f63d7929cbd9a524cfa9af9c95137327546"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/raw/quick/screenshots/grid-4x1080p25.png",
+    "scope": "Live Quick",
+    "bytes": 209229,
+    "sha256": "3d215cb59e8b095a084cf5be7f908b69a3abdf6e2bdf48c094771220ffa413f2"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/raw/quick/screenshots/grid-4x720p25.png",
+    "scope": "Live Quick",
+    "bytes": 208837,
+    "sha256": "c805cc79fc85dafe77f29fef23e8a9dec2de10868d258b7a196e4bd75d66bf67"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/raw/quick/summary.json",
+    "scope": "Live Quick",
+    "bytes": 488,
+    "sha256": "0c0206aca6829a2626b9b26ab96dfa789156fef33f958010e48e59b2db37db7f"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-44-33-quick/session.json",
+    "scope": "Live Quick",
+    "bytes": 596,
+    "sha256": "2aedb1f06c4f781d1b6915e23539cee86e53fe8274cfd6277b812e712c2842ee"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-47-28-full/logs/matrix.log",
+    "scope": "Live interrupted",
+    "bytes": 1697,
+    "sha256": "16a1ee1f35da088f9c53b39b91922e5f8ed17c772420cab47e05e62cef86908f"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-47-28-full/raw/computer.json",
+    "scope": "Live interrupted",
+    "bytes": 3683,
+    "sha256": "00642f8d36afa7baab364042d7c98029d51878cdf3819a1570ff74e875b10a04"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-47-28-full/raw/matrix/matrix-1x720p25-h264-retina-r1.json",
+    "scope": "Live interrupted",
+    "bytes": 8856,
+    "sha256": "5e8ca771608692d6ae57b6f501fd1642f820c6209e6d603d6358eb3d2ae30419"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-47-28-full/raw/matrix/matrix-1x720p25-h264-retina-r2.json",
+    "scope": "Live interrupted",
+    "bytes": 8857,
+    "sha256": "66ff5a7042f6bcd9098ba7897b686d67f9b3b6529e216088467a40088349e4b6"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-47-28-full/raw/matrix/matrix-1x720p25-h264-retina-r3.json",
+    "scope": "Live interrupted",
+    "bytes": 8853,
+    "sha256": "f4d52f9889891a1d73165ecb7faa73fa4a506e6d3e3dc2cc72243361a517a8c3"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-47-28-full/raw/matrix/matrix-4x720p25-h264-retina-r1.json",
+    "scope": "Live interrupted",
+    "bytes": 17066,
+    "sha256": "01b1d2a9b8f1d589761be99e67c41f26f567ffc9eb4d4f0d749bd1e737ce6b13"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-47-28-full/raw/matrix/matrix-4x720p25-h264-retina-r2.json",
+    "scope": "Live interrupted",
+    "bytes": 17057,
+    "sha256": "b368000f41a1fe9e84157bf65727d5a00407465256ae89dc3efee92c3c8ccec8"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-47-28-full/raw/matrix/screenshots/grid-1x720p25.png",
+    "scope": "Live interrupted",
+    "bytes": 177378,
+    "sha256": "0e5d88e9930e62ecc776ff4a82906960987376e58f458c22e5082b3ea4241562"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-47-28-full/raw/matrix/screenshots/grid-4x720p25.png",
+    "scope": "Live interrupted",
+    "bytes": 209598,
+    "sha256": "4368ddfa2be2ce3c31353b41bed4d409a342a3d26b826f097b41fa96a120164c"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-47-28-full/raw/matrix-windows-gpu-telemetry.json",
+    "scope": "Live interrupted",
+    "bytes": 72597,
+    "sha256": "ee18a021ec5757edeb27197eb498cf323517965263df1e27b47bf967a9d53c18"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/2026-12-27T15-47-28-full/session.json",
+    "scope": "Live interrupted",
+    "bytes": 1667,
+    "sha256": "040da64d841cd2d67e4ea38535803d243ce035997f14e0c054c4a1e455ac6e18"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/SentriFace-Live-results-2026-12-27T15-44-33-quick.zip",
+    "scope": "Live Quick",
+    "bytes": 841260,
+    "sha256": "44717d0495d923633d872a98d6e1b126aa8319baa9905fdc9f9b41caad6daecb"
+  },
+  {
+    "item": "live/SentriFace-Live-Qualification-Kit-Windows-x64/results/SentriFace-Live-results-2026-12-27T15-44-33-quick.zip.sha256",
+    "scope": "Live Quick",
+    "bytes": 120,
+    "sha256": "208c28acc1a23fcf3b16ef43958b1c56269ca22153e2d8dbdf73b8bebecbcc77"
+  },
+  {
+    "item": "raw/compatibility.json",
+    "scope": "Live or platform",
+    "bytes": 2855,
+    "sha256": "9cc699fab00578671867350d2b48e4f174019e672d34acc27d16f39f8aab24ea"
+  },
+  {
+    "item": "raw/gpu-full.csv",
+    "scope": "Live or platform",
+    "bytes": 49979,
+    "sha256": "92bd7480b4af7591233ae310a49e44c415ebafd98a4203293387a3aa2f1f8e1d"
+  },
+  {
+    "item": "raw/gpu-map.json",
+    "scope": "Live or platform",
+    "bytes": 159,
+    "sha256": "4d902797f89e8a607d3c73bca1fa382256be249658231419d17c4548e32dc604"
+  },
+  {
+    "item": "raw/gpu-quick.csv",
+    "scope": "Live or platform",
+    "bytes": 29989,
+    "sha256": "f6edcafd210e197cdfbbbc6dfb4de528a81f644f0fe1d2443219d7371b28525c"
+  },
+  {
+    "item": "raw/live-ci.txt",
+    "scope": "Live or platform",
+    "bytes": 202,
+    "sha256": "006abea12b5ba1bf81ee89dd9593d8ba21e27d2641c4d87b35a968424ed3251f"
+  },
+  {
+    "item": "raw/live-full.log",
+    "scope": "Live or platform",
+    "bytes": 325,
+    "sha256": "6ac2d0ec47e65fea2a58450122fb74d82c4b3d4db19a2e0210a21df6c9b77c87"
+  },
+  {
+    "item": "raw/live-quick.log",
+    "scope": "Live or platform",
+    "bytes": 550,
+    "sha256": "37905151d0257db38a7358cdd538ad0c78b488a111b42cc496da3eaa70ea7aa7"
+  },
+  {
+    "item": "raw/live-stop.txt",
+    "scope": "Live or platform",
+    "bytes": 28,
+    "sha256": "b9691b4970ab1e0de7173ca9de65424c527927b1d1c4daee3ee338ab77414891"
+  },
+  {
+    "item": "raw/session-full.csv",
+    "scope": "Live or platform",
+    "bytes": 2394,
+    "sha256": "d75cc1d08b263c65ccd874d897e45fff26c0bd2f353c13ac598a763e68522198"
+  },
+  {
+    "item": "raw/session-quick.csv",
+    "scope": "Live or platform",
+    "bytes": 1444,
+    "sha256": "a1d4f80bce9ebcbcbcccb1e9d4d3d92ee1458a289d2b5ca162480c0c7890d4c3"
+  },
+  {
+    "item": "raw/setup-pwsh.log",
+    "scope": "Live or platform",
+    "bytes": 353,
+    "sha256": "f37b9648c7f60133b59e390e4396e1114d216c32e59eb378bae740ba0bdfc391"
+  },
+  {
+    "item": "raw/setup.log",
+    "scope": "Live or platform",
+    "bytes": 433,
+    "sha256": "33e553a96ae6994a7e95ddc801060d7181691756f499f256e607b0a37e1a35cf"
+  },
+  {
+    "item": "raw/verify-quick.log",
+    "scope": "Live or platform",
+    "bytes": 226,
+    "sha256": "09e3af8f80831c2b85552f3a7c0fd9bb65116e8d627465621bb515b789983838"
+  }
+]
