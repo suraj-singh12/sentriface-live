@@ -1,0 +1,65 @@
+[817:1227/091028.181281:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[817:1227/091028.181397:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[817:1227/091028.254972:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[817:1227/091028.255030:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[845:1227/091028.264964:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+ERR: Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+[845:1227/091028.265156:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: glXQueryExtensionsString returned NULL
+[845:1227/091028.265224:ERROR:ui/gl/gl_display.cc:613] eglInitialize OpenGL failed with error EGL_NOT_INITIALIZED, trying next display type
+
+(electron:817): GLib-GIO-CRITICAL **: 09:10:28.265: g_settings_schema_source_lookup: assertion 'source != NULL' failed
+[845:1227/091028.265639:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+ERR: Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+[845:1227/091028.265719:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: glXQueryExtensionsString returned NULL
+[845:1227/091028.265771:ERROR:ui/gl/gl_display.cc:613] eglInitialize OpenGLES failed with error EGL_NOT_INITIALIZED
+[845:1227/091028.265818:ERROR:ui/gl/gl_display.cc:648] Initialization of all (2) EGL display types failed.
+[845:1227/091028.265872:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.
+[845:1227/091028.266418:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+ERR: Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+[845:1227/091028.266498:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: glXQueryExtensionsString returned NULL
+[845:1227/091028.266567:ERROR:ui/gl/gl_display.cc:613] eglInitialize OpenGL failed with error EGL_NOT_INITIALIZED, trying next display type
+[845:1227/091028.266955:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+ERR: Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+[845:1227/091028.267030:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: glXQueryExtensionsString returned NULL
+[845:1227/091028.267086:ERROR:ui/gl/gl_display.cc:613] eglInitialize OpenGLES failed with error EGL_NOT_INITIALIZED
+[845:1227/091028.267139:ERROR:ui/gl/gl_display.cc:648] Initialization of all (2) EGL display types failed.
+[845:1227/091028.267184:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.
+[845:1227/091028.269438:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
+[817:1227/091028.273309:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[817:1227/091028.278645:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[817:1227/091028.278682:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[817:1227/091028.278699:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory
+[817:1227/091028.279556:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[817:1227/091028.279644:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[817:1227/091028.285114:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[873:1227/091028.291839:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+ERR: Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+[873:1227/091028.291952:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: glXQueryExtensionsString returned NULL
+[873:1227/091028.292023:ERROR:ui/gl/gl_display.cc:613] eglInitialize OpenGL failed with error EGL_NOT_INITIALIZED, trying next display type
+[873:1227/091028.292311:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+ERR: Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+[873:1227/091028.292367:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: glXQueryExtensionsString returned NULL
+[873:1227/091028.292414:ERROR:ui/gl/gl_display.cc:613] eglInitialize OpenGLES failed with error EGL_NOT_INITIALIZED
+[873:1227/091028.292458:ERROR:ui/gl/gl_display.cc:648] Initialization of all (2) EGL display types failed.
+[873:1227/091028.292507:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.
+[873:1227/091028.292855:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+ERR: Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+[873:1227/091028.292986:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: glXQueryExtensionsString returned NULL
+[873:1227/091028.293069:ERROR:ui/gl/gl_display.cc:613] eglInitialize OpenGL failed with error EGL_NOT_INITIALIZED, trying next display type
+[873:1227/091028.293873:ERROR:ui/gl/angle_platform_impl.cc:34] Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+ERR: Display.cpp:1505 (initialize): ANGLE Display::initialize error 12289: glXQueryExtensionsString returned NULL
+[873:1227/091028.293971:ERROR:ui/gl/egl_util.cc:92] EGL Driver message (Critical) eglInitialize: glXQueryExtensionsString returned NULL
+[873:1227/091028.294020:ERROR:ui/gl/gl_display.cc:613] eglInitialize OpenGLES failed with error EGL_NOT_INITIALIZED
+[873:1227/091028.294054:ERROR:ui/gl/gl_display.cc:648] Initialization of all (2) EGL display types failed.
+[873:1227/091028.294086:ERROR:ui/ozone/common/gl_ozone_egl.cc:26] GLDisplayEGL::Initialize failed.
+[873:1227/091028.295173:ERROR:components/viz/service/main/viz_main_impl.cc:192] Exiting GPU process due to errors during initialization
+ok   menu lists the nine steps
+[817:1227/091030.528104:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[817:1227/091030.528181:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[817:1227/091030.528232:ERROR:dbus/bus.cc:406] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[817:1227/091030.528251:ERROR:dbus/object_proxy.cc:589] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+ok   run starts and shows progress
+ok   other menu steps are locked during a run
+ok   cancelled run ends with partial results
+ok   report button offered after cancel
+console e2e passed

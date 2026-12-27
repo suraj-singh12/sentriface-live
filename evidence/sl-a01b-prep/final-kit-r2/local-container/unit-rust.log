@@ -1,0 +1,29 @@
+    Finished `release` profile [optimized] target(s) in 0.08s
+     Running unittests src/main.rs (target/release/deps/sentriface_live_camera-c110f2fb9bc17100)
+
+running 14 tests
+test h26x::tests::detects_missing_parameter_sets ... ok
+test h26x::tests::hevc_cra_pictures_are_random_access_points ... ok
+test h26x::tests::h264_codec_string_comes_from_the_sps ... ok
+test h26x::tests::hevc_main_codec_string_matches_rfc6381_form ... ok
+test h26x::tests::splits_three_and_four_byte_start_codes ... ok
+test mem::tests::missing_process_reports_nothing ... ok
+test policy::tests::private_scope_allows_only_private_ranges ... ok
+test policy::tests::loopback_scope_refuses_lan_and_internet ... ok
+test proto::tests::frame_layout_is_stable ... ok
+test ts::tests::demuxes_access_units_and_timestamps_across_chunk_boundaries ... ok
+test ts::tests::reports_unsupported_video_types ... ok
+test proto::tests::json_messages_carry_their_type ... ok
+test policy::tests::refuses_names_credentials_and_other_schemes ... ok
+test mem::tests::own_usage_is_reported_on_supported_platforms ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/probe.rs (target/release/deps/sentriface_live_probe-cbf562d2139296ae)
+
+running 2 tests
+test mem::tests::missing_process_reports_nothing ... ok
+test mem::tests::own_usage_is_reported_on_supported_platforms ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

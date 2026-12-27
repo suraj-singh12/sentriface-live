@@ -1,0 +1,20 @@
+{
+ "name": "suite-error-suiteHardware",
+ "at": "2026-12-27T08:58:19.518Z",
+ "environment": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "release": "24.6.0",
+  "cpus": 3,
+  "cpuModel": "Apple M1 (Virtual)",
+  "totalMemGiB": 7,
+  "node": "v24.24.0",
+  "ci": true,
+  "runner": "macOS",
+  "container": false,
+  "gitRevision": null
+ },
+ "labMode": "live",
+ "ok": false,
+ "error": "Error: Build the camera worker first: ./run.sh build (or cargo build --release in worker/)\n    at workerBinary (file://<kit>/scripts/paths.mjs:15:21)\n    at AppDriver.start (file://<kit>/bench/driver.mjs:55:42)\n    at launch (file://<kit>/bench/run.mjs:109:113)\n    at file://<kit>/bench/run.mjs:205:45\n    at withLab (file://<kit>/bench/run.mjs:70:18)\n    at async suiteHardware (file://<kit>/bench/run.mjs:652:5)\n    at async file://<kit>/bench/run.mjs:671:9"
+}

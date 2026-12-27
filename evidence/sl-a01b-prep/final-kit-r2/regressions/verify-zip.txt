@@ -1,0 +1,8 @@
+$ node qualify/engine.mjs verify --zip SentriFace-Live-results-2026-12-27T09-05-42-quick.zip
+OK: 15 files, 14 checksums verified, ZIP checksum matches; quick completed PARTIAL at 9793bd812844b718a4589f3cbc4f7e7f35a7ef77
+exit 0
+
+$ node qualify/engine.mjs verify --zip tampered.zip   # results.json edited: first PARTIAL changed to PASS
+PROBLEM: 15 files, 13 checksums verified, ZIP checksum no .sha256 file next to the ZIP; quick completed PASS at 9793bd812844b718a4589f3cbc4f7e7f35a7ef77
+  changed: results.json
+exit 1
