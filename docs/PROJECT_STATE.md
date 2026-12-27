@@ -27,7 +27,9 @@ This is the live tracker. It follows the [Live Project Tracker Standard](SOP.md#
   - Renderer memory rose during the first 12 minutes and then stayed flat.
   - The interval was over the limit in 22 minutes; those minutes also had higher laboratory and Live CPU.
   - This run stays mixed-workload evidence, verdict PARTIAL.
-- H.265 stamp misses of 30–42% are confirmed on the M3; the cause is open.
+- H.265 stamp misses of 30–42% are confirmed on the M3. The original ZIPs were retrieved from private draft 499808096 and their hashes match the records. Their per-scenario records show that every miss is a check-bit failure after a correct sync, on both read paths and both preferences, and that H.264 has 0 misses. The read path is ruled out; the cause is open.
+
+**Physical Windows (Windows qualification agent).** Quick at `9793bd8` on an AMD Ryzen 5 5600H: every tested target PASS (4 × 1080p25 at 25 fps, interval p95 58.8 ms, latency 88 ms). Full was interrupted, so there is no Full result. Retrieved from private draft 499828135 and verified; see `evidence/sl-a01b-prep/windows-agent-2026-12-27/`.
 
 **macOS.** Mac Essential passed through the launcher on hosted macOS at `d232bce` (run 52143085481).
 

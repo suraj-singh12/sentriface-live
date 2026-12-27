@@ -70,7 +70,7 @@ Every open SL-A01a finding was classified as **software** (fixable in this assig
 | R-9 | retina has a small maintainer base, pinned to 0.4.21 | D-L05, D-L06 | Watch releases |
 | R-11 | Four 1080p grid tiles exceed small virtual machines | Hosted records | Physical runs; substreams as the fallback configuration |
 | R-12 | macOS frame interval at 4 × 1080p at or slightly above 60 ms on the virtual M1 | Campaign pacing runs | M3 run |
-| R-13 | Hardware-decoded HEVC stamps unreadable on 26–35% of frames | Campaign codec runs | Investigate on the M3 with the recorded read-path counters |
+| R-13 | HEVC stamps unreadable on 26–35% of frames hosted and 30–42% on the M3 | Campaign codec runs; M3 Full: every miss is a check-bit failure after a correct sync, on both read paths and both preferences, with H.264 at 0% | Read path ruled out. Next, check how H.265 encodes or decodes the stamp cells (synthetic, offline) |
 | R-14 | Hosted macOS capacity is scarce | Repeated "not acquired" jobs | Use the M3 for macOS evidence |
 | R-15 | Replay fixtures arrive in bursts on macOS (interval p50 5–7 ms, p95 ~170 ms) | Campaign replay runs | Use replay for delivery and resources only; live mode for smoothness and latency |
 | R-16 | Unsigned kit: macOS needs right-click → Open the first time; Windows SmartScreen may warn | By design (no signing before SL-A06) | Guides explain both |
