@@ -30,6 +30,7 @@ Rules:
 - An agent may merge a completed PR into `integration/standalone-live` once the applicable CI has passed, the change has been verified and self-reviewed, and the documentation is current. Then verify the landed revision and its post-merge checks, and continue from the updated integration branch.
 - **No implementation merges into `dev` or `main`. No promotion PR to `dev` or `main`. No release branches, tags, publication or deployment.** No force pushes. No changes to branch protections.
 - Keep evidence on dedicated `evidence/*` branches.
+- Hosted measurement runs from `bench/*` branches (see [docs/TESTING.md](docs/TESTING.md)). They are scratch refs: never merge them, and keep their accepted results on an `evidence/*` branch.
 - Keep the master issue, sub-issues, tracker, roadmap, handoff and decision records current throughout.
 
 ## Scope boundaries that do not change without owner approval

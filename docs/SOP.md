@@ -19,7 +19,7 @@
 ## CI use
 
 - Pull requests and pushes to the integration branch run unit tests and the smoke test on Windows, macOS and Linux.
-- The measured matrix runs only on manual dispatch. Choose suites and platforms deliberately. macOS minutes on private repositories are expensive.
+- The measured matrix runs on manual dispatch or a push to a `bench/*` branch (`-windows` limits it to Windows, `-diag` to the smoke suite). Choose suites and platforms deliberately; macOS runners can queue for a long time. The repository is public, so standard hosted runners are free; if it becomes private, budget minutes before dispatching.
 - Retry an infrastructure failure at most twice. Retry again only for a newly confirmed defect.
 - Never call red CI green. Never skip a required check.
 
