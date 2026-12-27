@@ -1,0 +1,214 @@
+'use strict';
+// SentriFace Live qualification console. A small Electron window that runs the
+// qualification engine, shows progress, and opens results. Sandboxed renderer,
+// named operations only, no network, no camera unless the owner opens the
+// separate built-in camera experiment and presses Start.
+const { app, BrowserWindow, dialog, ipcMain, powerMonitor, powerSaveBlocker, session, shell, systemPreferences } = require('electron');
+const { spawn } = require('node:child_process');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const ENGINE = path.join(ROOT, 'qualify', 'engine.mjs');
+const NODE = process.env.SFL_NODE || 'node';
+const RESULTS = process.env.SFL_RESULTS_DIR ? path.resolve(process.env.SFL_RESULTS_DIR) : path.join(ROOT, 'results');
+
+app.setName('SentriFace Live Qualification');
+app.commandLine.appendSwitch('disable-features', 'MediaRouter');
+if (!app.requestSingleInstanceLock()) app.exit(0);
+
+let win = null;
+let cameraWin = null;
+let cameraArmedAt = 0;
+let runProc = null;
+let demoProc = null;
+let blocker = null;
+let quitting = false;
+
+function send(event) {
+  if (win && !win.isDestroyed()) win.webContents.send('q:event', event);
+}
+
+// Run the engine and collect its "@q" events.
+function engine(args, { onEvent = () => {}, stdinPipe = false } = {}) {
+  const env = { ...process.env, SFL_CONSOLE_PID: String(process.pid) };
+  delete env.ELECTRON_RUN_AS_NODE;
+  const child = spawn(NODE, [ENGINE, ...args, '--json'], { cwd: ROOT, env, stdio: [stdinPipe ? 'pipe' : 'ignore', 'pipe', 'pipe'], windowsHide: true });
+  let buf = '';
+  const events = [];
+  child.stdout.on('data', (c) => {
+    buf += c;
+    let k;
+    while ((k = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, k).trim();
+      buf = buf.slice(k + 1);
+      if (!line.startsWith('@q ')) continue;
+      try { const e = JSON.parse(line.slice(3)); events.push(e); onEvent(e); } catch { /* partial */ }
+    }
+  });
+  child.stderr.on('data', () => {});
+  child.stdin?.on('error', () => {});
+  const done = new Promise((resolve) => child.on('exit', (code) => resolve({ code, events })));
+  return { child, done };
+}
+
+const fromMain = (event) => win && event.sender === win.webContents;
+function handle(channel, fn) {
+  ipcMain.handle(channel, async (event, arg) => {
+    if (!fromMain(event) && !(cameraWin && event.sender === cameraWin.webContents && channel.startsWith('cam:'))) throw new Error('refused');
+    return fn(arg, event);
+  });
+}
+
+function profiles() {
+  return import(require('node:url').pathToFileURL(path.join(ROOT, 'qualify', 'profiles.mjs')).href);
+}
+
+function registerIpc() {
+  handle('q:info', async () => {
+    const p = await profiles();
+    const list = Object.fromEntries(Object.entries(p.PROFILES).map(([k, v]) => [k, { title: v.title, summary: v.summary, estimate: p.formatDuration(p.estimateSeconds(k)), estimateS: p.estimateSeconds(k),
+      webglEstimate: v.optional?.webgl ? p.formatDuration(v.optional.webgl.estimateS) : null }]));
+    return { platform: process.platform, arch: process.arch, profiles: list, running: Boolean(runProc), demo: Boolean(demoProc), electron: process.versions.electron };
+  });
+  handle('q:check', async () => {
+    const { events } = await engine(['check']).done;
+    return events.find((e) => e.type === 'check') || { items: [], ready: false, error: 'The check did not complete.' };
+  });
+  handle('q:run', async (arg) => {
+    if (runProc || demoProc) return { ok: false, reason: 'busy' };
+    const profile = ['quick', 'full', 'hour', 'day'].includes(arg?.profile) ? arg.profile : null;
+    if (!profile) return { ok: false, reason: 'profile' };
+    const args = ['run', '--profile', profile];
+    if (arg.webgl === true && profile === 'full') args.push('--webgl');
+    // Keep the display awake for the length of the test; released afterwards.
+    blocker = powerSaveBlocker.start('prevent-display-sleep');
+    const r = engine(args, { onEvent: send, stdinPipe: true });
+    runProc = r.child;
+    r.done.then(({ code }) => {
+      runProc = null;
+      if (blocker !== null && powerSaveBlocker.isStarted(blocker)) powerSaveBlocker.stop(blocker);
+      blocker = null;
+      send({ type: 'engine-exit', code });
+      if (quitting) app.quit();
+    });
+    return { ok: true };
+  });
+  handle('q:cancel', async () => {
+    if (!runProc) return { ok: false };
+    try { runProc.stdin.write('cancel\n'); } catch { /* closed */ }
+    return { ok: true };
+  });
+  handle('q:demo', async (arg) => {
+    if (arg?.action === 'stop') {
+      if (demoProc) { try { demoProc.stdin.write('cancel\n'); } catch { /* closed */ } }
+      return { ok: true };
+    }
+    if (runProc || demoProc) return { ok: false, reason: 'busy' };
+    const r = engine(['demo'], { onEvent: send, stdinPipe: true });
+    demoProc = r.child;
+    r.done.then(() => { demoProc = null; send({ type: 'demo-exit' }); });
+    return { ok: true };
+  });
+  handle('q:sessions', async () => {
+    const { events } = await engine(['list']).done;
+    return events.find((e) => e.type === 'list')?.sessions || [];
+  });
+  handle('q:open', async (arg) => {
+    // Only files inside the results folder can be opened.
+    const target = path.resolve(String(arg?.path || ''));
+    if (!target.startsWith(RESULTS + path.sep) || !fs.existsSync(target)) return { ok: false };
+    if (arg.reveal) shell.showItemInFolder(target);
+    else await shell.openPath(target);
+    return { ok: true };
+  });
+  handle('q:cleanup', async () => {
+    if (runProc) return { ok: false, reason: 'busy' };
+    const { events } = await engine(['cleanup']).done;
+    return events.find((e) => e.type === 'cleanup') || { stopped: 0 };
+  });
+  handle('q:camera', async () => {
+    if (runProc) return { ok: false, reason: 'busy' };
+    openCameraWindow();
+    return { ok: true };
+  });
+  // Built-in camera experiment: the window asks once per Start press.
+  handle('cam:arm', async () => {
+    if (process.platform === 'darwin' && systemPreferences.getMediaAccessStatus('camera') !== 'granted') {
+      const granted = await systemPreferences.askForMediaAccess('camera');
+      if (!granted) return { ok: false, reason: 'denied' };
+    }
+    cameraArmedAt = Date.now();
+    return { ok: true };
+  });
+  handle('cam:state', async (arg) => {
+    if (cameraWin && !cameraWin.isDestroyed()) cameraWin.setTitle(arg?.active ? '● Camera on · SentriFace Live camera experiment' : 'SentriFace Live camera experiment');
+    send({ type: 'camera-state', active: Boolean(arg?.active) });
+    return { ok: true };
+  });
+}
+
+function hardenSession(ses, { allowCamera = false } = {}) {
+  ses.setPermissionRequestHandler((wc, permission, callback, details) => {
+    const video = permission === 'media' && Array.isArray(details?.mediaTypes) && details.mediaTypes.length === 1 && details.mediaTypes[0] === 'video';
+    const ok = allowCamera && video && cameraWin && wc === cameraWin.webContents && Date.now() - cameraArmedAt < 15_000;
+    callback(Boolean(ok));
+  });
+  ses.setPermissionCheckHandler((wc, permission, _origin, details) => allowCamera && permission === 'media' && details?.mediaType === 'video' && cameraWin && wc === cameraWin.webContents);
+  ses.webRequest.onBeforeRequest((details, cb) => cb({ cancel: !/^(file|devtools|chrome-extension):/.test(details.url) && !details.url.startsWith('data:') }));
+}
+
+function guard(contents) {
+  contents.on('will-navigate', (e) => e.preventDefault());
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+}
+
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1120, height: 780, minWidth: 760, minHeight: 560, show: false, title: 'SentriFace Live Qualification',
+    backgroundColor: '#f5f5f4', icon: path.join(ROOT, 'app', 'renderer', 'public', 'sentriface-icon-180.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, spellcheck: false, devTools: process.env.SFL_ALLOW_DEVTOOLS === '1' },
+  });
+  guard(win.webContents);
+  win.once('ready-to-show', () => win.show());
+  win.loadFile(path.join(__dirname, 'index.html'));
+  win.on('close', (e) => {
+    if (!runProc || quitting) return;
+    e.preventDefault();
+    const choice = dialog.showMessageBoxSync(win, { type: 'warning', buttons: ['Keep testing', 'Stop the test and quit'], defaultId: 0, cancelId: 0,
+      message: 'A qualification test is running.', detail: 'Stopping keeps every result measured so far.' });
+    if (choice === 1) { quitting = true; try { runProc.stdin.write('cancel\n'); } catch { app.quit(); } }
+  });
+}
+
+function openCameraWindow() {
+  if (cameraWin && !cameraWin.isDestroyed()) { cameraWin.focus(); return; }
+  // A separate, non-persistent session: the camera permission exists nowhere else.
+  const ses = session.fromPartition('camera-experiment');
+  hardenSession(ses, { allowCamera: true });
+  cameraWin = new BrowserWindow({
+    width: 1100, height: 760, minWidth: 640, minHeight: 480, title: 'SentriFace Live camera experiment', backgroundColor: '#161615',
+    webPreferences: { preload: path.join(__dirname, 'camera-preload.cjs'), session: ses, sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: false, backgroundThrottling: true },
+  });
+  guard(cameraWin.webContents);
+  cameraWin.loadFile(path.join(__dirname, 'camera.html'));
+  cameraWin.on('closed', () => { cameraWin = null; cameraArmedAt = 0; send({ type: 'camera-state', active: false }); });
+}
+
+function stopCamera(reason) {
+  if (cameraWin && !cameraWin.isDestroyed()) cameraWin.webContents.send('cam:stop', { reason });
+}
+
+app.whenReady().then(() => {
+  hardenSession(session.defaultSession);
+  registerIpc();
+  createWindow();
+  for (const name of ['lock-screen', 'suspend']) powerMonitor.on(name, () => stopCamera(name));
+});
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on('window-all-closed', () => app.quit());
+app.on('before-quit', () => {
+  quitting = true;
+  stopCamera('quit');
+  if (demoProc) { try { demoProc.stdin.write('cancel\n'); } catch { /* closed */ } }
+});

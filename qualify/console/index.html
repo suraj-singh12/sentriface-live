@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en-US">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SentriFace Live Qualification</title>
+<link rel="stylesheet" href="../../app/renderer/src/design/edge-tokens.css">
+<link rel="stylesheet" href="console.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Qualification menu">
+    <div class="brand">
+      <img src="../../app/renderer/public/sentriface-icon-64.png" alt="" width="32" height="32">
+      <div><strong>SentriFace Live</strong><span>Qualification kit</span></div>
+    </div>
+    <nav id="menu" class="menu"></nav>
+    <p class="side-note">Synthetic test cameras only. Nothing is recorded or uploaded.</p>
+  </aside>
+  <main class="main" id="main" tabindex="-1" aria-live="polite"></main>
+</div>
+<template id="tpl-home">
+  <section class="page">
+    <h1>Before physical cameras: measure this computer</h1>
+    <p class="lede">Choose a step on the left. Start with <b>Check computer compatibility</b>, then <b>Quick qualification</b>. Every test makes its own report and a results ZIP you can share.</p>
+    <div class="cards three">
+      <div class="card"><h3>1 · Check</h3><p>Confirms the computer, storage, graphics and that everything the kit needs is in place.</p></div>
+      <div class="card"><h3>2 · Test</h3><p>Synthetic cameras play in SentriFace Live while the kit measures smoothness, delay, CPU and memory.</p></div>
+      <div class="card"><h3>3 · Share</h3><p>Open the report, then give the results ZIP to the engineer. Personal details are removed.</p></div>
+    </div>
+    <div class="notice"><b>During a test</b> keep the computer on mains power, leave the SentriFace Live window in front and do not use the computer. A test can be stopped at any time; results measured so far are kept.</div>
+  </section>
+</template>
+<script src="console.js"></script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+// Qualification kit: ZIP writer, sanitizer, acceptance rules, profiles and the
+// engine's finalize, interrupted-run recovery, missing-dependency and
+// simulated-failure paths. No application launch (see tests/e2e for that).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import zlib from "node:zlib";
+import { fileURLToPath } from "node:url";
+import { crc32, zipBuffers } from "../../qualify/zip.mjs";
+import { sanitizer } from "../../qualify/sanitize.mjs";
+import { evaluate, capacityGroups } from "../../qualify/acceptance.mjs";
+import { PROFILES, estimateSeconds, stepsFor } from "../../qualify/profiles.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+function unzip(buf) {
+  const end = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  const count = buf.readUInt16LE(end + 10);
+  let p = buf.readUInt32LE(end + 16);
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const method = buf.readUInt16LE(p + 10);
+    const crc = buf.readUInt32LE(p + 16);
+    const size = buf.readUInt32LE(p + 20);
+    const nameLen = buf.readUInt16LE(p + 28);
+    const extraLen = buf.readUInt16LE(p + 30);
+    const commentLen = buf.readUInt16LE(p + 32);
+    const mode = buf.readUInt32LE(p + 38) >>> 16;
+    const local = buf.readUInt32LE(p + 42);
+    const name = buf.subarray(p + 46, p + 46 + nameLen).toString();
+    const body = buf.subarray(local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28), local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28) + size);
+    const data = method === 8 ? zlib.inflateRawSync(body) : body;
+    out.push({ name, data, crcOk: crc32(data) === crc, mode: mode & 0o777 });
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return out;
+}
+
+test("ZIP entries round-trip with CRC and keep executable modes", () => {
+  const zip = zipBuffers([{ name: "a/readme.txt", data: Buffer.from("hello ".repeat(100)) }, { name: "a/run.command", data: Buffer.from("#!/bin/bash\n"), mode: 0o755 }]);
+  const files = unzip(zip);
+  assert.equal(files.length, 2);
+  assert.equal(files[0].data.toString(), "hello ".repeat(100));
+  assert.ok(files.every((f) => f.crcOk));
+  assert.equal(files[1].mode, 0o755);
+  assert.equal(files[0].mode, 0o644);
+});
+
+test("the sanitizer removes personal paths, names, credentials and addresses", () => {
+  const clean = sanitizer({ kitRoot: "/Users/alice/Downloads/kit" });
+  const home = os.homedir();
+  const user = os.userInfo().username;
+  const text = [
+    "/Users/alice/Downloads/kit/results/x.json", `${home}/private/file`, `user=${user}`, `host ${os.hostname()}`,
+    "rtsp://admin:secret@192.168.1.20:554/stream", "password: hunter2", "loopback rtsp://127.0.0.1:8554/cam1",
+    "mac 00:11:22:33:44:55", "uuid 123e4567-e89b-12d3-a456-426614174000", "driver 10.0.26100.1150",
+  ].join("\n");
+  const out = clean(text);
+  assert.ok(out.includes("<kit>/results/x.json"));
+  assert.ok(!out.includes(home) || home.length < 3);
+  if (user.length >= 3) assert.ok(!out.includes(`user=${user}`));
+  assert.ok(!out.includes("secret@") && !out.includes("hunter2") && !out.includes("192.168.1.20"));
+  assert.ok(out.includes("127.0.0.1:8554"), "loopback addresses stay");
+  assert.ok(!out.includes("00:11:22:33:44:55") && !out.includes("123e4567"));
+  assert.ok(out.includes("10.0.26100.1150"), "version numbers are not addresses");
+});
+
+const tile = (o = {}) => ({ deliveredFps: 25, sourceFps: 25, deliveredRatio: 1, droppedPct: 0, intervalP50: 40, intervalP95: 45, intervalP99: 50, latencyP50: 60, latencyP95: 80, latencyP99: 90, stampMissPct: 0, ...o });
+const rec = (name, cams, preset, tiles, extra = {}) => ({ name, cams, preset, codec: "h264", labMode: "live", environment: {}, grid: { tiles: Object.fromEntries(tiles.map((t, i) => [`cam${i + 1}`, t])),
+  processes: { appTree: { memMeanMiB: 500, cpuMean: 20 }, workers: { memMeanMiB: 10 }, lab: { cpuMean: 50 }, memoryBasis: "footprint", byType: {} } },
+  timing: { lockToHiddenMs: 30, canvasesWhileLocked: 0 }, end: { shutdownMs: 200, survivingProcesses: 0, exit: { code: 0 } }, ...extra });
+
+test("capacity states follow the documented targets without relaxing them", () => {
+  const records = [
+    rec("matrix-4x720p25-h264-retina-r1", 4, "720p25", [tile(), tile()]),
+    rec("matrix-4x1080p25-h264-retina-r1", 4, "1080p25", [tile({ deliveredRatio: 0.96, deliveredFps: 24 })]),
+    rec("matrix-4x1080p25-h264-retina-r2", 4, "1080p25", [tile({ deliveredRatio: 0.9, deliveredFps: 22.5 })]),
+    rec("matrix-4x1080p25-h264-retina-r3", 4, "1080p25", [tile({ deliveredRatio: 0.97, intervalP95: 61 })]),
+    rec("matrix-2x1080p25-h264-retina-r1", 2, "1080p25", [tile({ latencyP95: 520 })]),
+  ];
+  const caps = Object.fromEntries(capacityGroups(records).map((c) => [c.key, c]));
+  assert.equal(caps["4x720p25"].overall, "PASS");
+  assert.equal(caps["4x1080p25"].delivery, "PARTIAL", "median passes, one run below 95%");
+  assert.equal(caps["4x1080p25"].interval, "PARTIAL", "61 ms against a 60 ms limit in one run");
+  assert.equal(caps["2x1080p25"].latency, "FAIL");
+  const ev = evaluate(records, { platform: "darwin", arch: "arm64", cpuModel: "Apple M3" });
+  assert.equal(ev.verdict, "FAIL");
+  assert.equal(ev.checks.find((c) => c.id === "lock").state, "PASS");
+  assert.equal(ev.checks.find((c) => c.id === "m3-memory").state, "PASS");
+  assert.match(ev.recommended, /4 cameras at 720p/);
+});
+
+test("replay results never count for latency and substreams never count as 1080p grid playback", () => {
+  const records = [rec("capacity-4x1080p25-r1", 4, "1080p25", [tile({ latencyP95: null })], { labMode: "replay" }), rec("substream-4x1080p25-grid360p-r1", 4, "1080p25", [tile()], { substream: true })];
+  assert.equal(capacityGroups(records).length, 0);
+  assert.equal(evaluate(records, {}).checks.find((c) => c.id === "latency").state, "NOT TESTED");
+});
+
+test("memory, endurance and codec rules", () => {
+  const four = rec("matrix-4x1080p25-h264-retina-r1", 4, "1080p25", [tile()]);
+  const ws = { ...four, grid: { ...four.grid, processes: { ...four.grid.processes, memoryBasis: "workingSet", appTree: { memMeanMiB: 700 } } } };
+  assert.equal(evaluate([ws], { platform: "darwin", arch: "arm64", cpuModel: "Apple M3" }).checks.find((c) => c.id === "m3-memory").state, "BLOCKED", "working set is not the footprint definition");
+  assert.equal(evaluate([four], { platform: "win32", arch: "x64" }).checks.find((c) => c.id === "m3-memory").state, "NOT TESTED");
+  const windows = (n, mem) => Array.from({ length: n }, (_, i) => ({ minute: i + 1, workersMemMiB: mem(i), deliveredFpsMean: 25, minDeliveredFps: 25 }));
+  const stab = (n, pct) => ({ name: `stability-4x1080p25-${n}min`, environment: {}, windows: windows(n, () => 10), workerGrowth: { growthPct: pct }, diagnostics: { stallsOver2s: 1, minutesWithoutVideo: 0 }, restarts: {}, end: { survivingProcesses: 0, shutdownMs: 100 } });
+  assert.equal(evaluate([stab(15, 1)]).checks.find((c) => c.id === "worker-growth").state, "PARTIAL");
+  assert.equal(evaluate([stab(60, 5.1)]).checks.find((c) => c.id === "worker-growth").state, "FAIL");
+  assert.equal(evaluate([stab(60, 4.9)]).checks.find((c) => c.id === "worker-growth").state, "PASS");
+  assert.equal(evaluate([stab(60, 4.9)]).checks.find((c) => c.id === "stalls").state, "PASS");
+  const h265 = { name: "codec-h265-main-retina", engine: "retina", environment: {}, decoded: false, state: "unsupported", reason: "decoder_unsupported" };
+  assert.equal(evaluate([h265]).checks.find((c) => c.id === "h265").state, "UNSUPPORTED");
+  const orphan = { ...four, end: { ...four.end, survivingProcesses: 1 } };
+  assert.equal(evaluate([orphan]).checks.find((c) => c.id === "orphans").state, "FAIL");
+});
+
+test("profiles use existing bench suites and the quick test stays within ten minutes", () => {
+  const run = fs.readFileSync(path.join(ROOT, "bench", "run.mjs"), "utf8");
+  const suites = new Set([...run.slice(run.indexOf("const suites = {")).matchAll(/(\w+): \[suite/g)].map((m) => m[1]));
+  for (const [name] of Object.entries(PROFILES)) {
+    for (const step of stepsFor(name, { webgl: true })) {
+      for (const s of step.args[step.args.indexOf("--suite") + 1].split(",")) assert.ok(suites.has(s), `${name}/${step.id} uses unknown suite ${s}`);
+    }
+  }
+  assert.ok(estimateSeconds("quick") <= 600);
+  assert.ok(estimateSeconds("hour") >= 3600);
+});
+
+// Engine paths, each in its own results folder.
+function engine(args, env = {}) {
+  return spawnSync(process.execPath, [path.join(ROOT, "qualify", "engine.mjs"), ...args], { cwd: ROOT, encoding: "utf8", timeout: 120_000, env: { ...process.env, SFL_QUALIFY_NO_GPU_PROBE: "1", ...env } });
+}
+
+test("finalize builds a sanitized report, CSV, checksums and a ZIP from partial records", () => {
+  const results = fs.mkdtempSync(path.join(os.tmpdir(), "sfl-q-"));
+  const dir = path.join(results, "2026-01-01T00-00-00-quick");
+  fs.mkdirSync(path.join(dir, "raw", "quick"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "session.json"), JSON.stringify({ profile: "quick", title: "Quick qualification", status: "cancelled", revision: "abc", startedAt: "2026-01-01T00:00:00Z", finishedAt: "2026-01-01T00:03:00Z", steps: [] }));
+  const r = rec("quick-4x720p25", 4, "720p25", [tile()]);
+  r.end.dataFiles = [{ file: path.join(os.homedir(), "secret.txt") }];
+  fs.writeFileSync(path.join(dir, "raw", "quick", "quick-4x720p25.json"), JSON.stringify(r));
+  fs.writeFileSync(path.join(dir, "raw", "computer.json"), JSON.stringify({ facts: { platform: "darwin", arch: "arm64", cpuModel: "Apple M3" }, items: [] }));
+  const out = engine(["finalize", "--session", dir], { SFL_RESULTS_DIR: results });
+  assert.equal(out.status, 0, out.stderr);
+  const exp = path.join(dir, "export");
+  for (const f of ["report.html", "results.json", "capacity.csv", "scenarios.csv", "SHA256SUMS", "README.txt"]) assert.ok(fs.existsSync(path.join(exp, f)), f);
+  const all = fs.readdirSync(exp, { recursive: true }).filter((f) => fs.statSync(path.join(exp, f)).isFile()).map((f) => fs.readFileSync(path.join(exp, f), "utf8")).join("\n");
+  assert.ok(!all.includes(os.homedir()), "home path removed");
+  assert.match(fs.readFileSync(path.join(exp, "report.html"), "utf8"), /ended early/);
+  for (const line of fs.readFileSync(path.join(exp, "SHA256SUMS"), "utf8").trim().split("\n")) {
+    const [sum, file] = line.split(/\s+/);
+    assert.equal(execFileSync(process.execPath, ["-e", `process.stdout.write(require("crypto").createHash("sha256").update(require("fs").readFileSync(${JSON.stringify(path.join(exp, file))})).digest("hex"))`]).toString(), sum, file);
+  }
+  const zip = fs.readdirSync(results).find((f) => f.endsWith(".zip"));
+  assert.ok(zip);
+  assert.ok(unzip(fs.readFileSync(path.join(results, zip))).every((f) => f.crcOk));
+});
+
+test("an interrupted run is recovered: stale lock removed, partial results kept and reported", () => {
+  const results = fs.mkdtempSync(path.join(os.tmpdir(), "sfl-q-"));
+  const dir = path.join(results, "2026-01-02T00-00-00-hour");
+  fs.mkdirSync(path.join(dir, "raw"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "session.json"), JSON.stringify({ profile: "hour", title: "One-hour stability test", status: "running", revision: "abc", startedAt: "2026-01-02T00:00:00Z", steps: [] }));
+  // A process id that cannot be alive.
+  fs.writeFileSync(path.join(results, ".qualify.lock"), JSON.stringify({ pid: 2 ** 22 + 12345, profile: "hour", session: dir, startedAt: Date.now() - 1000 }));
+  const out = engine(["cleanup"], { SFL_RESULTS_DIR: results });
+  assert.equal(out.status, 0, out.stderr);
+  assert.ok(!fs.existsSync(path.join(results, ".qualify.lock")));
+  assert.equal(JSON.parse(fs.readFileSync(path.join(dir, "session.json"), "utf8")).status, "interrupted");
+  assert.ok(fs.existsSync(path.join(dir, "export", "report.html")));
+});
+
+test("a missing camera worker blocks the run with a plain explanation, before anything starts", () => {
+  const results = fs.mkdtempSync(path.join(os.tmpdir(), "sfl-q-"));
+  const out = engine(["run", "--profile", "quick"], { SFL_RESULTS_DIR: results, SFL_WORKER: path.join(results, "missing-worker") });
+  assert.equal(out.status, 0, out.stderr);
+  assert.match(out.stdout, /BLOCKED/);
+  const dir = fs.readdirSync(results).find((f) => f.endsWith("-quick"));
+  const s = JSON.parse(fs.readFileSync(path.join(results, dir, "session.json"), "utf8"));
+  assert.equal(s.status, "blocked");
+  assert.ok(s.blockedBy.some((b) => b.startsWith("Camera worker")));
+  assert.ok(!fs.existsSync(path.join(results, ".qualify.lock")), "lock released");
+});
+
+test("a failing step is recorded, the run continues to a report, and the lock is released", () => {
+  const results = fs.mkdtempSync(path.join(os.tmpdir(), "sfl-q-"));
+  const out = engine(["run", "--profile", "quick", "--simulate", "fail-step"], { SFL_RESULTS_DIR: results });
+  assert.equal(out.status, 0, out.stderr);
+  const dir = fs.readdirSync(results).find((f) => f.endsWith("-quick"));
+  const s = JSON.parse(fs.readFileSync(path.join(results, dir, "session.json"), "utf8"));
+  assert.equal(s.steps[0].status, "failed");
+  assert.equal(s.status, "completed with errors");
+  assert.ok(fs.existsSync(path.join(results, dir, "export", "report.html")));
+  assert.ok(!fs.existsSync(path.join(results, ".qualify.lock")));
+});
+
+test("a second run refuses to start while one is running", () => {
+  const results = fs.mkdtempSync(path.join(os.tmpdir(), "sfl-q-"));
+  fs.writeFileSync(path.join(results, ".qualify.lock"), JSON.stringify({ pid: process.pid, profile: "full", session: path.join(results, "x"), startedAt: Date.now() }));
+  const out = engine(["run", "--profile", "quick"], { SFL_RESULTS_DIR: results });
+  assert.notEqual(out.status, 0);
+  assert.match(out.stderr + out.stdout, /already running/);
+});

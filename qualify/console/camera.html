@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en-US" data-mantine-color-scheme="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; media-src 'self' blob: mediastream:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SentriFace Live camera experiment</title>
+<link rel="stylesheet" href="../../app/renderer/src/design/edge-tokens.css">
+<link rel="stylesheet" href="console.css">
+<link rel="stylesheet" href="camera.css">
+</head>
+<body>
+<header class="cam-bar">
+  <strong>Built-in camera experiment</strong>
+  <span id="indicator" class="cam-off" role="status">Camera off</span>
+  <span class="spacer"></span>
+  <div class="seg" role="group" aria-label="Tiles">
+    <button type="button" data-layout="1" aria-pressed="true">1</button><button type="button" data-layout="2" aria-pressed="false">2</button><button type="button" data-layout="4" aria-pressed="false">4</button>
+  </div>
+  <button id="start" class="btn primary" type="button">Start camera</button>
+  <button id="stop" class="btn stop" type="button" disabled>Stop (Esc)</button>
+</header>
+<p class="cam-note">Development-only experiment. One camera shown in several tiles is a <b>single-source</b> test: it is not a multi-camera, CCTV, RTSP, ONVIF or USB qualification. Nothing is recorded, saved or sent.</p>
+<main id="tiles" class="cam-grid g1" aria-label="Camera tiles"></main>
+<footer class="cam-stats" id="stats" aria-live="polite">Press Start to turn the camera on.</footer>
+<script src="camera.js"></script>
+</body>
+</html>
