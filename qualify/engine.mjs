@@ -293,8 +293,9 @@ function runStep(step, out, simulate) {
     const logFile = fs.createWriteStream(path.join(current.dir, "logs", `${step.id}.log`));
     let telemetry = null;
     if (step.telemetry && process.platform === "win32") {
+      // Runs for the whole step (it writes its file after every few samples) and is stopped with it.
       telemetry = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(ROOT, "scripts", "windows-gpu-telemetry.ps1"),
-        "-Seconds", String(Math.min(step.estimateS, 3600)), "-Out", path.join(current.dir, "raw", `${step.id}-windows-gpu-telemetry.json`)], { stdio: "ignore", windowsHide: true });
+        "-Seconds", String(Math.min(step.estimateS * 4 + 600, 90_000)), "-Out", path.join(current.dir, "raw", `${step.id}-windows-gpu-telemetry.json`)], { stdio: "ignore", windowsHide: true });
     }
     let buf = "";
     child.stdout.on("data", (c) => {
@@ -312,8 +313,8 @@ function runStep(step, out, simulate) {
     child.on("exit", (code) => {
       logFile.end();
       current.child = null;
-      // The telemetry sampler finishes on its own when its time is up; stop it early with the step.
-      if (telemetry && telemetry.exitCode === null) setTimeout(() => { try { execFileSync("taskkill", ["/PID", String(telemetry.pid), "/T", "/F"], { stdio: "ignore" }); } catch { /* gone */ } }, 15000);
+      // The sampler's file is complete up to its last batch; stop it with the step.
+      if (telemetry && telemetry.exitCode === null) { try { execFileSync("taskkill", ["/PID", String(telemetry.pid), "/T", "/F"], { stdio: "ignore" }); } catch { /* gone */ } }
       resolve(code ?? 1);
     });
   });
@@ -336,7 +337,7 @@ export function cancel(reason = "requested") {
 
 function readRecords(rawDir) {
   const records = [];
-  const telemetry = { files: 0, available: null, decodeSamples: 0, decodeActive: false, decodePeakPct: 0, adapters: [] };
+  const telemetry = { files: 0, available: null, decodeSamples: 0, decodeActive: false, decodePeakPct: 0, adapters: [], samples: [] };
   const walk = (d) => {
     for (const e of fs.readdirSync(d, { withFileTypes: true })) {
       const p = path.join(d, e.name);
@@ -348,7 +349,12 @@ function readRecords(rawDir) {
         telemetry.files += 1;
         telemetry.available = telemetry.available || v.available;
         telemetry.adapters = v.adapters || telemetry.adapters;
-        for (const s of v.samples || []) { telemetry.decodeSamples += 1; if (s.value > 0) { telemetry.decodeActive = true; telemetry.decodePeakPct = Math.max(telemetry.decodePeakPct, s.value); } }
+        for (const s of v.samples || []) {
+          telemetry.decodeSamples += 1;
+          if (s.value > 0) { telemetry.decodeActive = true; telemetry.decodePeakPct = Math.max(telemetry.decodePeakPct, s.value); }
+          const m = /pid_(\d+)_/i.exec(String(s.instance || ""));
+          telemetry.samples.push({ at: Date.parse(s.time), pid: m ? Number(m[1]) : null, value: s.value });
+        }
       } else if (v && typeof v.name === "string" && v.environment) records.push({ step: path.basename(path.dirname(p)), ...v });
     }
   };
@@ -367,6 +373,8 @@ export function finalize(dir) {
   const { records, telemetry } = readRecords(path.join(dir, "raw"));
   const facts = computer.facts || {};
   const evaluation = evaluate(records, { platform: facts.platform, arch: facts.arch, cpuModel: facts.cpuModel || "", profile: session.profile, telemetry });
+  // results.json keeps the telemetry summary; the samples stay in the exported telemetry files.
+  const telemetrySummary = telemetry ? { ...telemetry, samples: undefined } : null;
   if (session.status === "blocked") evaluation.verdict = "BLOCKED";
   const clean = sanitizer({ kitRoot: ROOT });
   // Everything shared goes through the sanitizer into export/; raw/ stays local.
@@ -374,7 +382,7 @@ export function finalize(dir) {
   fs.rmSync(exp, { recursive: true, force: true });
   fs.mkdirSync(path.join(exp, "records"), { recursive: true });
   fs.mkdirSync(path.join(exp, "logs"), { recursive: true });
-  const results = sanitizeJson({ ...session, computer: { facts, checks: computer.items }, telemetry, evaluation, recordCount: records.length,
+  const results = sanitizeJson({ ...session, computer: { facts, checks: computer.items }, telemetry: telemetrySummary, evaluation, recordCount: records.length,
     notes: ["Synthetic streams only. Source-to-render latency is not glass-to-glass latency.", "Owner results: not reviewed engineering evidence until an engineer accepts them."] }, clean);
   fs.writeFileSync(path.join(exp, "results.json"), JSON.stringify(results, null, 1));
   const metricCols = ["key", "cams", "preset", "runs", "overall", "delivery", "interval", "latency", "deliveredFps", "deliveredRatio", "droppedPct", "intervalP50", "intervalP95", "intervalP99", "intervalLimit",
@@ -385,6 +393,10 @@ export function finalize(dir) {
     "latencyP50", "latencyP95", "latencyP99", "stampMissPct", "firstFrameMs", "treeMemMiB", "memoryBasis", "workersMemMiB", "workersPrivateMiB", "rendererMemMiB", "treeCpu", "labCpu", "gpuUtilizationPct", "lockMs", "shutdownMs", "survivors", "decoderPreference"]));
   const stab = records.find((r) => r.name?.startsWith("stability-") && r.windows);
   if (stab) fs.writeFileSync(path.join(exp, "stability.csv"), csv(stab.windows, Object.keys(stab.windows[0] || { minute: 0 })));
+  // Decoder telemetry files (instance names, utilisation and times only).
+  for (const step of fs.existsSync(path.join(dir, "raw")) ? fs.readdirSync(path.join(dir, "raw")) : []) {
+    if (step.endsWith("windows-gpu-telemetry.json")) fs.writeFileSync(path.join(exp, "records", step), clean(fs.readFileSync(path.join(dir, "raw", step), "utf8")));
+  }
   for (const r of records) {
     const rel = `${r.step}-${r.name}.json`.replace(/[^\w.-]/g, "_");
     fs.writeFileSync(path.join(exp, "records", rel), JSON.stringify(sanitizeJson(r, clean), null, 1));

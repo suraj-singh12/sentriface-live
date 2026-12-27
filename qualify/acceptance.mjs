@@ -178,24 +178,71 @@ export function evaluate(records, { platform, arch, cpuModel = "", profile = "qu
   checks.push(check("mjpeg", "MJPEG (synthetic RFC 2435 fixture)", !by("mjpeg-").length ? "NOT TESTED" : !mj.length ? "FAIL" : stateFor(mj.map((m) => m.deliveredRatio), (v) => v >= LIMITS.deliveredRatio),
     mj.map((m) => `${m.cams} × ${m.preset}: ${m.deliveredFps} fps, interval p95 ${m.intervalP95} ms`).join("; ") || null, "≥ 95% delivered"));
 
-  // Hardware decoding evidence.
-  const hw = records.filter((r) => r.name?.startsWith("hw-"));
-  const hwLine = (codec) => {
-    const rs = hw.filter((r) => r.codec === codec);
-    if (!rs.length) return { state: "NOT TESTED", evidence: "not tested" };
-    const decoded = rs.filter((r) => r.ok !== false && r.grid);
-    if (decoded.length) return { state: "PASS", evidence: "frames decoded with the hardware-only preference" };
-    return { state: "UNSUPPORTED", evidence: "no hardware decoder accepted this stream" };
-  };
-  const hw264 = hwLine("h264");
-  const hw265 = hwLine("h265");
-  const tel = telemetry?.decodeSamples ? `OS decode-engine telemetry: ${telemetry.decodeActive ? `active (peak ${telemetry.decodePeakPct}% utilisation)` : "available but idle"}` : telemetry?.available === false ? "OS decode-engine telemetry not available on this computer" : "OS decode-engine telemetry: not sampled";
-  checks.push(check("hw-h264", "Hardware H.264 decoding", hw264.state, hw264.evidence, "evidence beyond advertised support", tel));
-  checks.push(check("hw-h265", "Hardware H.265 decoding", hw265.state, hw265.evidence, "evidence beyond advertised support", tel));
+  // Hardware decoding evidence, per codec. Decoding under the hardware-only preference
+  // is necessary but never sufficient: a PASS needs OS decoder telemetry showing
+  // SentriFace Live's own GPU process using the Video Decode engine during that
+  // codec's measurement window.
+  const hwH264 = hardwareCheck(records, "h264", telemetry, platform);
+  const hwH265 = hardwareCheck(records, "h265", telemetry, platform);
+  checks.push(check("hw-h264", "Hardware H.264 decoding (decoder telemetry)", hwH264.state, hwH264.value, "decode-engine activity during the measurement", hwH264.detail));
+  checks.push(check("hw-h265", "Hardware H.265 decoding (decoder telemetry)", hwH265.state, hwH265.value, "decode-engine activity during the measurement", hwH265.detail));
 
-  const tested = checks.filter((c) => !["NOT TESTED", "UNSUPPORTED"].includes(c.state));
-  const verdict = !tested.length ? "NOT TESTED" : tested.some((c) => c.state === "FAIL") ? "FAIL" : tested.some((c) => ["PARTIAL", "BLOCKED"].includes(c.state)) ? "PARTIAL" : "PASS";
-  return { verdict, checks, capacity, recommended: recommend(capacity, records), causes: causes(capacity, records, checks), unverified: unverifiedList(checks, profile) };
+  // Overall verdict. A FAIL anywhere fails. Otherwise every mandatory check must be
+  // conclusive: missing or inconclusive mandatory evidence can never give a PASS.
+  const mandatory = new Set(["delivery", "interval", "latency", "lock", "reconnect", "orphans", "shutdown", "worker-growth", "stalls", "hw-h264", "h265"]);
+  if (platform === "darwin" && arch === "arm64" && isM3) mandatory.add("m3-memory");
+  const conclusive = (c) => c.state === "PASS" || (c.id === "h265" && c.state === "UNSUPPORTED");
+  const incomplete = checks.filter((c) => mandatory.has(c.id) && !conclusive(c) && c.state !== "FAIL").map((c) => ({ id: c.id, title: c.title, state: c.state }));
+  for (const c of checks) c.mandatory = mandatory.has(c.id);
+  const anyTested = checks.some((c) => !["NOT TESTED", "UNSUPPORTED"].includes(c.state));
+  const verdict = !anyTested ? "NOT TESTED"
+    : checks.some((c) => c.state === "FAIL") ? "FAIL"
+      : incomplete.length || checks.some((c) => ["PARTIAL", "BLOCKED"].includes(c.state)) ? "PARTIAL" : "PASS";
+  return { verdict, incomplete, checks, capacity, recommended: recommend(capacity, records), causes: causes(capacity, records, checks), unverified: unverifiedList(checks, profile) };
+}
+
+// Telemetry instance names look like "pid_1234_luid_..._engtype_VideoDecode".
+const instancePid = (name) => { const m = /pid_(\d+)_/i.exec(String(name || "")); return m ? Number(m[1]) : null; };
+
+export function hardwareCheck(records, codec, telemetry, platform = null) {
+  const name = codec === "h264" ? "H.264" : "H.265";
+  const all = records.filter((r) => r.name?.startsWith("hw-") && (r.codec || "h264") === codec);
+  if (!all.length) return { state: "NOT TESTED", value: null, detail: "The hardware-only decoding step was not part of this test." };
+  // Only runs launched with the hardware-only preference count as hardware evidence.
+  const rs = all.filter((r) => r.diagnostics?.decoderPreference === "prefer-hardware");
+  if (!rs.length) return { state: "PARTIAL", value: "inconclusive: not run with the hardware-only preference", detail: `The ${name} decoding runs used the default decoder choice, which may be software.` };
+  const decoded = rs.filter((r) => r.ok !== false && r.grid);
+  if (!decoded.length) {
+    // H.264 is the baseline: no hardware H.264 decoder fails the target. H.265 is conditional.
+    return codec === "h264"
+      ? { state: "FAIL", value: "no hardware decoder accepted H.264 under the hardware-only preference", detail: "Video would be decoded in software on this computer." }
+      : { state: "UNSUPPORTED", value: "no hardware decoder accepted H.265 under the hardware-only preference", detail: "H.265 cameras need their H.264 stream on this computer." };
+  }
+  const preferOnly = `Frames decoded with the hardware-only preference (${decoded.length} run${decoded.length > 1 ? "s" : ""}); that alone does not prove a hardware decoder was used.`;
+  if (!telemetry || !telemetry.files) {
+    return { state: "PARTIAL", value: "inconclusive: no decoder telemetry", detail: `${preferOnly} No operating-system decoder telemetry was collected${platform === "darwin" ? " (macOS offers none without administrator rights)" : ""}.` };
+  }
+  if (!telemetry.available) return { state: "PARTIAL", value: "inconclusive: decoder telemetry unavailable", detail: `${preferOnly} The GPU Video Decode counters are not available on this computer.` };
+  const samples = telemetry.samples || [];
+  const perRun = decoded.map((r) => {
+    const from = r.grid.window?.from;
+    const to = r.grid.window?.to;
+    if (!Number.isFinite(from) || !Number.isFinite(to)) return { covered: false };
+    const pids = new Set([...(r.grid.gpuPids || []), ...(r.grid.appPids || [])]);
+    const inWindow = samples.filter((x) => x.at >= from - 1000 && x.at <= to + 1000);
+    if (!inWindow.length) return { covered: false };
+    const attributable = inWindow.filter((x) => x.pid !== null);
+    const own = attributable.length ? attributable.filter((x) => pids.has(x.pid)) : inWindow;
+    const peak = own.reduce((a, x) => Math.max(a, x.value || 0), 0);
+    return { covered: true, peak, systemWide: !attributable.length };
+  });
+  if (perRun.some((x) => !x.covered)) return { state: "PARTIAL", value: "inconclusive: telemetry did not cover the measurement", detail: `${preferOnly} Decoder telemetry has no samples for at least one ${name} measurement window.` };
+  const peak = Math.max(...perRun.map((x) => x.peak));
+  const systemWide = perRun.some((x) => x.systemWide);
+  if (perRun.every((x) => x.peak > 0)) {
+    return { state: "PASS", value: `Video Decode engine active, peak ${peak}%`, detail: `During every hardware-only ${name} measurement the GPU Video Decode engine was busy${systemWide ? " (counters without process ids: system-wide)" : " in SentriFace Live's own processes"}.` };
+  }
+  return { state: "PARTIAL", value: "inconclusive: decode engine idle", detail: `${preferOnly} The GPU Video Decode engine showed no activity${systemWide ? "" : " for SentriFace Live's processes"} during at least one ${name} measurement.` };
 }
 
 export function recommend(capacity, records) {
@@ -208,7 +255,7 @@ export function recommend(capacity, records) {
   const at720 = best((c) => c.preset.startsWith("720"));
   const parts = [];
   if (at1080) parts.push(`up to ${at1080.cams} camera${at1080.cams > 1 ? "s" : ""} at 1080p`);
-  if (at720 && (!at1080 || at720.cams > at1080.cams)) parts.push(`up to ${at720.cams} cameras at 720p`);
+  if (at720 && (!at1080 || at720.cams > at1080.cams)) parts.push(`up to ${at720.cams} camera${at720.cams > 1 ? "s" : ""} at 720p`);
   let text = `Of the configurations tested on this computer, ${parts.join(" and ")} met every playback target.`;
   if (failing.length) text += ` Not met: ${failing.map((c) => `${c.cams} × ${c.preset} (${[c.delivery !== "PASS" ? `delivery ${Math.round((c.deliveredRatio ?? 0) * 100)}%` : null, c.interval !== "PASS" ? `smoothness ${c.intervalP95} ms` : null, c.latency !== "PASS" ? `latency ${c.latencyP95} ms` : null].filter(Boolean).join(", ")})`).join("; ")}.`;
   const sub = records.filter((r) => r.name?.startsWith("substream-") && r.grid).map(recordMetrics);

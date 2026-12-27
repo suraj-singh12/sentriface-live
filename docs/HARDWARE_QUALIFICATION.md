@@ -24,7 +24,7 @@ Each test writes a report and a results ZIP into the kit's `results/` folder. Th
 
 ## Acceptance for SL-A01b
 
-Unchanged from SL-A01a. Evaluated automatically by [qualify/acceptance.mjs](../qualify/acceptance.mjs) with states PASS, FAIL, PARTIAL, UNSUPPORTED, NOT TESTED and BLOCKED.
+Unchanged from SL-A01a. The overall verdict is PASS only when every mandatory target is met conclusively; missing or inconclusive mandatory evidence gives PARTIAL (D-L30). Evaluated automatically by [qualify/acceptance.mjs](../qualify/acceptance.mjs) with states PASS, FAIL, PARTIAL, UNSUPPORTED, NOT TESTED and BLOCKED.
 
 | Target | Pass condition |
 |---|---|
@@ -38,7 +38,7 @@ Unchanged from SL-A01a. Evaluated automatically by [qualify/acceptance.mjs](../q
 | M3 memory | ≤ 600 MiB for every SentriFace Live process at 4 × 1080p, **physical footprint** (Activity Monitor's Memory column; the kit's probe reads the same value) |
 | Endurance stalls | no unrecovered stall longer than 2 s |
 | 24-hour run | worker growth ≤ 5%, no unrecovered stall |
-| Hardware decoding | Windows: GPU Video Decode counters active while frames decode. macOS: frames decode under the hardware-only preference |
+| Hardware decoding | Per codec: frames decode under the hardware-only preference **and** the GPU Video Decode counters of SentriFace Live's own GPU process are active during that codec's measurement (Windows). Decoding under the preference alone is inconclusive (PARTIAL). macOS has no decoder telemetry without administrator rights, so the kit reports it as unverified; H.264 without any hardware decoder is FAIL, H.265 UNSUPPORTED |
 | H.265 | decodes, or the H.264 guidance is shown (UNSUPPORTED is an accepted outcome, not a pass) |
 
 ## What remains physical-only after the preparation

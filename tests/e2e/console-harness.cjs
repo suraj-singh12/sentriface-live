@@ -14,7 +14,7 @@ fs.mkdirSync(out, { recursive: true });
 // A synthetic camera for the camera experiment; no real device is opened.
 app.commandLine.appendSwitch('use-fake-device-for-media-stream');
 process.env.SFL_QUALIFY_TEST = '1';
-require('../../qualify/console/main.cjs');
+const consoleHost = require('../../qualify/console/main.cjs');
 
 const checks = [];
 const ok = (name, pass, detail = '') => { checks.push({ name, pass: Boolean(pass), detail }); console.log(`${pass ? 'ok  ' : 'FAIL'} ${name}${detail ? `: ${detail}` : ''}`); };
@@ -84,12 +84,47 @@ app.whenReady().then(async () => {
         await shot(cam, 'console-07-camera-on');
         const audio = await js(cam, 'document.querySelector("video").srcObject?.getAudioTracks().length ?? -1');
         ok('no microphone track', audio === 0, String(audio));
-        cam.webContents.send('cam:stop', { reason: 'lock-screen' });
+        // Lock through the same path as the operating system's lock event.
+        consoleHost.simulatePower('lock-screen');
         await sleep(800);
         const live = await js(cam, '[...document.querySelectorAll("video")].filter((v) => v.srcObject).length');
         const off = await js(cam, 'document.getElementById("indicator").textContent');
         ok('lock releases the camera', live === 0 && off.includes('off'), off);
         await shot(cam, 'console-08-camera-released');
+        await js(cam, 'document.getElementById("start").click()');
+        await sleep(1500);
+        const lockedMsg = await js(cam, 'document.getElementById("stats").textContent');
+        ok('Start is refused while the computer is locked', lockedMsg.includes('locked') && (await js(cam, 'document.getElementById("indicator").textContent')).includes('off'), lockedMsg);
+        consoleHost.simulatePower('unlock-screen');
+        await sleep(1500);
+        ok('unlocking does not restart the camera', (await js(cam, 'document.getElementById("indicator").textContent')).includes('off'));
+        // Record every stream the page obtains, to prove stale ones are released.
+        await js(cam, `(() => { window.__streams = []; const md = navigator.mediaDevices; const g = md.getUserMedia.bind(md); md.getUserMedia = async (c) => { const s = await g(c); window.__streams.push(s); return s; }; return true; })()`);
+        // Race: Start, then Escape in the same task, while activation is still pending.
+        await js(cam, `(() => { document.getElementById("start").click(); document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); return true; })()`);
+        await sleep(3000);
+        const race = await js(cam, '({ indicator: document.getElementById("indicator").textContent, shown: [...document.querySelectorAll("video")].filter((v) => v.srcObject).length, live: window.__streams.flatMap((s) => s.getTracks()).filter((t) => t.readyState === "live").length, streams: window.__streams.length })');
+        ok('Escape during activation leaves no live stream and nothing shown', race.indicator.includes('off') && race.shown === 0 && race.live === 0, JSON.stringify(race));
+        // Race: the camera takes a second to open (slow device) and Stop is pressed meanwhile.
+        await js(cam, `(() => { const md = navigator.mediaDevices; const g = md.getUserMedia; md.getUserMedia = async (c) => { const s = await g(c); await new Promise((r) => setTimeout(r, 1000)); return s; }; document.getElementById("start").click(); setTimeout(() => document.getElementById("stop").click(), 500); return true; })()`);
+        await sleep(3000);
+        const race3 = await js(cam, '({ indicator: document.getElementById("indicator").textContent, shown: [...document.querySelectorAll("video")].filter((v) => v.srcObject).length, live: window.__streams.flatMap((s) => s.getTracks()).filter((t) => t.readyState === "live").length, streams: window.__streams.length, text: document.getElementById("stats").textContent })');
+        ok('Stop while a slow camera is opening releases the stream that arrives late', race3.streams >= 1 && race3.live === 0 && race3.shown === 0 && race3.indicator.includes('off'), JSON.stringify(race3));
+        // Race: Start, then a lock while activation is pending.
+        await js(cam, 'document.getElementById("start").click()');
+        consoleHost.simulatePower('lock-screen');
+        await sleep(3000);
+        const race2 = await js(cam, '({ indicator: document.getElementById("indicator").textContent, live: window.__streams.flatMap((s) => s.getTracks()).filter((t) => t.readyState === "live").length })');
+        ok('a lock during activation leaves no live stream', race2.indicator.includes('off') && race2.live === 0, JSON.stringify(race2));
+        consoleHost.simulatePower('unlock-screen');
+        // Explicit reactivation after unlocking works, and a double click starts only one camera.
+        await js(cam, '(() => { const b = document.getElementById("start"); b.click(); b.click(); return true; })()');
+        await sleep(3000);
+        const again = await js(cam, '({ indicator: document.getElementById("indicator").textContent, live: window.__streams.flatMap((s) => s.getTracks()).filter((t) => t.readyState === "live").length })');
+        ok('explicit Start after unlocking turns the camera on, once', again.indicator.includes('on') && again.live === 1, JSON.stringify(again));
+        await js(cam, 'document.getElementById("stop").click()');
+        await sleep(500);
+        ok('Stop releases every track', (await js(cam, 'window.__streams.flatMap((s) => s.getTracks()).filter((t) => t.readyState === "live").length')) === 0);
         cam.close();
       }
       // A page outside the console must not get the camera even if it asks.

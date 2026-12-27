@@ -2,6 +2,19 @@
 
 Unreleased engineering history. There are no releases.
 
+## SL-A01b preparation · final correction pass · 27 December 2026
+
+### Fixed
+- Camera experiment activation race: Stop, Escape, lock, sleep, cancellation or closing the window while the camera was starting could let it come back on (reproduced on `3dacaa1`). Starts are now invalidated by any stop and a late stream is released at once; only one start at a time; the host grants one video-only request per Start press, refuses arming while locked and never re-arms on unlock. 12 unit tests with mocked devices and new end-to-end checks.
+- Hardware decoding verdict: decoding under the hardware-only preference was reported as a hardware-decoding PASS. A PASS now needs Windows GPU Video Decode telemetry from SentriFace Live's own GPU process during that codec's measurement window, with the preference set; otherwise the result is inconclusive (PARTIAL). H.264 without a hardware decoder is FAIL, H.265 UNSUPPORTED; each codec is judged on its own.
+- Overall verdict: missing or inconclusive mandatory evidence can no longer give a PASS (a quick test is PARTIAL; a Mac cannot reach PASS without decoder telemetry).
+- Windows decoder telemetry now covers the whole step and is written incrementally, with process ids, so it can be attributed.
+- Report wording ("1 cameras", double full stop).
+
+### Changed
+- Windows worker memory is described as open: allocator retention is the leading, unconfirmed explanation. No optimization was made and the acceptance definition is unchanged.
+- CI: `bench/*-finalkit*` builds both owner kits at the pushed revision and verifies them from a fresh extraction.
+
 ## SL-A01b preparation · pre-physical engineering and owner qualification kit · 27 December 2026
 
 ### Added

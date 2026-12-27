@@ -37,6 +37,8 @@ If macOS still refuses to open the file, open **System Settings → Privacy & Se
 
 Recommended order: **1 → 3 → 4 → 5**, then **6** overnight if you can.
 
+What to expect: the quick test reports **PARTIAL** even when everything it tested passed, because it does not cover everything. On a Mac, hardware decoding is always reported as inconclusive (macOS shows no decoder activity without an administrator password), so a Mac cannot reach an overall PASS; the report says exactly what is still open.
+
 ## 4 · Running a test
 
 1. Connect the charger and close other applications.
@@ -58,7 +60,7 @@ This is a separate experiment. The main qualification uses synthetic cameras onl
 
 - Choose **7 Optional built-in camera test**, then **Open the camera experiment window**, then **Start camera**.
 - macOS asks whether the kit may use the camera (it may name *Terminal* or *Electron*). You can refuse; nothing else needs the camera.
-- The red **● Camera on** label and the green dot next to your Mac's camera show that it is on. Press **Stop** or **Esc** to turn it off. It also turns off when you lock the Mac, when it sleeps, on an error and when you close the window.
+- The red **● Camera on** label and the green dot next to your Mac's camera show that it is on. Press **Stop** or **Esc** to turn it off, even while it is still starting. It also turns off when you lock the Mac, when it sleeps, on an error and when you close the window. After unlocking, it stays off until you press **Start camera** again.
 - The microphone is never used. Nothing is recorded, saved or sent; the window shows only frame-rate numbers.
 - One camera shown in several tiles is a **single-source** experiment. It says nothing about security cameras, RTSP, ONVIF or USB capture devices.
 

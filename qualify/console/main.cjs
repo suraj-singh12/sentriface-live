@@ -7,6 +7,7 @@ const { app, BrowserWindow, dialog, ipcMain, powerMonitor, powerSaveBlocker, ses
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const { createCameraGate } = require('./camera-gate.cjs');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const ENGINE = path.join(ROOT, 'qualify', 'engine.mjs');
@@ -23,7 +24,7 @@ if (!app.requestSingleInstanceLock()) app.exit(0);
 
 let win = null;
 let cameraWin = null;
-let cameraArmedAt = 0;
+const cameraGate = createCameraGate();
 let runProc = null;
 let demoProc = null;
 let blocker = null;
@@ -59,7 +60,9 @@ function engine(args, { onEvent = () => {}, stdinPipe = false } = {}) {
 const fromMain = (event) => win && event.sender === win.webContents;
 function handle(channel, fn) {
   ipcMain.handle(channel, async (event, arg) => {
-    if (!fromMain(event) && !(cameraWin && event.sender === cameraWin.webContents && channel.startsWith('cam:'))) throw new Error('refused');
+    // Console operations only from the console page; camera operations only from the camera window.
+    const fromCamera = cameraWin && !cameraWin.isDestroyed() && event.sender === cameraWin.webContents;
+    if (channel.startsWith('cam:') ? !fromCamera : !fromMain(event)) throw new Error('refused');
     return fn(arg, event);
   });
 }
@@ -138,14 +141,17 @@ function registerIpc() {
   });
   // Built-in camera experiment: the window asks once per Start press.
   handle('cam:arm', async () => {
+    if (cameraGate.locked) return { ok: false, reason: 'locked' };
     // SFL_QUALIFY_TEST: automated console test with Chromium's fake camera only; never set by the launchers.
     if (process.platform === 'darwin' && process.env.SFL_QUALIFY_TEST !== '1' && systemPreferences.getMediaAccessStatus('camera') !== 'granted') {
       const granted = await systemPreferences.askForMediaAccess('camera');
       if (!granted) return { ok: false, reason: 'denied' };
     }
-    cameraArmedAt = Date.now();
-    return { ok: true };
+    // The computer may have locked while macOS was asking; arming is then refused.
+    const r = cameraGate.arm();
+    return r.ok ? { ok: true } : { ok: false, reason: r.reason };
   });
+  handle('cam:disarm', async () => { cameraGate.disarm(); return { ok: true }; });
   handle('cam:state', async (arg) => {
     if (cameraWin && !cameraWin.isDestroyed()) cameraWin.setTitle(arg?.active ? '● Camera on · SentriFace Live camera experiment' : 'SentriFace Live camera experiment');
     send({ type: 'camera-state', active: Boolean(arg?.active) });
@@ -155,11 +161,11 @@ function registerIpc() {
 
 function hardenSession(ses, { allowCamera = false } = {}) {
   ses.setPermissionRequestHandler((wc, permission, callback, details) => {
-    const video = permission === 'media' && Array.isArray(details?.mediaTypes) && details.mediaTypes.length === 1 && details.mediaTypes[0] === 'video';
-    const ok = allowCamera && video && cameraWin && wc === cameraWin.webContents && Date.now() - cameraArmedAt < 15_000;
+    // One video-only request per Start press, from the camera window only (camera-gate.cjs).
+    const ok = allowCamera && permission === 'media' && cameraWin && !cameraWin.isDestroyed() && wc === cameraWin.webContents && cameraGate.consume(details?.mediaTypes);
     callback(Boolean(ok));
   });
-  ses.setPermissionCheckHandler((wc, permission, _origin, details) => allowCamera && permission === 'media' && details?.mediaType === 'video' && cameraWin && wc === cameraWin.webContents);
+  ses.setPermissionCheckHandler((wc, permission, _origin, details) => allowCamera && permission === 'media' && details?.mediaType === 'video' && !cameraGate.locked && Boolean(cameraWin) && wc === cameraWin.webContents);
   ses.webRequest.onBeforeRequest((details, cb) => cb({ cancel: !/^(file|devtools|chrome-extension):/.test(details.url) && !details.url.startsWith('data:') }));
 }
 
@@ -197,10 +203,23 @@ function openCameraWindow() {
   });
   guard(cameraWin.webContents);
   cameraWin.loadFile(path.join(__dirname, 'camera.html'));
-  cameraWin.on('closed', () => { cameraWin = null; cameraArmedAt = 0; send({ type: 'camera-state', active: false }); });
+  cameraWin.on('close', () => cameraGate.disarm());
+  cameraWin.on('closed', () => { cameraWin = null; cameraGate.disarm(); send({ type: 'camera-state', active: false }); });
+}
+
+function onPower(name) {
+  if (name === 'lock-screen' || name === 'suspend') {
+    cameraGate.lock();
+    stopCamera(name);
+  } else {
+    // Unlocking or waking allows a new Start press; it never restarts the camera.
+    cameraGate.unlock();
+  }
 }
 
 function stopCamera(reason) {
+  // Disarm first: a permission request still in flight is refused.
+  cameraGate.disarm();
   if (cameraWin && !cameraWin.isDestroyed()) cameraWin.webContents.send('cam:stop', { reason });
 }
 
@@ -208,7 +227,7 @@ app.whenReady().then(() => {
   hardenSession(session.defaultSession);
   registerIpc();
   createWindow();
-  for (const name of ['lock-screen', 'suspend']) powerMonitor.on(name, () => stopCamera(name));
+  for (const name of ['lock-screen', 'suspend', 'unlock-screen', 'resume']) powerMonitor.on(name, () => onPower(name));
 });
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.on('window-all-closed', () => app.quit());
@@ -217,3 +236,6 @@ app.on('before-quit', () => {
   stopCamera('quit');
   if (demoProc) { try { demoProc.stdin.write('cancel\n'); } catch { /* closed */ } }
 });
+
+// The console end-to-end test drives lock and unlock through the same path as the operating system.
+module.exports = { simulatePower: (name) => onPower(name) };

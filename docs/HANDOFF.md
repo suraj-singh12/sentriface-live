@@ -15,9 +15,9 @@
 | Item | Value |
 |---|---|
 | Repository | `suraj-singh12/sentriface-live`, public (owner's choice, unchanged) |
-| Branches | `main` and `dev` = `14940d4`. `integration/standalone-live` = `ddc1248` (PR #10). `feature/sl-a01b-prep-qualification-kit` = PR #11 head (see PR). `evidence/sl-a01a` = `6509ec6`; `evidence/sl-a01b-prep` = this assignment's evidence. Scratch: `bench/sl-a01a-*` (five, kept), `bench/sl-a01b-campaign`, `bench/sl-a01b-campaign-r2-kitonly-noendurance` |
-| PR #11 | Open, ready for review, **not merged** (owner authorization required) |
-| Kits | Built from the PR head with CI-built worker and probe binaries (identical `worker/` sources since `3cd9a47`; built at `564086d`, run 52054844947). Checksums in the delivery folder and on the evidence branch |
+| Branches | `main` and `dev` = `14940d4`. `integration/standalone-live` = `ddc1248` (PR #10). `feature/sl-a01b-prep-qualification-kit` = PR #11 head (see PR). `evidence/sl-a01a` = `6509ec6`; `evidence/sl-a01b-prep` = this assignment's evidence. Scratch: `bench/sl-a01a-*` (five, kept), `bench/sl-a01b-campaign`, `bench/sl-a01b-campaign-r2-kitonly-noendurance`, `bench/sl-a01b-finalkit` |
+| PR #11 | Open, ready for review, **not merged** (owner authorization required). Final correction pass included |
+| Kits | Built by CI (`final-kit` job, branch `bench/sl-a01b-finalkit`) from the exact PR head revision, which each kit's `kit/manifest.json` records; verified there from a fresh extraction. Checksums in the delivery folder and on `evidence/sl-a01b-prep/final-kit/` |
 | Hosted runs | Campaign 52052395167 (`eb620a3`), correction round 52054844947 (`564086d`); PR CI on #11 |
 | GitHub objects | #12 created for the preparation; #4 stays open for physical qualification |
 | Edge | Read only, untouched |

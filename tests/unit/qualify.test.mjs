@@ -210,3 +210,70 @@ test("a second run refuses to start while one is running", () => {
   assert.notEqual(out.status, 0);
   assert.match(out.stderr + out.stdout, /already running/);
 });
+
+// Regression (SL-A01b final correction): decoding with prefer-hardware alone was
+// reported as a hardware-decoding PASS, and the overall verdict could be PASS
+// with that evidence missing.
+const hwRec = (codec, from, to, { ok = true, gpuPids = [500], preference = "prefer-hardware" } = {}) => ({
+  name: `hw-1x1080p25-${codec}`, codec, cams: 1, preset: "1080p25", environment: {}, ok, diagnostics: { decoderPreference: preference },
+  grid: ok ? { tiles: { cam1: tile() }, window: { from, to }, gpuPids, appPids: [400, ...gpuPids], processes: { appTree: {}, workers: {}, byType: {} } } : undefined,
+});
+const telemetry = (samples) => ({ files: 1, available: true, samples });
+
+test("prefer-hardware decoding alone never gives a hardware-decoding PASS", () => {
+  const recs = [hwRec("h264", 1000, 11000), hwRec("h265", 20000, 30000)];
+  const mac = evaluate(recs, { platform: "darwin", arch: "arm64" });
+  for (const id of ["hw-h264", "hw-h265"]) {
+    const c = mac.checks.find((x) => x.id === id);
+    assert.equal(c.state, "PARTIAL", id);
+    assert.match(c.value, /inconclusive/);
+    assert.match(c.detail, /administrator/);
+  }
+  const notPreferred = evaluate([hwRec("h264", 1000, 11000, { preference: "no-preference" })], { platform: "win32", arch: "x64", telemetry: telemetry([{ at: 5000, pid: 500, value: 30 }]) });
+  assert.equal(notPreferred.checks.find((x) => x.id === "hw-h264").state, "PARTIAL", "default decoder choice is not hardware evidence");
+  const win = evaluate(recs, { platform: "win32", arch: "x64", telemetry: { files: 1, available: false, samples: [] } });
+  assert.match(win.checks.find((x) => x.id === "hw-h264").value, /unavailable/);
+});
+
+test("decoder telemetry from SentriFace Live's own GPU process during the window is required, per codec", () => {
+  const recs = [hwRec("h264", 1000, 11000), hwRec("h265", 20000, 30000)];
+  const busyH264 = telemetry([{ at: 5000, pid: 500, value: 23 }, { at: 25000, pid: 500, value: 0 }]);
+  const ev = evaluate(recs, { platform: "win32", arch: "x64", telemetry: busyH264 });
+  assert.equal(ev.checks.find((c) => c.id === "hw-h264").state, "PASS");
+  assert.equal(ev.checks.find((c) => c.id === "hw-h265").state, "PARTIAL", "H.265 judged on its own window");
+  assert.match(ev.checks.find((c) => c.id === "hw-h265").value, /idle/);
+  const otherProcess = telemetry([{ at: 5000, pid: 999, value: 40 }, { at: 25000, pid: 999, value: 40 }]);
+  assert.equal(evaluate(recs, { platform: "win32", arch: "x64", telemetry: otherProcess }).checks.find((c) => c.id === "hw-h264").state, "PARTIAL", "another program's decoding does not count");
+  const outside = telemetry([{ at: 50000, pid: 500, value: 40 }]);
+  assert.match(evaluate(recs, { platform: "win32", arch: "x64", telemetry: outside }).checks.find((c) => c.id === "hw-h264").value, /did not cover/);
+});
+
+test("no hardware decoder: H.264 fails the baseline, H.265 is unsupported", () => {
+  const recs = [hwRec("h264", 0, 1, { ok: false }), hwRec("h265", 0, 1, { ok: false })];
+  const ev = evaluate(recs, { platform: "win32", arch: "x64" });
+  assert.equal(ev.checks.find((c) => c.id === "hw-h264").state, "FAIL");
+  assert.equal(ev.checks.find((c) => c.id === "hw-h265").state, "UNSUPPORTED");
+});
+
+test("the overall verdict is never PASS while mandatory evidence is missing or inconclusive", () => {
+  const good = rec("quick-4x720p25", 4, "720p25", [tile()]);
+  const quick = evaluate([good], { platform: "darwin", arch: "arm64", cpuModel: "Apple M3" });
+  assert.equal(quick.checks.filter((c) => c.state !== "NOT TESTED").every((c) => c.state === "PASS"), true, "everything tested passed");
+  assert.equal(quick.verdict, "PARTIAL", "but a quick test is not a qualification");
+  assert.ok(quick.incomplete.some((c) => c.id === "hw-h264") && quick.incomplete.some((c) => c.id === "worker-growth"));
+  // Everything conclusive except hardware decoding evidence on a Mac.
+  const all = [
+    rec("matrix-4x1080p25-h264-retina-r1", 4, "1080p25", [tile()]),
+    { name: "faults-2x720p", environment: {}, interrupt5s: { recoveryAfterSourceMs: 2000 }, workerKill: { recoveryMs: 2000 }, lockCycles: { lockToHiddenMax: 30, canvasesWhileLockedTotal: 0 }, rendererCrash: { lockedAfterReload: true }, end: { shutdownMs: 200, survivingProcesses: 0, exit: { code: 0 } } },
+    { name: "stability-4x1080p25-60min", environment: {}, windows: Array.from({ length: 60 }, (_, i) => ({ minute: i + 1, workersMemMiB: 10 })), workerGrowth: { growthPct: 1 }, diagnostics: { stallsOver2s: 0, minutesWithoutVideo: 0, workerPrivateGrowth: { growthPct: 1 } }, restarts: {}, end: { shutdownMs: 100, survivingProcesses: 0 } },
+    { name: "codec-h265-main-retina", engine: "retina", environment: {}, decoded: false, state: "unsupported" },
+    hwRec("h264", 1000, 11000),
+  ];
+  const mac = evaluate(all, { platform: "darwin", arch: "arm64", cpuModel: "Apple M3" });
+  assert.equal(mac.checks.find((c) => c.id === "hw-h264").state, "PARTIAL");
+  assert.equal(mac.verdict, "PARTIAL");
+  assert.deepEqual(mac.incomplete.map((c) => c.id), ["hw-h264"]);
+  // With credible telemetry on Windows the same evidence set is a PASS.
+  const win = evaluate(all, { platform: "win32", arch: "x64", telemetry: telemetry([{ at: 6000, pid: 500, value: 12 }]) });
+  assert.equal(win.verdict, "PASS", JSON.stringify(win.incomplete));
+});

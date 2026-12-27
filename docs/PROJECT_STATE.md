@@ -4,6 +4,14 @@
 
 This is the live tracker. It follows the [Live Project Tracker Standard](SOP.md#live-project-tracker-standard-adopted-from-sentriface-edge). Add new dated entries above older ones and keep the older ones.
 
+## Live tracker · 27 December 2026 · SL-A01b preparation, final correction pass
+
+**Verdict** · Pre-physical engineering complete; physical owner qualification is the next step. This pass fixed the camera experiment's activation race, made the hardware-decoding and overall verdicts unable to pass on missing or inconclusive evidence (D-L29, D-L30, D-L31), and kept Windows worker memory open with allocator retention as the leading, unconfirmed explanation.
+
+**Ledger** · PR [#11](https://github.com/suraj-singh12/sentriface-live/pull/11), still open and not merged. The final owner kits are built in CI from the PR head revision by the `final-kit` job (branch `bench/sl-a01b-finalkit`) and verified there from a fresh extraction: provenance, setup, compatibility check, console tour and cancellation, quick qualification, report, sanitized export and clean-up. Results: `evidence/sl-a01b-prep/final-kit/` and PR #11. Regression: 56 Node tests (12 new camera, 4 new verdict tests), 16 Rust tests, smoke, console tour and cancel, all passing locally.
+
+**Next** · Owner: run the macOS kit on the M3 (Check, Quick, Full, One hour) and send the results ZIPs. Expect PARTIAL on the Mac even if all measured targets pass: hardware decoding cannot be verified on macOS without administrator rights. Acceptance criterion unchanged from the entry below.
+
 ## Live tracker · 27 December 2026 · SL-A01b preparation (pre-physical engineering and qualification kit)
 
 **Verdict** · All reasonable pre-physical engineering is done and the owner has a working qualification kit; the next meaningful step is physical testing. The kit was built in CI and exercised from a freshly extracted ZIP on hosted macOS (virtual M1) and Windows: its own setup, compatibility check, quick qualification, report and results ZIP all worked. Two defects were found and fixed (frozen tiles after saving the camera list; Windows lab extraction in long folders). Physical questions remain open by design: four 1080p grid tiles on real hardware, the M3 footprint, macOS smoothness, Windows worker memory, hardware decoding evidence.
@@ -20,7 +28,7 @@ See [KNOWN_LIMITATIONS · audit](KNOWN_LIMITATIONS.md#audit-of-open-findings--sl
 
 | Finding | Result here | Open for |
 |---|---|---|
-| Windows worker memory | Not a leak: live heap flat; private bytes +9.4% after warm-up (allocator retention); working-set basis −47% (Windows trimming), reported PARTIAL by the kit | Physical Windows 1 h and 24 h |
+| Windows worker memory | Open: live heap flat; private bytes +9.4% after warm-up (allocator retention suspected, unconfirmed); working-set basis −47% (Windows trimming), reported PARTIAL by the kit | Physical Windows 1 h and 24 h |
 | macOS 4 × 1080p smoothness | 93.1 → 60.2 ms median interval p95 (virtual M1); per-refresh painting tested and rejected as default | M3 |
 | Four 1080p cameras | Grid substreams meet the targets on the virtual M1 (footprint 413–423 MiB); replay shows the lab's share of the load | Physical hardware |
 | HEVC stamps | Dropped-frame figure corrected (0.44%); 26–35% of hardware-decoded HEVC stamps still unreadable | M3 |

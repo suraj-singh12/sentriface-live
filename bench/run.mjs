@@ -149,10 +149,16 @@ function counterDelta(before, after) {
 async function collect(app, lab, seconds, fps) {
   const sampler = labSampler(lab);
   const before = await pipelineCounters(app, lab);
+  const from = Date.now();
   const c = await app.send("collect", { seconds }, (seconds + 30) * 1000);
+  const to = Date.now();
   const labSamples = sampler.stop();
   const pipeline = counterDelta(before, await pipelineCounters(app, lab));
-  return { tiles: summariseTiles(c.tiles, seconds, fps), pipeline, processes: summariseProcesses(c.samples, labSamples), rawSamples: c.samples.length, ioBytes: ioDelta(c.samples) };
+  // The window and the application's process ids let OS decoder telemetry be attributed
+  // to this measurement and this application (qualify/acceptance.mjs).
+  const appPids = [...new Set(c.samples.flatMap((x) => x.metrics.map((m) => m.pid)))];
+  const gpuPids = [...new Set(c.samples.flatMap((x) => x.metrics.filter((m) => m.type === "GPU").map((m) => m.pid)))];
+  return { tiles: summariseTiles(c.tiles, seconds, fps), pipeline, processes: summariseProcesses(c.samples, labSamples), rawSamples: c.samples.length, ioBytes: ioDelta(c.samples), window: { from, to }, appPids, gpuPids };
 }
 
 function ioDelta(samples) {

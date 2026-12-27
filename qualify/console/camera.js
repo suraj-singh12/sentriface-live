@@ -1,6 +1,6 @@
-// Built-in camera experiment. Video only; no recording, no capture of pixels,
-// nothing leaves this window. The stream is stopped on Stop, Escape, lock or
-// sleep (from the main process), errors, and when the window closes.
+// Built-in camera experiment window. Video only; no recording, no capture of
+// pixels, nothing leaves this window. The life cycle (including stale-start
+// handling) is in camera-controller.js.
 'use strict';
 const api = window.cameraExperiment;
 const tiles = document.getElementById('tiles');
@@ -8,35 +8,40 @@ const stats = document.getElementById('stats');
 const indicator = document.getElementById('indicator');
 const startBtn = document.getElementById('start');
 const stopBtn = document.getElementById('stop');
-let stream = null;
 let layout = 1;
 let measure = null;
 
-function setActive(active) {
-  indicator.className = active ? 'cam-on' : 'cam-off';
-  indicator.textContent = active ? '● Camera on' : 'Camera off';
-  startBtn.disabled = active;
-  stopBtn.disabled = !active;
-  api.state(active);
-}
+const camera = window.createCameraController({
+  api,
+  mediaDevices: navigator.mediaDevices,
+  constraints: { audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } },
+  onChange: ({ active, starting }) => {
+    indicator.className = active ? 'cam-on' : 'cam-off';
+    indicator.textContent = active ? '● Camera on' : starting ? 'Starting…' : 'Camera off';
+    startBtn.disabled = active || starting;
+    stopBtn.disabled = !active && !starting;
+    api.state(active);
+  },
+});
 
 function renderTiles() {
+  measure?.stop();
+  measure = null;
   tiles.className = `cam-grid g${layout}`;
   const videos = [];
   for (let i = 0; i < layout; i++) {
     const v = document.createElement('video');
     v.muted = true; v.playsInline = true; v.autoplay = true;
     v.setAttribute('aria-label', `Tile ${i + 1}`);
-    if (stream) v.srcObject = stream;
+    if (camera.stream) v.srcObject = camera.stream;
     videos.push(v);
   }
   tiles.replaceChildren(...videos);
-  if (stream) startMeasure(videos);
+  if (camera.stream) startMeasure(videos);
 }
 
 // Frame timing from the first tile's presented frames (numbers only).
 function startMeasure(videos) {
-  measure?.stop();
   const v = videos[0];
   if (!v.requestVideoFrameCallback) return;
   const intervals = [];
@@ -57,33 +62,28 @@ function startMeasure(videos) {
   measure = { stop: () => { running = false; if (handle !== null) v.cancelVideoFrameCallback?.(handle); } };
 }
 
+const MESSAGES = {
+  denied: 'Camera access was not allowed. Nothing was turned on.',
+  locked: 'The computer is locked. Unlock it and press Start camera again.',
+  cancelled: 'Starting was cancelled. The camera is off.',
+  'already-active': 'The camera is already on.',
+  'already-starting': 'The camera is already starting.',
+  'audio-refused': 'The device offered sound, which this experiment never uses. Nothing was turned on.',
+};
+
 async function start() {
-  if (stream) return;
-  startBtn.disabled = true;
   stats.textContent = 'Asking for the camera…';
-  const armed = await api.arm();
-  if (!armed.ok) { stats.textContent = 'Camera access was not allowed. Nothing was turned on.'; startBtn.disabled = false; return; }
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
-  } catch (error) {
-    stream = null;
-    stats.textContent = `The camera could not start (${error.name}). Nothing was turned on.`;
-    startBtn.disabled = false;
-    return;
-  }
-  for (const track of stream.getVideoTracks()) track.addEventListener('ended', () => stop('the camera stopped'));
-  setActive(true);
-  renderTiles();
+  const r = await camera.start();
+  if (r.ok) { renderTiles(); return; }
+  if (r.reason === 'already-active' || r.reason === 'already-starting') return;
+  stats.textContent = r.reason === 'error' ? `The camera could not start (${r.name}). Nothing was turned on.` : MESSAGES[r.reason] || 'The camera did not start.';
 }
 
-function stop(reason = 'stopped') {
-  measure?.stop();
-  measure = null;
-  if (stream) for (const track of stream.getTracks()) track.stop();
-  stream = null;
+function stop(reason) {
+  const r = camera.stop(reason);
   for (const v of tiles.querySelectorAll('video')) v.srcObject = null;
-  setActive(false);
-  stats.textContent = `Camera off (${reason}). The camera has been released.`;
+  renderTiles();
+  stats.textContent = r.released ? `Camera off (${reason}). The camera has been released.` : r.cancelledStart ? `Start cancelled (${reason}). The camera is off.` : `Camera off (${reason}).`;
 }
 
 startBtn.addEventListener('click', start);

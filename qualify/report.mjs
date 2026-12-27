@@ -58,7 +58,7 @@ function png(file) {
 const PLAIN = {
   PASS: "This computer met every target that was tested.",
   FAIL: "At least one target was not met. The sections below show which, by how much and the likely cause.",
-  PARTIAL: "Most targets were met; some were met only in part or could not be fully measured.",
+  PARTIAL: "Not a pass: some targets were met only in part, could not be measured conclusively, or were not part of this test.",
   BLOCKED: "The test could not run: the compatibility check found a missing requirement.",
   "NOT TESTED": "Nothing was measured.",
 };
@@ -72,8 +72,10 @@ export function renderReport({ results, records, screenshotsDir }) {
   const statusNote = results.status === "completed" ? "" : `<p class="banner warn">This test ended early (${esc(results.status)}). Every measurement taken before it stopped is included; untested items are marked NOT TESTED.</p>`;
   const gpuDevices = (f.gpu?.gpu || []).map((d) => `vendor 0x${Number(d.vendorId).toString(16)}, device 0x${Number(d.deviceId).toString(16)}${d.active ? " (active)" : ""}${d.driverVersion ? `, driver ${d.driverVersion}` : ""}`).join("; ") || "not reported";
   const fs4 = cap.find((c) => c.key === "4x1080p25");
+  const incomplete = (ev.incomplete || []).filter((c) => c.state !== "FAIL");
   const summary = [
     PLAIN[ev.verdict] || "",
+    incomplete.length ? `Still needed for a full qualification: ${incomplete.map((c) => c.title.replace(/ \(.*\)$/, "")).join("; ")}.` : "",
     ev.recommended,
     fs4 ? `With four 1080p cameras SentriFace Live used ${fmt(fs4.treeCpu, "%")} CPU and ${fmt(fs4.treeMemMiB, " MiB")} memory (${esc(fs4.memoryBasis)}); the synthetic camera laboratory used another ${fmt(fs4.labCpu, "%")} CPU.` : "",
   ].filter(Boolean);
@@ -150,16 +152,14 @@ ${bars("Memory: every SentriFace Live process", cap.map((c) => [`${c.cams} × ${
 </div>
 
 <h2>Hardware decoding evidence</h2>
-<p class="lede">Three kinds of evidence, strongest first: operating-system decoder telemetry; frames decoded with a hardware-only preference; and support the browser engine advertises, which is not proof of use.</p>
-<table>${t(["Codec", "Advertised: hardware", "Advertised: any", "Hardware-only decoding test", "Telemetry"], true)}
-${["H.264 High 1080p", "H.265 Main", "H.265 Main 10"].map((name) => {
-  const d = dec[name] || {};
-  const codec = name.startsWith("H.264") ? "h264" : "h265";
-  const hr = hw.filter((r) => r.codec === codec && (codec === "h264" || name === "H.265 Main"));
-  const hwRes = !hr.length ? "NOT TESTED" : hr.some((r) => r.ok !== false && r.grid) ? "PASS" : "UNSUPPORTED";
-  const tel = results.telemetry ? (results.telemetry.decodeActive ? `active, peak ${results.telemetry.decodePeakPct}%` : results.telemetry.available ? "available, no activity" : "not available") : f.platform === "darwin" ? "not available without administrator rights" : "not sampled";
-  return t([esc(name), esc(d["prefer-hardware"] === undefined ? "—" : d["prefer-hardware"] ? "yes" : "no"), esc(d["no-preference"] === undefined ? "—" : d["no-preference"] ? "yes" : "no"), name === "H.265 Main 10" ? "—" : badge(hwRes), esc(codec === "h264" || name === "H.265 Main" ? tel : "—")]);
-}).join("")}</table>
+<p class="lede">A hardware-decoding PASS needs operating-system decoder telemetry: the GPU Video Decode engine of SentriFace Live's own processes busy while that codec was measured. Decoding with the hardware-only preference is necessary but not proof, and what the browser engine advertises is not evidence at all. H.264 and H.265 are judged separately.</p>
+${stack(["Codec", "Result", "Evidence", "Notes", "Advertised (not evidence)"], ["hw-h264", "hw-h265"].map((id) => {
+  const c = ev.checks.find((x) => x.id === id) || { state: "NOT TESTED" };
+  const d = dec[id === "hw-h264" ? "H.264 High 1080p" : "H.265 Main"] || {};
+  const adv = d["prefer-hardware"] === undefined ? "—" : d["prefer-hardware"] ? "hardware decoder advertised" : d["no-preference"] ? "software only" : "not supported";
+  return [`<b>${id === "hw-h264" ? "H.264" : "H.265"}</b>`, badge(c.state), esc(c.value), esc(c.detail), esc(adv)];
+}))}
+${results.telemetry ? `<p class="lede">Decoder telemetry: ${results.telemetry.available ? `${esc(results.telemetry.decodeSamples)} samples, peak ${esc(results.telemetry.decodePeakPct)}% (all processes)` : "counters not available"}; adapters: ${esc((results.telemetry.adapters || []).map((a) => a.Name).join(", ") || "—")}.</p>` : `<p class="lede">No decoder telemetry was collected${f.platform === "darwin" ? ": macOS offers none without administrator rights, so hardware decoding on a Mac stays unverified by this kit" : ""}.</p>`}
 ${hw.filter((r) => r.grid).length ? `<table>${t(["Hardware-only run", "Delivered fps", "Latency p95", "App CPU", "GPU use"], true)}${hw.filter((r) => r.grid).map(recordMetrics).map((m) => t([esc(m.name), fmt(m.deliveredFps), fmt(m.latencyP95, " ms"), fmt(m.treeCpu, "%"), fmt(m.gpuUtilizationPct, "%")])).join("")}</table>` : ""}
 
 ${pacingRows.length || sub.length || replay.length || mj.length || webgl.length ? `<h2>Experiments (measurements only)</h2><p class="lede">These have no acceptance target of their own. They show which settings suit this computer and are never counted as main-stream results.</p>` : ""}
@@ -186,7 +186,7 @@ ${t(["Camera restarts", esc(Object.values(stab.restarts || {}).reduce((a, b) => 
 ${t(["Shutdown", esc(stab.end ? `${stab.end.shutdownMs} ms, ${stab.end.survivingProcesses} left over` : "—")])}</table>` : ""}
 
 <h2>What did not pass, and why</h2>
-${failed.length || ev.causes.length ? `<ul>${failed.map((c) => `<li>${badge(c.state)} <b>${esc(c.title)}</b>: ${esc(c.value)}${c.detail ? ` · ${esc(c.detail)}` : ""}</li>`).join("")}</ul>${ev.causes.length ? `<h3>Likely causes</h3><ul>${ev.causes.map((c) => `<li><b>${esc(c.config)}</b>: ${c.causes.map(esc).join("; ")}.</li>`).join("")}</ul>` : ""}` : "<p>Everything that was tested passed.</p>"}
+${failed.length || ev.causes.length ? `<ul>${failed.map((c) => `<li>${badge(c.state)} <b>${esc(c.title)}</b>: ${esc(c.value)}${c.detail ? ` · ${esc(c.detail)}` : ""}</li>`).join("")}</ul>${ev.causes.length ? `<h3>Likely causes</h3><ul>${ev.causes.map((c) => `<li><b>${esc(c.config)}</b>: ${c.causes.map((x) => esc(String(x).replace(/\.$/, ""))).join("; ")}.</li>`).join("")}</ul>` : ""}` : "<p>Everything that was tested passed.</p>"}
 
 <h2>Recommended operating configuration</h2>
 <p>${esc(ev.recommended)}</p>

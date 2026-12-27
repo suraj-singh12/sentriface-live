@@ -36,6 +36,8 @@ If an organisation policy blocks PowerShell scripts, the setup window says so; a
 
 Recommended order: **1 → 3 → 4 → 5**, then **6** overnight.
 
+What to expect: the quick test reports **PARTIAL** even when everything it tested passed, because it does not cover everything. Hardware decoding counts as proven only when Windows' GPU Video Decode counters show SentriFace Live using the decoder during the full test.
+
 ## 4 · Running a test
 
 1. Plug in the power, choose the **Best performance** power mode (Settings → System → Power), and close other applications.
@@ -51,7 +53,7 @@ When the test finishes, choose **Open the report** (it opens in your web browser
 
 ## 6 · Optional built-in camera test
 
-Same as on the Mac: separate window, **Start camera** turns it on, **Stop** or **Esc** turns it off, and it also turns off on lock, sleep, error and when the window closes. No microphone, no recording, nothing saved or sent. Windows may ask for camera permission (Settings → Privacy & security → Camera → *Let desktop apps access your camera*). One camera in several tiles is a single-source experiment, not a security-camera test.
+Same as on the Mac: separate window, **Start camera** turns it on, **Stop** or **Esc** turns it off (even while starting), and it also turns off on lock, sleep, error and when the window closes. After unlocking it stays off until you press **Start camera** again. No microphone, no recording, nothing saved or sent. Windows may ask for camera permission (Settings → Privacy & security → Camera → *Let desktop apps access your camera*). One camera in several tiles is a single-source experiment, not a security-camera test.
 
 ## 7 · Open the demonstration without testing
 

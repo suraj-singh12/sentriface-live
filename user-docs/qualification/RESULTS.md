@@ -9,11 +9,11 @@ Every test creates, inside the kit's `results` folder:
 
 | Section | What it tells you |
 |---|---|
-| Verdict | **PASS**: every tested target met. **FAIL**: at least one target missed (the report says which and by how much). **PARTIAL**: met in most runs, or only partly measurable. **BLOCKED**: the test could not run (the compatibility check found a missing requirement) |
+| Verdict | **PASS**: every required target met, with conclusive evidence. **FAIL**: at least one target missed (the report says which and by how much). **PARTIAL**: not a pass yet: some targets were met only in part, could not be measured conclusively, or were not part of this test. A quick test is always PARTIAL for that reason; the report lists what is still needed. **BLOCKED**: the test could not run (the compatibility check found a missing requirement) |
 | This computer | System, processor, memory, storage, power and graphics, as reported by the computer |
 | Results against the targets | Each documented target with the measured value. **UNSUPPORTED** means this computer cannot do it (for example H.265 without a hardware decoder); **NOT TESTED** means this test did not cover it |
 | Camera capacity | For 1, 2 and 4 cameras at 720p and 1080p: frames delivered, smoothness (time between pictures), delay from frame creation to the screen, CPU and memory |
-| Hardware decoding evidence | Whether video was decoded by the graphics hardware. The strongest evidence is operating-system telemetry (Windows), then decoding that only works with hardware, then what the browser engine claims |
+| Hardware decoding evidence | Whether video was decoded by the graphics hardware, for H.264 and H.265 separately. Only operating-system telemetry counts as proof (Windows). Decoding with the hardware-only setting is shown but reported as inconclusive. On a Mac this stays inconclusive, because macOS gives no decoder telemetry without an administrator password; that is expected and not a fault of your Mac |
 | Experiments | Measurements without targets that help choose settings: frame pacing, camera substreams, pre-encoded fixtures, MJPEG, WebGL |
 | Stability timeline | Memory, frame rate and delay minute by minute during the one-hour or 24-hour test |
 | What did not pass, and why | The failed checks and the most likely cause found in the measurements |
