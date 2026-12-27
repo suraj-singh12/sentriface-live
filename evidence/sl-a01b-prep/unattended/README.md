@@ -7,9 +7,9 @@ Branch `feature/sl-a01b-unattended-qualification`, PR #14 (follow-up to #11, not
 | Run | Where | Result |
 |---|---|---|
 | PR CI 52143093687 | ubuntu-24.04, windows-latest | **PASS**: unit (84 Node, including the compressed-duration orchestration tests), smoke, console e2e |
-| PR CI 52143093687 | macos-15 | Queued for a hosted runner at the time of recording; not acquired yet |
+| PR CI 52143093687 | macos-15 | Queued for a hosted runner; superseded by the fix revision |
 | final-kit 52143085481 | windows-latest | **FAIL** at the step *Unattended run through the owner launcher*. These steps from a fresh kit passed: setup, check, console tour and cancel, quick, sanitized export. Detail below |
-| final-kit 52143085481 | macos-15 | Still running at the time of recording |
+| final-kit 52143085481 | macos-15 | **PASS** (job success, 17:16–17:30 UTC). From a fresh kit: setup, check, console tour and cancel, quick, decoder observation, then **Mac Essential through `Run-Full-Qualification.command --yes --rehearsal`**: 6 stages, consolidated ZIP verified (47 files), sanitization clean ([macos/](hosted-d232bce/macos/)). Measured on the virtual M1, not evidence: quick FAIL (interval 66.5 ms at 4 × 1080p25), hardware FAIL (`hw-h264`: the VM has no hardware H.264 decoder), soak PARTIAL. The decoder observation ran this time: the H.265 hardware-only run held `AppleVideoToolboxParavirtualizationUserClient`, a paravirtual class that D-L32's decoder pattern does not match, so no decoder class was reported (observation, not proof). The earlier quick result in the results folder was reused, as designed |
 | Container (Linux) | local, real bench | Mac Essential **rehearsal** with shortened stages: consolidated ZIP made and verified ([ZIP](local-d232bce/container-mac-essential-rehearsal.zip)). Smoke and console tour and cancel passed ([logs](local-d232bce/)) |
 
 ## Windows launcher failure (open defect, not fixed in this record)

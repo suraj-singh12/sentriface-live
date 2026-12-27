@@ -1,0 +1,15 @@
+OK    Operating system: macOS on Apple Silicon, version 24.6.0
+NOTE  Memory: 7.0 GB installed, 0.5 GB free now
+      Four 1080p cameras may not fit. Close other applications.
+OK    Free storage: 43.0 GB free in this folder's drive
+OK    Processor: Apple M1 (Virtual), 3 cores
+OK    Node.js runtime: version 24.24.0
+OK    Electron runtime: installed in this folder
+OK    Camera worker: prebuilt camera worker from the kit, checksums verified
+OK    Memory probe: present
+OK    Application interface: built
+OK    Synthetic camera laboratory: FFmpeg and MediaMTX present (test-only, checksum-verified)
+OK    Other test running: none
+OK    Power: on mains power
+OK    Graphics and video decoding: Chromium video decoding: enabled; WebGL: enabled
+OK    Advertised decoders (not proof of use): H.264: software only; H.265: hardware; H.265 Main 10: hardware

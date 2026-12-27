@@ -1,0 +1,6 @@
+key,cams,preset,runs,overall,delivery,interval,latency,deliveredFps,deliveredRatio,droppedPct,intervalP50,intervalP95,intervalP99,intervalLimit,latencyP50,latencyP95,latencyP99,firstFrameMs,treeMemMiB,memoryBasis,treeWorkingSetMiB,rendererMemMiB,workersMemMiB,treeCpu,labCpu,gpuUtilizationPct,fullscreenFps,stampMissPct
+1x720p25,1,720p25,1,PASS,PASS,PASS,PASS,25,1,0,40,43.1,43.9,60,49,52,53,5050,288.4,footprint,394.3,54.6,3.3,3,31.4,18.2,,0
+2x720p25,2,720p25,1,PASS,PASS,PASS,PASS,25,1,0,39.9,46,47.4,60,50,55,56,2013,310.3,footprint,407.1,59.9,6,3.4,53.5,12.6,25,0
+1x1080p25,1,1080p25,1,PASS,PASS,PASS,PASS,25,1,0,40.1,43.3,45.2,60,51,54,56,1874,317.3,footprint,454.5,58.9,3.4,2.2,53.4,10.4,,0
+4x720p25,4,720p25,1,PASS,PASS,PASS,PASS,25,1,0,40.1,48.9,51.4,60,53,56,58,1903,348.2,footprint,407.6,61.4,11.2,5.1,88.2,14,25,0
+4x1080p25,4,1080p25,1,PASS,PASS,PASS,PASS,25,1,0,40.2,51,53.4,60,59,62,67,1939,360.3,footprint,443.9,60.7,13.9,5.5,143.6,18.8,25,0

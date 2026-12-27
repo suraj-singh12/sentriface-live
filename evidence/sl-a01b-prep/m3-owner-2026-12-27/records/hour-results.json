@@ -1,0 +1,413 @@
+{
+ "kind": "sentriface-live-owner-qualification",
+ "schema": 1,
+ "profile": "hour",
+ "title": "One-hour stability test",
+ "status": "completed",
+ "reviewed": false,
+ "revision": "9793bd812844b718a4589f3cbc4f7e7f35a7ef77",
+ "startedAt": "2026-12-27T13:31:10.792Z",
+ "estimateS": 3780,
+ "options": {
+  "webgl": false
+ },
+ "steps": [
+  {
+   "id": "stability",
+   "label": "Four 1080p cameras for 60 minutes",
+   "estimateS": 3780,
+   "status": "completed",
+   "startedAt": "2026-12-27T13:31:11.439Z",
+   "finishedAt": "2026-12-27T14:31:46.898Z",
+   "exitCode": 0
+  }
+ ],
+ "finishedAt": "2026-12-27T14:31:46.901Z",
+ "computer": {
+  "facts": {
+   "platform": "darwin",
+   "arch": "arm64",
+   "osRelease": "27.3.0",
+   "cpuModel": "Apple M3",
+   "cores": 8,
+   "memGiB": 8,
+   "diskFreeGiB": 11.9,
+   "node": "24.24.0",
+   "onBattery": false,
+   "gpu": {
+    "featureStatus": {
+     "2d_canvas": "enabled",
+     "direct_rendering_display_compositor": "disabled_off_ok",
+     "gpu_compositing": "enabled",
+     "multiple_raster_threads": "enabled_on",
+     "opengl": "enabled_on",
+     "rasterization": "enabled",
+     "raw_draw": "disabled_off_ok",
+     "skia_graphite": "enabled_on",
+     "trees_in_viz": "disabled_off",
+     "video_decode": "enabled",
+     "video_encode": "enabled",
+     "webgl": "enabled",
+     "webgpu": "enabled",
+     "webnn": "disabled_off"
+    },
+    "gpu": [
+     {
+      "vendorId": 4203,
+      "deviceId": 0,
+      "active": true,
+      "driverVendor": null,
+      "driverVersion": null
+     }
+    ],
+    "decoders": {
+     "H.264 High 1080p": {
+      "no-preference": true,
+      "prefer-hardware": true,
+      "prefer-software": true
+     },
+     "H.265 Main": {
+      "no-preference": true,
+      "prefer-hardware": true,
+      "prefer-software": false
+     },
+     "H.265 Main 10": {
+      "no-preference": true,
+      "prefer-hardware": true,
+      "prefer-software": false
+     },
+     "VP9": {
+      "no-preference": true,
+      "prefer-hardware": true,
+      "prefer-software": true
+     },
+     "AV1": {
+      "no-preference": true,
+      "prefer-hardware": true,
+      "prefer-software": true
+     }
+    }
+   }
+  },
+  "checks": [
+   {
+    "id": "os",
+    "label": "Operating system",
+    "state": "ok",
+    "detail": "macOS on Apple Silicon, version 27.3.0",
+    "help": ""
+   },
+   {
+    "id": "memory",
+    "label": "Memory",
+    "state": "ok",
+    "detail": "8.0 GB installed, 0.3 GB free now",
+    "help": ""
+   },
+   {
+    "id": "disk",
+    "label": "Free storage",
+    "state": "ok",
+    "detail": "11.9 GB free in this folder's drive",
+    "help": ""
+   },
+   {
+    "id": "cpu",
+    "label": "Processor",
+    "state": "ok",
+    "detail": "Apple M3, 8 cores",
+    "help": ""
+   },
+   {
+    "id": "node",
+    "label": "Node.js runtime",
+    "state": "ok",
+    "detail": "version 24.24.0",
+    "help": ""
+   },
+   {
+    "id": "electron",
+    "label": "Electron runtime",
+    "state": "ok",
+    "detail": "installed in this folder",
+    "help": ""
+   },
+   {
+    "id": "worker",
+    "label": "Camera worker",
+    "state": "ok",
+    "detail": "prebuilt camera worker from the kit, checksums verified",
+    "help": ""
+   },
+   {
+    "id": "probe",
+    "label": "Memory probe",
+    "state": "ok",
+    "detail": "present",
+    "help": ""
+   },
+   {
+    "id": "ui",
+    "label": "Application interface",
+    "state": "ok",
+    "detail": "built",
+    "help": ""
+   },
+   {
+    "id": "lab",
+    "label": "Synthetic camera laboratory",
+    "state": "ok",
+    "detail": "FFmpeg and MediaMTX present (test-only, checksum-verified)",
+    "help": ""
+   },
+   {
+    "id": "instance",
+    "label": "Other test running",
+    "state": "ok",
+    "detail": "none",
+    "help": ""
+   },
+   {
+    "id": "power",
+    "label": "Power",
+    "state": "ok",
+    "detail": "on mains power",
+    "help": ""
+   },
+   {
+    "id": "gpu",
+    "label": "Graphics and video decoding",
+    "state": "ok",
+    "detail": "Chromium video decoding: enabled; WebGL: enabled",
+    "help": ""
+   },
+   {
+    "id": "decoders",
+    "label": "Advertised decoders (not proof of use)",
+    "state": "ok",
+    "detail": "H.264: hardware; H.265: hardware; H.265 Main 10: hardware",
+    "help": ""
+   }
+  ]
+ },
+ "telemetry": null,
+ "evaluation": {
+  "verdict": "PARTIAL",
+  "incomplete": [
+   {
+    "id": "delivery",
+    "title": "Delivered frames ≥ 95% of the source rate",
+    "state": "NOT TESTED"
+   },
+   {
+    "id": "interval",
+    "title": "Frame interval p95 ≤ 1.5 × the frame period",
+    "state": "NOT TESTED"
+   },
+   {
+    "id": "latency",
+    "title": "Source-to-render latency p95 ≤ 500 ms (synthetic, not glass-to-glass)",
+    "state": "NOT TESTED"
+   },
+   {
+    "id": "lock",
+    "title": "Lock hides video within 100 ms",
+    "state": "NOT TESTED"
+   },
+   {
+    "id": "reconnect",
+    "title": "Video returns within 10 s after the source recovers",
+    "state": "NOT TESTED"
+   },
+   {
+    "id": "worker-growth",
+    "title": "Worker memory growth ≤ 5% over one hour (first 3 against last 3 minutes)",
+    "state": "PARTIAL"
+   },
+   {
+    "id": "m3-memory",
+    "title": "SentriFace Live memory ≤ 600 MiB with four 1080p cameras (Apple M3, physical footprint)",
+    "state": "NOT TESTED"
+   },
+   {
+    "id": "h265",
+    "title": "H.265 Main and Main 10",
+    "state": "NOT TESTED"
+   },
+   {
+    "id": "hw-h264",
+    "title": "Hardware H.264 decoding (decoder telemetry)",
+    "state": "NOT TESTED"
+   }
+  ],
+  "checks": [
+   {
+    "id": "delivery",
+    "title": "Delivered frames ≥ 95% of the source rate",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "≥ 95%",
+    "detail": "",
+    "mandatory": true
+   },
+   {
+    "id": "interval",
+    "title": "Frame interval p95 ≤ 1.5 × the frame period",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "≤ 1.5 × period",
+    "detail": "",
+    "mandatory": true
+   },
+   {
+    "id": "latency",
+    "title": "Source-to-render latency p95 ≤ 500 ms (synthetic, not glass-to-glass)",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "≤ 500 ms",
+    "detail": "",
+    "mandatory": true
+   },
+   {
+    "id": "lock",
+    "title": "Lock hides video within 100 ms",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "≤ 100 ms",
+    "detail": "No video surface remained while locked",
+    "mandatory": true
+   },
+   {
+    "id": "reconnect",
+    "title": "Video returns within 10 s after the source recovers",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "≤ 10 s",
+    "detail": "",
+    "mandatory": true
+   },
+   {
+    "id": "orphans",
+    "title": "No host crash and no process left after quitting",
+    "state": "PASS",
+    "value": "0 left over, 0 abnormal exits in 1 launches",
+    "limit": "0",
+    "detail": "",
+    "mandatory": true
+   },
+   {
+    "id": "shutdown",
+    "title": "Quitting finishes within 5 s",
+    "state": "PASS",
+    "value": "273 ms slowest",
+    "limit": "≤ 5 s",
+    "detail": "",
+    "mandatory": true
+   },
+   {
+    "id": "worker-growth",
+    "title": "Worker memory growth ≤ 5% over one hour (first 3 against last 3 minutes)",
+    "state": "PARTIAL",
+    "value": "-34.64% over 60 min",
+    "limit": "≤ 5% in 60 min",
+    "detail": "Private memory grew 17.78% while the acceptance basis (working set on Windows) did not; reported as PARTIAL. After warm-up (minutes 10–12 against the last 3): -14.53%. Private memory: 17.78% (6% after warm-up). Live heap: 30% (30% after warm-up). Diagnostics are reported separately; the target uses the first three minutes.",
+    "mandatory": true
+   },
+   {
+    "id": "stalls",
+    "title": "No unrecovered stall longer than 2 s during endurance",
+    "state": "PASS",
+    "value": "0 stalls over 2 s, all recovered: yes",
+    "limit": "0 unrecovered",
+    "detail": "",
+    "mandatory": true
+   },
+   {
+    "id": "long-growth",
+    "title": "24-hour run: worker memory growth ≤ 5%, no unrecovered stall",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "≤ 5%",
+    "detail": "",
+    "mandatory": false
+   },
+   {
+    "id": "m3-memory",
+    "title": "SentriFace Live memory ≤ 600 MiB with four 1080p cameras (Apple M3, physical footprint)",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "≤ 600 MiB",
+    "detail": "Activity Monitor's Memory column, summed over every SentriFace Live process.",
+    "mandatory": true
+   },
+   {
+    "id": "h265",
+    "title": "H.265 Main and Main 10",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "decodes, or clear guidance",
+    "detail": "",
+    "mandatory": true
+   },
+   {
+    "id": "mjpeg",
+    "title": "MJPEG (synthetic RFC 2435 fixture)",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "≥ 95% delivered",
+    "detail": "",
+    "mandatory": false
+   },
+   {
+    "id": "hw-h264",
+    "title": "Hardware H.264 decoding (decoder telemetry)",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "decode-engine activity during the measurement",
+    "detail": "The hardware-only decoding step was not part of this test.",
+    "mandatory": true
+   },
+   {
+    "id": "hw-h265",
+    "title": "Hardware H.265 decoding (decoder telemetry)",
+    "state": "NOT TESTED",
+    "value": null,
+    "limit": "decode-engine activity during the measurement",
+    "detail": "The hardware-only decoding step was not part of this test.",
+    "mandatory": false
+   },
+   {
+    "id": "uninterrupted",
+    "title": "The computer stayed awake and unlocked for the whole test",
+    "state": "PASS",
+    "value": "no sleep or lock recorded",
+    "limit": "none",
+    "detail": "",
+    "mandatory": true
+   }
+  ],
+  "capacity": [],
+  "recommended": "No playback configuration was measured.",
+  "causes": [],
+  "unverified": [
+   "Delivered frames ≥ 95% of the source rate",
+   "Frame interval p95 ≤ 1.5 × the frame period",
+   "Source-to-render latency p95 ≤ 500 ms (synthetic, not glass-to-glass)",
+   "Lock hides video within 100 ms",
+   "Video returns within 10 s after the source recovers",
+   "24-hour run: worker memory growth ≤ 5%, no unrecovered stall",
+   "SentriFace Live memory ≤ 600 MiB with four 1080p cameras (Apple M3, physical footprint)",
+   "H.265 Main and Main 10",
+   "MJPEG (synthetic RFC 2435 fixture)",
+   "Hardware H.264 decoding (decoder telemetry)",
+   "Hardware H.265 decoding (decoder telemetry)",
+   "Physical cameras, RTSP and ONVIF interoperability, USB capture devices and glass-to-glass latency (synthetic streams only)",
+   "24-hour endurance (run the extended test)"
+  ]
+ },
+ "recordCount": 1,
+ "notes": [
+  "Synthetic streams only. Source-to-render latency is not glass-to-glass latency.",
+  "Owner results: not reviewed engineering evidence until an engineer accepts them."
+ ]
+}

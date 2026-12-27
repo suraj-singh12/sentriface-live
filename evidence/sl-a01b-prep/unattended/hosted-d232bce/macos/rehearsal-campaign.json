@@ -1,0 +1,212 @@
+{
+ "kind": "sentriface-live-campaign",
+ "schema": 1,
+ "preset": "mac-essential",
+ "title": "Mac Essential",
+ "status": "completed",
+ "rehearsal": true,
+ "revision": "d232bce55d28173bf0363c06ca5ffff60da1fa84",
+ "startedAt": "2026-12-27T17:23:15.403Z",
+ "stages": [
+  {
+   "id": "check",
+   "kind": "check",
+   "label": "Environment and compatibility check",
+   "estimateS": 60,
+   "status": "completed",
+   "startedAt": "2026-12-27T17:23:15.482Z",
+   "detail": [
+    "Memory: 7.0 GB installed, 0.3 GB free now"
+   ],
+   "result": "PASS",
+   "finishedAt": "2026-12-27T17:23:16.309Z"
+  },
+  {
+   "id": "integrity",
+   "kind": "integrity",
+   "label": "Integrity and dependency verification",
+   "estimateS": 30,
+   "status": "completed",
+   "startedAt": "2026-12-27T17:23:16.309Z",
+   "detail": [
+    "kit revision d232bce55d28173bf0363c06ca5ffff60da1fa84",
+    "Electron 45.8.2",
+    "laboratory pins: ffmpeg, mediamtx"
+   ],
+   "result": "PASS",
+   "finishedAt": "2026-12-27T17:23:16.313Z"
+  },
+  {
+   "id": "quick",
+   "kind": "profile",
+   "profile": "quick",
+   "label": "Quick regression check (playback, lock, recovery, shutdown)",
+   "safety": true,
+   "estimateS": 120,
+   "status": "completed",
+   "startedAt": "2026-12-27T17:23:16.314Z",
+   "attempts": 1,
+   "sessions": [
+    "<kit>/results/2026-12-27T17-23-16-quick"
+   ],
+   "cancelReason": null,
+   "systemEvents": [],
+   "verdict": "FAIL",
+   "sessionStatus": "completed",
+   "zips": [
+    "<kit>/results/SentriFace-Live-results-2026-12-27T17-23-16-quick.zip"
+   ],
+   "result": "FAIL",
+   "finishedAt": "2026-12-27T17:25:36.767Z"
+  },
+  {
+   "id": "hardware",
+   "kind": "profile",
+   "profile": "full",
+   "only": [
+    "hardware"
+   ],
+   "label": "Hardware-only decoding with the macOS decoder observation",
+   "estimateS": 120,
+   "status": "completed",
+   "startedAt": "2026-12-27T17:25:36.769Z",
+   "attempts": 1,
+   "sessions": [
+    "<kit>/results/2026-12-27T17-25-36-full"
+   ],
+   "cancelReason": null,
+   "systemEvents": [],
+   "verdict": "FAIL",
+   "sessionStatus": "completed",
+   "zips": [
+    "<kit>/results/SentriFace-Live-results-2026-12-27T17-25-36-full.zip"
+   ],
+   "result": "FAIL",
+   "finishedAt": "2026-12-27T17:27:02.518Z"
+  },
+  {
+   "id": "soak",
+   "kind": "profile",
+   "profile": "soak",
+   "label": "Eight-minute controlled check with whole-computer load recorded (not an endurance test)",
+   "estimateS": 240,
+   "status": "completed",
+   "startedAt": "2026-12-27T17:27:02.520Z",
+   "attempts": 1,
+   "sessions": [
+    "<kit>/results/2026-12-27T17-27-02-soak"
+   ],
+   "cancelReason": null,
+   "systemEvents": [],
+   "verdict": "PARTIAL",
+   "sessionStatus": "completed",
+   "zips": [
+    "<kit>/results/SentriFace-Live-results-2026-12-27T17-27-02-soak.zip"
+   ],
+   "result": "PARTIAL",
+   "finishedAt": "2026-12-27T17:29:13.380Z"
+  },
+  {
+   "id": "final",
+   "kind": "final",
+   "label": "Clean-up, consolidated report and verification",
+   "estimateS": 30,
+   "status": "completed",
+   "startedAt": "2026-12-27T17:29:13.382Z",
+   "result": "PASS",
+   "finishedAt": "2026-12-27T17:29:13.637Z",
+   "detail": [
+    "46 checksums verified"
+   ]
+  }
+ ],
+ "estimateS": 600,
+ "reused": [
+  {
+   "file": "<kit>/results/SentriFace-Live-results-2026-12-27T17-19-25-quick.zip",
+   "name": "SentriFace-Live-results-2026-12-27T17-19-25-quick.zip",
+   "sha256": "413f378db37bdb44bdc82137746533a9b19ef13b3077a8230b2b629b4e51da6f",
+   "profile": "quick",
+   "status": "completed",
+   "verdict": "FAIL",
+   "revision": "d232bce55d28173bf0363c06ca5ffff60da1fa84"
+  }
+ ],
+ "estimatedFinish": "2026-12-27T17:29:43.382Z",
+ "updatedAt": "2026-12-27T17:29:13.638Z",
+ "computer": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "osRelease": "24.6.0",
+  "cpuModel": "Apple M1 (Virtual)",
+  "cores": 3,
+  "memGiB": 7,
+  "diskFreeGiB": 42.7,
+  "node": "24.24.0",
+  "onBattery": false,
+  "gpu": {
+   "featureStatus": {
+    "2d_canvas": "enabled",
+    "direct_rendering_display_compositor": "disabled_off_ok",
+    "gpu_compositing": "enabled",
+    "multiple_raster_threads": "disabled_off",
+    "opengl": "enabled_on",
+    "rasterization": "enabled",
+    "raw_draw": "disabled_off_ok",
+    "skia_graphite": "enabled_on",
+    "trees_in_viz": "disabled_off",
+    "video_decode": "enabled",
+    "video_encode": "enabled",
+    "webgl": "enabled",
+    "webgpu": "enabled",
+    "webnn": "disabled_off"
+   },
+   "gpu": [
+    {
+     "vendorId": 0,
+     "deviceId": 0,
+     "active": false,
+     "driverVendor": null,
+     "driverVersion": null
+    }
+   ],
+   "decoders": {
+    "H.264 High 1080p": {
+     "no-preference": true,
+     "prefer-hardware": false,
+     "prefer-software": true
+    },
+    "H.265 Main": {
+     "no-preference": true,
+     "prefer-hardware": true,
+     "prefer-software": false
+    },
+    "H.265 Main 10": {
+     "no-preference": true,
+     "prefer-hardware": true,
+     "prefer-software": false
+    },
+    "VP9": {
+     "no-preference": true,
+     "prefer-hardware": false,
+     "prefer-software": true
+    },
+    "AV1": {
+     "no-preference": true,
+     "prefer-hardware": false,
+     "prefer-software": true
+    }
+   }
+  }
+ },
+ "verdict": "REHEARSAL",
+ "zip": "<kit>/results/SentriFace-Live-Mac-Essential-2026-12-27T17-23-15.zip",
+ "verification": {
+  "ok": true,
+  "files": 47,
+  "checked": 46,
+  "zipChecksum": "matches",
+  "problems": []
+ },
+ "finishedAt": "2026-12-27T17:29:13.638Z"
+}

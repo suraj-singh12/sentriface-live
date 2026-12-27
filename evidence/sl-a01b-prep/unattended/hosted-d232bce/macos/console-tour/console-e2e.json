@@ -1,0 +1,125 @@
+{
+ "scenario": "tour",
+ "checks": [
+  {
+   "name": "menu lists the ten steps, starting with Run all qualification tests",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Run all shows the stages, duration and estimated finish",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Run all offers one Start button",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "compatibility check completes",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "graphics and decoder details are reported",
+   "pass": true,
+   "detail": "Graphics and video decoding Chromium video decoding: enabled; WebGL: enabled"
+  },
+  {
+   "name": "quick profile shows its duration",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "full profile offers the optional WebGL comparison",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "24-hour profile warns about sleep",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "clean-up reports what it stopped",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "camera page explains the single-source limit",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "camera window opens",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "camera is off until Start",
+   "pass": true,
+   "detail": "Camera off"
+  },
+  {
+   "name": "camera starts only after Start (fake device)",
+   "pass": true,
+   "detail": "1 tile · 10.3 fps drawn · interval p50 100.0 ms, p95 131.8 ms · 1280×720 · single source, not a multi-camera test"
+  },
+  {
+   "name": "four tiles share one stream",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "no microphone track",
+   "pass": true,
+   "detail": "0"
+  },
+  {
+   "name": "lock releases the camera",
+   "pass": true,
+   "detail": "Camera off"
+  },
+  {
+   "name": "Start is refused while the computer is locked",
+   "pass": true,
+   "detail": "The computer is locked. Unlock it and press Start camera again."
+  },
+  {
+   "name": "unlocking does not restart the camera",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "Escape during activation leaves no live stream and nothing shown",
+   "pass": true,
+   "detail": "{\"indicator\":\"Camera off\",\"shown\":0,\"live\":0,\"streams\":0}"
+  },
+  {
+   "name": "Stop while a slow camera is opening releases the stream that arrives late",
+   "pass": true,
+   "detail": "{\"indicator\":\"Camera off\",\"shown\":0,\"live\":0,\"streams\":1,\"text\":\"Starting was cancelled. The camera is off.\"}"
+  },
+  {
+   "name": "a lock during activation leaves no live stream",
+   "pass": true,
+   "detail": "{\"indicator\":\"Camera off\",\"live\":0}"
+  },
+  {
+   "name": "explicit Start after unlocking turns the camera on, once",
+   "pass": true,
+   "detail": "{\"indicator\":\"● Camera on\",\"live\":1}"
+  },
+  {
+   "name": "Stop releases every track",
+   "pass": true,
+   "detail": ""
+  },
+  {
+   "name": "the console page itself cannot open the camera",
+   "pass": true,
+   "detail": "NotAllowedError"
+  }
+ ]
+}

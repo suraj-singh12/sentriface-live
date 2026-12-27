@@ -1,0 +1,1 @@
+step,name,cams,preset,codec,labMode,presentation,substream,deliveredFps,deliveredRatio,droppedPct,intervalP50,intervalP95,intervalP99,latencyP50,latencyP95,latencyP99,stampMissPct,firstFrameMs,treeMemMiB,memoryBasis,workersMemMiB,workersPrivateMiB,rendererMemMiB,treeCpu,labCpu,gpuUtilizationPct,lockMs,shutdownMs,survivors,decoderPreference

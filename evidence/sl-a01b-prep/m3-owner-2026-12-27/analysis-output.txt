@@ -1,0 +1,47 @@
+minutes over the interval limit: 22 [9, 10, 18, 19, 20, 21, 24, 25, 27, 28, 38, 39, 40, 45, 50, 51, 52, 53, 54, 55, 58, 59]
+minutes below 95% delivery (lowest camera): [51, 52, 58]
+minutes above the source rate: [(11, 25.3), (19, 25.5), (20, 25.5), (22, 25.6), (27, 25.4), (39, 26.0), (40, 25.1), (45, 25.7), (49, 25.4), (53, 27.4), (54, 25.3), (55, 32.2), (59, 26.0), (60, 26.3)]
+correlation of interval p95 with appTreeCpu: 0.83
+correlation of interval p95 with labCpu: 0.74
+correlation of interval p95 with rendererMemMiB: 0.31
+correlation of interval p95 with appTreeMemMiB: 0.28
+appTreeCpu         interval-over minutes     9.4   other minutes     6.1
+labCpu             interval-over minutes   207.4   other minutes   153.2
+latencyP95Max      interval-over minutes   220.6   other minutes    86.5
+rendererMemMiB     interval-over minutes   140.7   other minutes   129.2
+deliveredFpsMean   interval-over minutes    25.0   other minutes    25.0
+min  1-10: over-limit  2  fps 24.95  renderer   90.2  GPU  215.8  tree  372.0  appCPU   6.0  labCPU  152.9  wPriv  9.23  heap 1.00
+min 11-20: over-limit  3  fps 25.06  renderer  138.6  GPU  240.8  tree  447.8  appCPU   6.8  labCPU  165.8  wPriv 10.03  heap 1.03
+min 21-30: over-limit  5  fps 25.01  renderer  143.4  GPU  241.5  tree  454.2  appCPU   7.4  labCPU  172.9  wPriv  9.96  heap 1.17
+min 31-40: over-limit  3  fps 25.02  renderer  142.9  GPU  240.3  tree  452.9  appCPU   6.9  labCPU  164.0  wPriv 10.67  heap 1.30
+min 41-50: over-limit  2  fps 24.96  renderer  141.1  GPU  241.5  tree  452.1  appCPU   7.3  labCPU  171.9  wPriv 10.72  heap 1.30
+min 51-60: over-limit  7  fps 25.08  renderer  144.4  GPU  240.5  tree  454.9  appCPU   9.4  labCPU  211.0  wPriv 10.61  heap 1.30
+renderer by minute: [70, 67, 80, 78, 80, 103, 105, 101, 108, 109, 103, 142, 143, 149, 143, 135, 148, 141, 135, 148, 141, 152, 140, 140, 145, 143, 148, 146, 137, 141, 147, 146, 143, 141, 147, 140, 139, 141, 142, 143, 140, 138, 143, 141, 150, 141, 137, 136, 142, 142, 157, 142, 142, 138, 141, 142, 142, 147, 150, 143]
+frames shown over 60 min: 90048 expected 90000 ratio 1.0005
+lost source frames (gaps) over 60 min: 0.0
+
+Full scenarios:
+codec-h265-main-ffmpeg                     fps    25 drop 0.88 int95   41.8 lat95   210 mem  307.7 cpu   2.3 lab   73.6 miss  31.6
+codec-h265-main-retina                     fps    25 drop 0.44 int95   41.7 lat95   129 mem  300.3 cpu   1.9 lab   71.6 miss  32.9
+codec-h265-main10-ffmpeg                   fps    25 drop    0 int95   41.1 lat95   208 mem  330.6 cpu   2.6 lab   81.1 miss  34.2
+codec-h265-main10-retina                   fps    25 drop 1.75 int95   41.1 lat95   128 mem  337.2 cpu   2.3 lab   81.7 miss  41.8
+hw-1x1080p25-h264                          fps    25 drop    0 int95   42.6 lat95    53 mem    322 cpu   2.2 lab   51.3 miss     0
+hw-1x720p25-h265                           fps    25 drop    0 int95   41.8 lat95   130 mem  308.9 cpu     2 lab   72.8 miss  30.2
+hw-4x1080p25-h264                          fps    25 drop    0 int95   47.2 lat95    60 mem  368.1 cpu   5.8 lab  150.2 miss     0
+mjpeg-1x720p25                             fps    25 drop    0 int95   41.8 lat95    50 mem  570.1 cpu   4.2 lab   24.5 miss     0
+mjpeg-4x720p15                             fps    15 drop    0 int95   73.9 lat95    85 mem  731.3 cpu     7 lab   53.2 miss     0
+pacing-immediate-4x1080p25-r1              fps    25 drop    0 int95   50.6 lat95    61 mem  387.6 cpu   5.1 lab  152.9 miss     0
+pacing-immediate-4x1080p25-r2              fps  24.9 drop    0 int95   50.5 lat95    61 mem  371.3 cpu   5.4 lab  146.7 miss     0
+pacing-vsync-4x1080p25-r1                  fps    25 drop    0 int95     52 lat95    75 mem  363.1 cpu     5 lab  146.4 miss     0
+pacing-vsync-4x1080p25-r2                  fps    25 drop    0 int95     52 lat95    76 mem  371.1 cpu   4.9 lab  146.5 miss     0
+capacity-4x1080p25-r1                      fps    25 drop    0 int95   57.1 lat95       mem  379.7 cpu   8.5 lab      5 miss     0
+capacity-4x1080p25-r2                      fps  24.9 drop    0 int95   56.3 lat95       mem  354.8 cpu   8.6 lab    5.3 miss     0
+capacity-4x1080p25-r3                      fps    25 drop    0 int95   56.7 lat95       mem  378.4 cpu   8.6 lab    5.2 miss     0
+substream-4x1080p25-grid360p-r1            fps    25 drop    0 int95     47 lat95    54 mem  310.8 cpu   5.2 lab  181.8 miss     0
+substream-4x1080p25-grid360p-r2            fps    25 drop    0 int95   44.8 lat95    53 mem  311.8 cpu   5.4 lab  186.4 miss     0
+renderer-2d-4x1080p25-r1                   fps    25 drop    0 int95   49.5 lat95    61 mem  370.7 cpu   5.3 lab  148.2 miss     0
+renderer-2d-4x1080p25-r2                   fps    25 drop    0 int95   50.5 lat95    61 mem  374.8 cpu   5.3 lab  148.5 miss     0
+renderer-2d-4x1080p25-r3                   fps    25 drop    0 int95   50.9 lat95    62 mem  373.6 cpu   5.2 lab  150.2 miss     0
+renderer-webgl-4x1080p25-r1                fps    25 drop    0 int95   47.1 lat95    58 mem  439.3 cpu   5.2 lab  154.7 miss     0
+renderer-webgl-4x1080p25-r2                fps    25 drop    0 int95   47.2 lat95    57 mem  416.7 cpu   5.4 lab    152 miss     0
+renderer-webgl-4x1080p25-r3                fps    25 drop    0 int95   46.5 lat95    58 mem  415.5 cpu   5.1 lab  154.6 miss     0

@@ -1,0 +1,1 @@
+OK: 47 files, 46 checksums verified, ZIP checksum matches; campaign:mac-essential completed REHEARSAL at d232bce55d28173bf0363c06ca5ffff60da1fa84

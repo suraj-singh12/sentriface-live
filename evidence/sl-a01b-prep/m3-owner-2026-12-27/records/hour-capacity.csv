@@ -1,0 +1,1 @@
+key,cams,preset,runs,overall,delivery,interval,latency,deliveredFps,deliveredRatio,droppedPct,intervalP50,intervalP95,intervalP99,intervalLimit,latencyP50,latencyP95,latencyP99,firstFrameMs,treeMemMiB,memoryBasis,treeWorkingSetMiB,rendererMemMiB,workersMemMiB,treeCpu,labCpu,gpuUtilizationPct,fullscreenFps,stampMissPct

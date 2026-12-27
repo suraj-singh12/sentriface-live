@@ -1,0 +1,10 @@
+key,cams,preset,runs,overall,delivery,interval,latency,deliveredFps,deliveredRatio,droppedPct,intervalP50,intervalP95,intervalP99,intervalLimit,latencyP50,latencyP95,latencyP99,firstFrameMs,treeMemMiB,memoryBasis,treeWorkingSetMiB,rendererMemMiB,workersMemMiB,treeCpu,labCpu,gpuUtilizationPct,fullscreenFps,stampMissPct
+1x720p25,1,720p25,3,PASS,PASS,PASS,PASS,25,1,0,40,42.9,44.4,60,50,51,53,1946,284.9,footprint,454.4,57.3,3.3,3,33.6,10.6,,0
+1x720p30,1,720p30,1,PASS,PASS,PASS,PASS,30,1,0,33.4,35.7,37.1,50,42,44,46,1975,294.5,footprint,451.6,59.2,3.3,3.4,39.2,9.5,,0
+2x720p25,2,720p25,1,PASS,PASS,PASS,PASS,25,1,0,40.1,44.9,47.3,60,50,54,56,902,323.9,footprint,470.1,66.3,6.7,3.3,57.2,13.5,25,0
+1x1080p25,1,1080p25,1,PASS,PASS,PASS,PASS,25,1,0,40.1,43.3,45.4,60,50,54,55,1969,318,footprint,454.4,56.3,3.3,2.2,51.1,8.5,,0
+4x720p15,4,720p15,1,PASS,PASS,PASS,PASS,15,1,0,67,77.6,83.7,100,87,95,97,2001,348.5,footprint,466,60.4,12.7,4.1,70,13,15,0
+4x720p25,4,720p25,3,PASS,PASS,PASS,PASS,25,1,0,40.1,46.6,48.3,60,52,55,57,1970,346.3,footprint,474.2,63.3,13.3,5.1,85.7,15.5,25,0
+2x1080p25,2,1080p25,1,PASS,PASS,PASS,PASS,25,1,0,40,45.1,46.3,60,51,54,55,1959,326.7,footprint,463.1,61.9,6.9,3.2,82.3,13,25,0
+2x1080p30,2,1080p30,1,PASS,PASS,PASS,PASS,30,1,0,33.3,37.5,38.1,50,44,45,47,1961,324.3,footprint,462.9,60.6,6.8,3.6,92.1,13.5,30,0
+4x1080p25,4,1080p25,3,PASS,PASS,PASS,PASS,25,1,0,40,47.8,50.1,60,57,60,63,1946,362.8,footprint,483.4,66.8,14.1,5.5,150.1,20.8,25,0
