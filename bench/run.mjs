@@ -11,6 +11,8 @@ import { AppDriver, quitAllApps, survivingProcesses, survivorCommands, tempDataD
 import { labSampler } from "./procs.mjs";
 import { mean, median, pct, round, summariseProcesses, summariseTiles } from "./stats.mjs";
 import { ROOT } from "../scripts/paths.mjs";
+import { createRequire } from "node:module";
+const { summariseIoClients } = createRequire(import.meta.url)("../app/main/ioclients.cjs");
 
 const { values: opt } = parseArgs({ options: {
   suite: { type: "string", default: "smoke" },
@@ -158,7 +160,9 @@ async function collect(app, lab, seconds, fps) {
   // to this measurement and this application (qualify/acceptance.mjs).
   const appPids = [...new Set(c.samples.flatMap((x) => x.metrics.map((m) => m.pid)))];
   const gpuPids = [...new Set(c.samples.flatMap((x) => x.metrics.filter((m) => m.type === "GPU").map((m) => m.pid)))];
-  return { tiles: summariseTiles(c.tiles, seconds, fps), pipeline, processes: summariseProcesses(c.samples, labSamples), rawSamples: c.samples.length, ioBytes: ioDelta(c.samples), window: { from, to }, appPids, gpuPids };
+  const ioc = c.samples.map((x) => x.ioClients).filter(Boolean);
+  const ioClients = ioc.length ? summariseIoClients(ioc) : null;
+  return { tiles: summariseTiles(c.tiles, seconds, fps), pipeline, processes: summariseProcesses(c.samples, labSamples), rawSamples: c.samples.length, ioBytes: ioDelta(c.samples), window: { from, to }, appPids, gpuPids, ioClients };
 }
 
 function ioDelta(samples) {

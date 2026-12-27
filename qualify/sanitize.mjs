@@ -9,26 +9,32 @@ function escape(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function sanitizer({ kitRoot = null, extra = [] } = {}) {
-  const home = os.homedir();
-  let user = "";
-  try { user = os.userInfo().username; } catch { /* unavailable */ }
-  const host = os.hostname();
+export function sanitizer({ kitRoot = null, extra = [], user = undefined, host = undefined, home = undefined } = {}) {
+  home = home ?? os.homedir();
+  if (user === undefined) { try { user = os.userInfo().username; } catch { user = ""; } }
+  host = host ?? os.hostname();
   const rules = [];
-  const add = (value, label) => {
+  // Paths are replaced wherever they occur.
+  const addPath = (value, label) => {
     if (!value || value.length < 3) return;
     for (const v of new Set([value, value.replace(/\\/g, "/"), value.replace(/\//g, "\\"), value.replace(/\\/g, "\\\\")])) {
       rules.push([new RegExp(escape(v), "gi"), label]);
     }
   };
+  // Names are replaced only as whole words, so a short user name such as "max"
+  // never alters field names like "maxOpenFrames".
+  const addWord = (value, label) => {
+    if (!value || value.length < 2) return;
+    rules.push([new RegExp(`(?<![A-Za-z0-9_-])${escape(value)}(?![A-Za-z0-9_-])`, "gi"), label]);
+  };
   // Longest first so the kit path wins over the home path that contains it.
   for (const [value, label] of [[kitRoot, "<kit>"], [home, "<home>"], ...extra.map((e) => [e, "<redacted>"])].filter(([v]) => v).sort((a, b) => b[0].length - a[0].length)) {
-    add(path.resolve(value), label);
-    add(value, label);
+    addPath(path.resolve(value), label);
+    addPath(value, label);
   }
-  add(user, "<user>");
-  add(host, "<host>");
-  if (host.includes(".")) add(host.split(".")[0], "<host>");
+  addWord(user, "<user>");
+  addWord(host, "<host>");
+  if (host && host.includes(".")) addWord(host.split(".")[0], "<host>");
   const patterns = [
     // URL credentials and authorization headers.
     [/(rtsp|https?):\/\/[^\s/@:"']+:[^\s/@"']+@/gi, "$1://<credentials>@"],

@@ -17,7 +17,7 @@ import { evaluate, recordMetrics } from "./acceptance.mjs";
 import { PROFILES, estimateSeconds, formatDuration, stepsFor } from "./profiles.mjs";
 import { renderReport } from "./report.mjs";
 import { sanitizeJson, sanitizer } from "./sanitize.mjs";
-import { listFiles, zipDirectory } from "./zip.mjs";
+import { listFiles, readZip, zipDirectory } from "./zip.mjs";
 import { electronCommand } from "../scripts/electron-cmd.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -288,7 +288,9 @@ function runStep(step, out, simulate) {
   return new Promise((resolve) => {
     const args = [path.join(ROOT, "bench", "run.mjs"), ...step.args, "--out", out, "--progress"];
     if (simulate === "fail-step" && step === stepsFor(current.session.profile)[0]) args.push("--suite", "does-not-exist");
-    const child = spawn(process.execPath, args, { cwd: ROOT, env: childEnv(step.env), stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    // Test-only: a step that waits for cancellation the way the bench does.
+    const slow = simulate === "slow-step" ? ["-e", "process.stdin.on('data', (d) => { if (String(d).includes('cancel')) process.exit(130); }); setTimeout(() => process.exit(0), 60000);"] : null;
+    const child = spawn(process.execPath, slow || args, { cwd: ROOT, env: childEnv(step.env), stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     current.child = child;
     const logFile = fs.createWriteStream(path.join(current.dir, "logs", `${step.id}.log`));
     let telemetry = null;
@@ -318,6 +320,14 @@ function runStep(step, out, simulate) {
       resolve(code ?? 1);
     });
   });
+}
+
+export function powerEvent(kind) {
+  if (!current) return;
+  const s = current.session;
+  s.powerEvents = [...(s.powerEvents || []), { kind, at: new Date().toISOString() }];
+  try { fs.writeFileSync(path.join(current.dir, "session.json"), JSON.stringify(s, null, 1)); } catch { /* next save writes it */ }
+  emit({ type: "message", text: kind === "suspend" ? "The computer went to sleep during the test; this is recorded in the report." : `Power event: ${kind}` });
 }
 
 export function cancel(reason = "requested") {
@@ -372,7 +382,7 @@ export function finalize(dir) {
   const computer = fs.existsSync(path.join(dir, "raw", "computer.json")) ? JSON.parse(fs.readFileSync(path.join(dir, "raw", "computer.json"), "utf8")) : { facts: {}, items: [] };
   const { records, telemetry } = readRecords(path.join(dir, "raw"));
   const facts = computer.facts || {};
-  const evaluation = evaluate(records, { platform: facts.platform, arch: facts.arch, cpuModel: facts.cpuModel || "", profile: session.profile, telemetry });
+  const evaluation = evaluate(records, { platform: facts.platform, arch: facts.arch, cpuModel: facts.cpuModel || "", profile: session.profile, telemetry, powerEvents: session.powerEvents || [] });
   // results.json keeps the telemetry summary; the samples stay in the exported telemetry files.
   const telemetrySummary = telemetry ? { ...telemetry, samples: undefined } : null;
   if (session.status === "blocked") evaluation.verdict = "BLOCKED";
@@ -471,17 +481,65 @@ export async function demo() {
   await lab.stop();
 }
 
+// ---------------------------------------------------------------- integrity
+
+// Check a results ZIP: its .sha256 file (if next to it), every entry's CRC, and every
+// line of the SHA256SUMS inside. For whoever receives the ZIP.
+export function verifyResultsZip(file) {
+  const problems = [];
+  const buf = fs.readFileSync(file);
+  const sidecar = `${file}.sha256`;
+  let zipChecksum = "no .sha256 file next to the ZIP";
+  if (fs.existsSync(sidecar)) {
+    const want = fs.readFileSync(sidecar, "utf8").trim().split(/\s+/)[0];
+    zipChecksum = createHash("sha256").update(buf).digest("hex") === want ? "matches" : "DOES NOT MATCH";
+    if (zipChecksum !== "matches") problems.push("the ZIP does not match its .sha256 file");
+  }
+  let entries;
+  try { entries = readZip(buf); } catch (error) { return { ok: false, zipChecksum, problems: [...problems, String(error.message)] }; }
+  for (const e of entries) if (!e.crcOk) problems.push(`damaged entry ${e.name}`);
+  const top = entries[0]?.name.split("/")[0];
+  const byName = new Map(entries.map((e) => [e.name.slice(top.length + 1), e.data]));
+  const sums = byName.get("SHA256SUMS");
+  let checked = 0;
+  if (!sums) problems.push("SHA256SUMS missing");
+  else {
+    for (const line of sums.toString("utf8").trim().split("\n")) {
+      const [sum, name] = line.split(/\s+/, 2);
+      const data = byName.get(name);
+      if (!data) problems.push(`listed but missing: ${name}`);
+      else if (createHash("sha256").update(data).digest("hex") !== sum) problems.push(`changed: ${name}`);
+      else checked += 1;
+    }
+    const listed = new Set(sums.toString("utf8").trim().split("\n").map((l) => l.split(/\s+/, 2)[1]));
+    for (const name of byName.keys()) if (name !== "SHA256SUMS" && !listed.has(name)) problems.push(`not listed: ${name}`);
+  }
+  let results = null;
+  try { results = JSON.parse(byName.get("results.json").toString("utf8")); } catch { problems.push("results.json missing or unreadable"); }
+  return { ok: problems.length === 0, zipChecksum, files: entries.length, checked, problems, revision: results?.revision ?? null, profile: results?.profile ?? null, status: results?.status ?? null, verdict: results?.evaluation?.verdict ?? null };
+}
+
 // ---------------------------------------------------------------- CLI
 
 async function main() {
   const [command = "check", ...rest] = process.argv.slice(2);
   const { values } = parseArgs({ args: rest, options: { json: { type: "boolean", default: false }, profile: { type: "string", default: "quick" }, webgl: { type: "boolean", default: false },
-    session: { type: "string" }, simulate: { type: "string" } } });
+    session: { type: "string" }, simulate: { type: "string" }, zip: { type: "string" } } });
   JSON_OUT = values.json;
   for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { if (!cancel(sig)) process.exit(130); });
-  if (JSON_OUT) {
+  if (JSON_OUT && !process.stdin.isTTY) {
     process.stdin.setEncoding("utf8");
-    process.stdin.on("data", (d) => { if (String(d).includes("cancel")) cancel("requested"); });
+    process.stdin.on("data", (d) => {
+      for (const line of String(d).split("\n")) {
+        if (line.includes("cancel")) cancel("requested");
+        // The console reports sleep and wake; the measurements around them are not reliable.
+        const m = /^power (suspend|resume|lock-screen|unlock-screen)$/.exec(line.trim());
+        if (m) powerEvent(m[1]);
+      }
+    });
+    // The console closed or crashed: stop safely instead of running on unattended.
+    // (Other commands get no input at all, so their stdin ends at once and is ignored.)
+    process.stdin.on("end", () => { if (command === "run" && !cancel("console closed")) process.exit(130); });
   }
   if (command === "check") {
     const r = await checkComputer();
@@ -498,6 +556,11 @@ async function main() {
     const l = listSessions();
     if (JSON_OUT) emit({ type: "list", sessions: l });
     else for (const s of l) console.log(`${s.name}  ${s.status}  ${s.verdict || ""}`);
+  } else if (command === "verify") {
+    const r = verifyResultsZip(path.resolve(values.zip));
+    if (JSON_OUT) emit({ type: "verify", ...r });
+    else console.log(`${r.ok ? "OK" : "PROBLEM"}: ${r.files ?? 0} files, ${r.checked ?? 0} checksums verified, ZIP checksum ${r.zipChecksum}; ${r.profile} ${r.status} ${r.verdict} at ${r.revision}${r.problems.length ? `\n  ${r.problems.join("\n  ")}` : ""}`);
+    process.exit(r.ok ? 0 : 1);
   } else if (command === "cleanup") {
     const r = await cleanup();
     if (JSON_OUT) emit({ type: "cleanup", ...r });
@@ -505,7 +568,7 @@ async function main() {
     await demo();
     process.exit(0);
   } else {
-    console.error("Usage: node qualify/engine.mjs check | run --profile quick|full|hour|day | finalize --session DIR | list | cleanup | demo");
+    console.error("Usage: node qualify/engine.mjs check | run --profile quick|full|hour|day | finalize --session DIR | verify --zip FILE | list | cleanup | demo");
     process.exit(2);
   }
 }

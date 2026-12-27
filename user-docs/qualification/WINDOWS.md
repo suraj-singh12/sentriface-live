@@ -45,6 +45,8 @@ What to expect: the quick test reports **PARTIAL** even when everything it teste
 3. SentriFace Live windows open and close by themselves. **Leave them in front and do not use the PC** until the console says the test has finished.
 4. To stop early, press **Stop the test**. Everything measured so far is kept and reported.
 
+Keep the PC awake and unlocked until a test ends: if it sleeps or the screen locks, the report marks the test as interrupted (BLOCKED) and it must be repeated. Closing the console window stops the test and keeps what was measured.
+
 For the 24-hour test: Settings → System → Power → set **When plugged in, turn my device off / put my device to sleep after** to **Never** for the night. The kit keeps the display awake while it runs.
 
 ## 5 · Results and sharing

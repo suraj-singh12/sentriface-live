@@ -4,6 +4,16 @@
 
 This is the live tracker. It follows the [Live Project Tracker Standard](SOP.md#live-project-tracker-standard-adopted-from-sentriface-edge). Add new dated entries above older ones and keep the older ones.
 
+## Live tracker · 27 December 2026 · SL-A01b preparation, final non-physical pass
+
+**Verdict** · All non-physical engineering for PR #11 is done; the next meaningful action is the owner's (review PR #11, run the M3 kit). The final audit found and fixed four defects (macOS memory basis, unrecorded sleep or lock during a test, a run continuing after the console closed, a sanitizer that altered field names) and added a results-ZIP integrity check (D-L33 to D-L35). macOS offers no process-specific hardware-decoder telemetry without administrator rights; the kit now records the IOKit decoder connections held by SentriFace Live's own processes as an observation, not proof, and the macOS hardware-decoding check stays PARTIAL (D-L32). The SL-A02 integration experiment is specified as a proposal ([SL-A02-SPEC](SL-A02-SPEC.md)), with Edge re-checked read-only.
+
+**Ledger** · PR [#11](https://github.com/suraj-singh12/sentriface-live/pull/11), still open and not merged. Earlier fixes (camera activation race, D-L29 to D-L31) and their regression tests are kept. One targeted hosted macOS attempt was authorised for this pass: the `final-kit` job on a `bench/*-finalkit*` branch at the PR head, which also rebuilds the Windows kit at the same revision because kit files changed. Its outcome, the kit checksums and provenance are on `evidence/sl-a01b-prep/final-kit-r2/` and in PR #11; earlier Windows and Linux evidence is reused. Regression: 65 Node tests, 16 Rust tests, smoke, console tour and cancel, `verify --zip` on a real and a tampered results ZIP, all passing locally.
+
+**Edge** · Read only. `main` `8b85d71c` and `dev` `94a7eca0` unchanged since SL-F01. The desktop host (#240, #253, #262, #263) is merged into Edge's `integration/standalone-desktop` (`ce7ba2bc`), not `dev`. No Edge file was changed.
+
+**Next** · Owner: review PR #11 and authorise its merge into `integration/standalone-live`; run the macOS kit on the M3 (Check, Quick, Full, One hour) and send the results ZIPs; decide whether to approve SL-A02 and the owner questions listed in [SL-A02-SPEC section 10](SL-A02-SPEC.md#10-owner-decisions-needed-before-sl-a02-starts). Acceptance criterion for SL-A01b unchanged from the entries below.
+
 ## Live tracker · 27 December 2026 · SL-A01b preparation, final correction pass
 
 **Verdict** · Pre-physical engineering complete; physical owner qualification is the next step. This pass fixed the camera experiment's activation race, made the hardware-decoding and overall verdicts unable to pass on missing or inconclusive evidence (D-L29, D-L30, D-L31), and kept Windows worker memory open with allocator retention as the leading, unconfirmed explanation.

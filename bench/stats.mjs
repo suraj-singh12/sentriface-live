@@ -44,7 +44,7 @@ export function summariseTiles(reports, seconds, sourceFps) {
       intervalP50: pct(c.intervals, 50), intervalP95: pct(c.intervals, 95), intervalP99: pct(c.intervals, 99), intervalTargetMs: round(1000 / sourceFps),
       intervalMax: c.intervals.length ? round(Math.max(...c.intervals)) : null, stallsOver2s: c.intervals.filter((v) => v > 2000).length,
       stampMissPct: round((100 * (c.last.stampMisses - c.first.stampMisses)) / Math.max(1, presented), 1), superseded: (c.last.superseded ?? 0) - (c.first.superseded ?? 0),
-      presentation: c.last.presentation ?? null, stampPaths: c.last.stampPaths ?? null,
+      presentation: c.last.presentation ?? null, stampPaths: c.last.stampPaths ?? null, missReasons: c.last.missReasons ?? null, frameInfo: c.last.frameInfo ?? null,
       maxOpenFrames: c.last.maxOpenFrames,
     };
   }
@@ -78,14 +78,24 @@ export function summariseProcesses(samples, labSamples = []) {
     let wcpu = 0;
     let wmem = 0;
     const ws = Object.values(s.workers || {});
-    for (const w of ws) { wcpu += w.cpu; wmem += (w.pssKiB != null ? w.pssKiB * 1024 : w.memory) / 1048576; }
+    // Worker memory keeps its acceptance basis (unchanged since SL-A01a). The tree total
+    // on the macOS footprint basis counts the workers' own physical footprint instead,
+    // so the 600 MiB M3 figure is one basis throughout (before: footprint plus resident).
+    const footprint = s.memoryBasis === 'footprint';
+    let wTree = 0;
+    for (const w of ws) {
+      wcpu += w.cpu;
+      const own = (w.pssKiB != null ? w.pssKiB * 1024 : w.memory) / 1048576;
+      wmem += own;
+      wTree += footprint && w.privateBytes != null ? w.privateBytes / 1048576 : own;
+    }
     // On Windows worker figures arrive in the background; a sample taken before
     // the first answer has none and would understate the mean.
     if (!ws.length && s.workerPids && Object.values(s.workerPids).some(Boolean)) continue;
     workers.cpu.push(wcpu);
     workers.mem.push(wmem);
     tree.cpu.push(cpu + wcpu);
-    tree.mem.push(mem + wmem);
+    tree.mem.push(mem + wTree);
     // Diagnostics: worker private memory and live heap (self-reported), and the tree's working set.
     const priv = ws.filter((w) => w.privateBytes != null);
     if (priv.length) workersPrivate.push(priv.reduce((a, w) => a + w.privateBytes, 0) / 1048576);

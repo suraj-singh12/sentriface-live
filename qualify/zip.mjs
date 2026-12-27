@@ -90,3 +90,29 @@ export function zipDirectory(dir, outFile, top = path.basename(dir)) {
   fs.writeFileSync(outFile, zipBuffers(entries));
   return entries.length;
 }
+
+// Read every entry of a ZIP written by zipBuffers (stored or deflated), checking CRCs.
+export function readZip(buf) {
+  const end = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
+  if (end < 0) throw new Error("not a ZIP file");
+  const count = buf.readUInt16LE(end + 10);
+  let p = buf.readUInt32LE(end + 16);
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    if (buf.readUInt32LE(p) !== 0x02014b50) throw new Error("damaged ZIP directory");
+    const method = buf.readUInt16LE(p + 10);
+    const crc = buf.readUInt32LE(p + 16);
+    const size = buf.readUInt32LE(p + 20);
+    const nameLen = buf.readUInt16LE(p + 28);
+    const extraLen = buf.readUInt16LE(p + 30);
+    const commentLen = buf.readUInt16LE(p + 32);
+    const local = buf.readUInt32LE(p + 42);
+    const name = buf.subarray(p + 46, p + 46 + nameLen).toString("utf8");
+    const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+    const body = buf.subarray(start, start + size);
+    const data = method === 8 ? zlib.inflateRawSync(body) : Buffer.from(body);
+    out.push({ name, data, crcOk: crc32(data) === crc });
+    p += 46 + nameLen + extraLen + commentLen;
+  }
+  return out;
+}

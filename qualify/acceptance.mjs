@@ -88,7 +88,7 @@ function worstState(states) {
   return "NOT TESTED";
 }
 
-export function evaluate(records, { platform, arch, cpuModel = "", profile = "quick", telemetry = null } = {}) {
+export function evaluate(records, { platform, arch, cpuModel = "", profile = "quick", telemetry = null, powerEvents = [] } = {}) {
   const checks = [];
   const capacity = capacityGroups(records);
   const by = (prefix) => records.filter((r) => r.name?.startsWith(prefix));
@@ -187,9 +187,17 @@ export function evaluate(records, { platform, arch, cpuModel = "", profile = "qu
   checks.push(check("hw-h264", "Hardware H.264 decoding (decoder telemetry)", hwH264.state, hwH264.value, "decode-engine activity during the measurement", hwH264.detail));
   checks.push(check("hw-h265", "Hardware H.265 decoding (decoder telemetry)", hwH265.state, hwH265.value, "decode-engine activity during the measurement", hwH265.detail));
 
+  // Sleep or a screen lock during a test makes the measurements around it unreliable
+  // (SentriFace Live hides video when the computer locks).
+  const breaks = (powerEvents || []).filter((e) => e.kind === "suspend" || e.kind === "lock-screen");
+  const what = (e) => (e.kind === "suspend" ? "slept" : "locked");
+  checks.push(check("uninterrupted", "The computer stayed awake and unlocked for the whole test", breaks.length ? "BLOCKED" : "PASS",
+    breaks.length ? `${what(breaks[0])} at ${String(breaks[0].at).slice(11, 19)} UTC${breaks.length > 1 ? ` (${breaks.length} interruptions)` : ""}` : "no sleep or lock recorded", "none",
+    breaks.length ? "Measurements around the interruption are not reliable. Run the test again with sleep and the screen lock turned off." : ""));
+
   // Overall verdict. A FAIL anywhere fails. Otherwise every mandatory check must be
   // conclusive: missing or inconclusive mandatory evidence can never give a PASS.
-  const mandatory = new Set(["delivery", "interval", "latency", "lock", "reconnect", "orphans", "shutdown", "worker-growth", "stalls", "hw-h264", "h265"]);
+  const mandatory = new Set(["delivery", "interval", "latency", "lock", "reconnect", "orphans", "shutdown", "worker-growth", "stalls", "hw-h264", "h265", "uninterrupted"]);
   if (platform === "darwin" && arch === "arm64" && isM3) mandatory.add("m3-memory");
   const conclusive = (c) => c.state === "PASS" || (c.id === "h265" && c.state === "UNSUPPORTED");
   const incomplete = checks.filter((c) => mandatory.has(c.id) && !conclusive(c) && c.state !== "FAIL").map((c) => ({ id: c.id, title: c.title, state: c.state }));
@@ -219,8 +227,12 @@ export function hardwareCheck(records, codec, telemetry, platform = null) {
       : { state: "UNSUPPORTED", value: "no hardware decoder accepted H.265 under the hardware-only preference", detail: "H.265 cameras need their H.264 stream on this computer." };
   }
   const preferOnly = `Frames decoded with the hardware-only preference (${decoded.length} run${decoded.length > 1 ? "s" : ""}); that alone does not prove a hardware decoder was used.`;
+  // macOS: decoder user clients opened by SentriFace Live's processes are recorded as an
+  // observation for engineering review. Not validated as proof, so never a PASS (D-L32).
+  const io = decoded.map((r) => r.grid.ioClients).filter(Boolean);
+  const ioNote = io.length ? ` Observation, not proof: ${io.every((x) => x.decoderClasses.length) ? `decoder driver connections (${[...new Set(io.flatMap((x) => x.decoderClasses))].join(", ")}) were open in SentriFace Live's processes during every run` : io.some((x) => x.decoderClasses.length) ? "decoder driver connections were open in SentriFace Live's processes during some runs" : "no decoder driver connection was seen in SentriFace Live's processes"}${(() => { const o = [...new Set(io.flatMap((x) => x.otherDecoderProcesses || []))]; return o.length ? `; other processes held decoder connections at the same time (${o.join(", ")}), not attributed to SentriFace Live` : ""; })()}.` : "";
   if (!telemetry || !telemetry.files) {
-    return { state: "PARTIAL", value: "inconclusive: no decoder telemetry", detail: `${preferOnly} No operating-system decoder telemetry was collected${platform === "darwin" ? " (macOS offers none without administrator rights)" : ""}.` };
+    return { state: "PARTIAL", value: "inconclusive: no decoder telemetry", detail: `${preferOnly} No operating-system decoder telemetry was collected${platform === "darwin" ? " (macOS offers no decoder-activity counters without administrator rights)" : ""}.${ioNote}` };
   }
   if (!telemetry.available) return { state: "PARTIAL", value: "inconclusive: decoder telemetry unavailable", detail: `${preferOnly} The GPU Video Decode counters are not available on this computer.` };
   const samples = telemetry.samples || [];

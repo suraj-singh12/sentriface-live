@@ -69,7 +69,8 @@ export function renderReport({ results, records, screenshotsDir }) {
   const cap = ev.capacity;
   const scen = records.filter((r) => r.grid).map(recordMetrics);
   const durationMin = results.startedAt && results.finishedAt ? Math.round((Date.parse(results.finishedAt) - Date.parse(results.startedAt)) / 60000) : null;
-  const statusNote = results.status === "completed" ? "" : `<p class="banner warn">This test ended early (${esc(results.status)}). Every measurement taken before it stopped is included; untested items are marked NOT TESTED.</p>`;
+  const slept = (results.powerEvents || []).some((e) => e.kind === "suspend" || e.kind === "lock-screen");
+  const statusNote = (slept ? `<p class="banner warn">The computer went to sleep or locked during this test. Measurements around it are not reliable; run the test again with automatic sleep and the screen lock turned off.</p>` : "") + (results.status === "completed" ? "" : `<p class="banner warn">This test ended early (${esc(results.status)}). Every measurement taken before it stopped is included; untested items are marked NOT TESTED.</p>`);
   const gpuDevices = (f.gpu?.gpu || []).map((d) => `vendor 0x${Number(d.vendorId).toString(16)}, device 0x${Number(d.deviceId).toString(16)}${d.active ? " (active)" : ""}${d.driverVersion ? `, driver ${d.driverVersion}` : ""}`).join("; ") || "not reported";
   const fs4 = cap.find((c) => c.key === "4x1080p25");
   const incomplete = (ev.incomplete || []).filter((c) => c.state !== "FAIL");

@@ -10,6 +10,7 @@ const path = require('node:path');
 const readline = require('node:readline');
 const net = require('node:net');
 const { execFile } = require('node:child_process');
+const { parseIoClients, otherDecoderClients } = require('./ioclients.cjs');
 
 // Asynchronous on purpose: a synchronous PowerShell call here blocked the main
 // process for about a second on Windows and caused the frame drops it measured.
@@ -104,6 +105,24 @@ function create(host, mode) {
       gpuStats.value = { deviceUtilization: num('Device Utilization %'), rendererUtilization: num('Renderer Utilization %'), tilerUtilization: num('Tiler Utilization %') };
     });
   }
+  // macOS, hardware-only decoding runs only: IOKit user clients held by this
+  // application's processes (ioreg needs no administrator rights). Each user client
+  // records the pid that opened it, so this is process-specific. Only the class
+  // names opened by our own pids are kept; nothing else from the registry is stored.
+  // This is a recorded observation for review, not hardware-decoding proof (D-L32).
+  const ioClients = { at: 0, pending: false, value: null };
+  function refreshIoClients(pids) {
+    if (process.platform !== 'darwin' || host.launch.decoderPreference !== 'prefer-hardware' || ioClients.pending || ioClients.at > Date.now() - 5000) return;
+    ioClients.pending = true;
+    const own = new Set(pids);
+    execFile('/usr/sbin/ioreg', ['-l', '-w0'], { timeout: 8000, maxBuffer: 128 << 20 }, (error, stdout) => {
+      ioClients.pending = false;
+      ioClients.at = Date.now();
+      if (error) { ioClients.value = { error: 'ioreg_failed' }; return; }
+      const text = String(stdout);
+      ioClients.value = { at: Date.now(), clients: parseIoClients(text, own), otherDecoderProcesses: otherDecoderClients(text, own) };
+    });
+  }
   const footprint = { at: 0, pending: false, value: {} };
   const probePath = path.join(path.dirname(host.launch.workerPath), process.platform === 'win32' ? 'sentriface-live-probe.exe' : 'sentriface-live-probe');
   function refreshFootprint(pids) {
@@ -179,7 +198,8 @@ function create(host, mode) {
       }
     }
     refreshGpu();
-    return { wall: Date.now(), memoryBasis, gpu: gpuStats.value, metrics, workers: Object.fromEntries(Object.entries(workers).map(([pid, v]) => [pid, { cpu: v.cpu, memory: v.memory, pssKiB: v.pssKiB ?? null, privateBytes: v.privateBytes ?? null, heapLive: v.heapLive ?? null, heapPeak: v.heapPeak ?? null, self: Boolean(v.self) }])), workerPids: workerPids(), io };
+    refreshIoClients(metrics.map((m) => m.pid));
+    return { wall: Date.now(), memoryBasis, gpu: gpuStats.value, ioClients: ioClients.value, metrics, workers: Object.fromEntries(Object.entries(workers).map(([pid, v]) => [pid, { cpu: v.cpu, memory: v.memory, pssKiB: v.pssKiB ?? null, privateBytes: v.privateBytes ?? null, heapLive: v.heapLive ?? null, heapPeak: v.heapPeak ?? null, self: Boolean(v.self) }])), workerPids: workerPids(), io };
   }
 
   async function waitStreaming(cameras, timeoutMs) {

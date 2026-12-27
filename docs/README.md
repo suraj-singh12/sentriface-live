@@ -19,6 +19,7 @@
 | [EXPERIMENTS.md](EXPERIMENTS.md) | Experiment registry and evidence index |
 | [SECURITY_MODEL.md](SECURITY_MODEL.md) | Trust boundaries and controls with their verification status |
 | [EDGE_INTEGRATION.md](EDGE_INTEGRATION.md) | Proposed Edge integration (not implemented) |
+| [SL-A02-SPEC.md](SL-A02-SPEC.md) | SL-A02 integration experiment specification (proposal only) |
 | [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) | Risks and limits |
 | [MIND_MAP.md](MIND_MAP.md) | One-page overview |
 | [github/ISSUES.md](github/ISSUES.md) | Original texts of issues #1 to #9 (the live record is on GitHub) |

@@ -27,6 +27,7 @@ flowchart TB
 | Area | Control | Status |
 |---|---|---|
 | Renderer | `sandbox`, `contextIsolation`, `webSecurity` on; Node integration, webviews, DevTools (unless `SFL_ALLOW_DEVTOOLS=1` in development) and spellcheck off | Implemented |
+| macOS decoder observation | Hardware-only runs only: reads the IOKit registry with `ioreg` (no administrator rights, read-only) and keeps class names of user clients opened by Live's own pids, plus process names holding decoder clients. No pids of other processes, no registry values | Implemented, unit-tested |
 | Content | CSP `default-src 'none'`, scripts and styles from `app://live` only, `connect-src 'none'`, no frames, objects or workers; `nosniff`, `no-store`, COOP same-origin | Implemented, unit-tested |
 | Origin | Only `app://live/index.html` and its assets load. Encoded dots, separators and NUL in asset paths are refused | Implemented, unit-tested (regression for encoded traversal) |
 | Navigation | `will-navigate`, `will-redirect`, frame navigation, popups and webviews refused | Implemented |

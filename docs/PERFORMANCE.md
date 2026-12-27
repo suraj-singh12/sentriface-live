@@ -9,6 +9,8 @@ Measurement sets recorded here: the SL-A01b preparation campaign of 27 December 
 1. **Hosted GitHub Actions runners** at revision `16fcb8a` (bench run [51966286151](https://github.com/suraj-singh12/sentriface-live/actions/runs/51966286151)), plus the painter comparison at `4eb12e2` and 60-minute stability at `ec6ac32` (macOS, Linux) and `f13d4e2` (Windows). See [Hosted runners](#hosted-runners--windows-macos-and-linux). These are virtual machines: no Intel iGPU, no physical Apple M3, Hyper-V video on Windows.
 2. **One Linux x86-64 engineering container**: Intel Xeon Platinum 8488C, 8 vCPU, 30 GiB, **no GPU**, Xvfb, software decoding and compositing, **Chromium OS sandbox disabled** (root only). All sections after the hosted section are container figures.
 
+**Basis correction (27 December 2026, D-L34).** From the final non-physical pass on, macOS process-tree totals on the footprint basis count each worker's own physical footprint instead of its resident size. The hosted macOS figures below were recorded before that change and mix the two bases for the worker share (four workers, a few MiB each). They are not re-measured; the M3 run reports the corrected figure.
+
 Neither set qualifies physical Windows 11, Intel integrated graphics, the Apple M3 8 GB, physical cameras, glass-to-glass latency or installed firewall enforcement. Those belong to SL-A01b.
 
 Raw records, per-run JSON and the aggregated summaries are on the evidence branch `evidence/sl-a01a` (see [Testing · evidence custody](TESTING.md#evidence-custody)).

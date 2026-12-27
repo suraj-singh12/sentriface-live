@@ -41,10 +41,10 @@ What to expect: the quick test reports **PARTIAL** even when everything it teste
 
 ## 4 · Running a test
 
-1. Connect the charger and close other applications.
+1. Connect the charger and close other applications. Keep the Mac awake and unlocked until the test ends: if it sleeps or the screen locks, the report marks the test as interrupted (BLOCKED) and it must be repeated.
 2. Choose the test and press **Start**. The menu shows the estimated time.
 3. SentriFace Live windows open and close by themselves. **Leave them in front and do not use the Mac** until the console says the test has finished. Covering or minimising the SentriFace Live window changes the measurements.
-4. To stop early, press **Stop the test**. Everything measured so far is kept and reported.
+4. To stop early, press **Stop the test**. Everything measured so far is kept and reported. Closing the console window also stops the test.
 
 For the 24-hour test: keep the lid open, connect the charger, and in **System Settings → Displays → Advanced** (or **Battery → Options**) prevent automatic sleep when the display is off. The kit keeps the display awake while it runs, but closing the lid still sleeps the Mac.
 

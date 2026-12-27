@@ -277,3 +277,74 @@ test("the overall verdict is never PASS while mandatory evidence is missing or i
   const win = evaluate(all, { platform: "win32", arch: "x64", telemetry: telemetry([{ at: 6000, pid: 500, value: 12 }]) });
   assert.equal(win.verdict, "PASS", JSON.stringify(win.incomplete));
 });
+
+// Regression (SL-A01b final audit): a short user name was replaced inside words, which
+// altered field names in exported JSON (for example "max" inside "maxOpenFrames").
+test("short user and host names are removed as words only", () => {
+  const clean = sanitizer({ user: "max", host: "Maxs-MacBook-Air.local", home: "/Users/max", kitRoot: "/Users/max/kit" });
+  const json = JSON.stringify({ maxOpenFrames: 1, intervalMax: 2, note: "user max on Maxs-MacBook-Air.local", file: "/Users/max/kit/results/a.json", other: "/Users/max/Desktop/b" });
+  const out = JSON.parse(clean(json));
+  assert.equal(out.maxOpenFrames, 1);
+  assert.equal(out.intervalMax, 2);
+  assert.equal(out.note, "user <user> on <host>");
+  assert.equal(out.file, "<kit>/results/a.json");
+  assert.equal(out.other, "<home>/Desktop/b");
+});
+
+// Regression (SL-A01b final audit): if the console closed or crashed, the engine kept
+// running the test unattended and held the single-test lock.
+test("a closed console pipe cancels the run, keeps partial results and releases the lock", async () => {
+  const { spawn } = await import("node:child_process");
+  const results = fs.mkdtempSync(path.join(os.tmpdir(), "sfl-q-"));
+  const child = spawn(process.execPath, [path.join(ROOT, "qualify", "engine.mjs"), "run", "--profile", "quick", "--json", "--simulate", "slow-step"],
+    { cwd: ROOT, env: { ...process.env, SFL_RESULTS_DIR: results, SFL_QUALIFY_NO_GPU_PROBE: "1" }, stdio: ["pipe", "pipe", "pipe"] });
+  let out = "";
+  child.stdout.on("data", (c) => { out += c; });
+  const until = async (pred, ms) => { for (const t = Date.now(); Date.now() - t < ms;) { if (pred()) return true; await new Promise((r) => setTimeout(r, 100)); } return false; };
+  assert.ok(await until(() => out.includes('"type":"step"'), 20000), out);
+  child.stdin.write("power suspend\n");
+  await new Promise((r) => setTimeout(r, 300));
+  child.stdin.end(); // the console went away
+  const code = await new Promise((r) => child.on("exit", r));
+  assert.equal(code, 0);
+  const dir = fs.readdirSync(results).find((f) => f.endsWith("-quick"));
+  const s = JSON.parse(fs.readFileSync(path.join(results, dir, "session.json"), "utf8"));
+  assert.equal(s.status, "cancelled");
+  assert.equal(s.cancelReason, "console closed");
+  assert.equal(s.powerEvents?.[0]?.kind, "suspend");
+  const r = JSON.parse(fs.readFileSync(path.join(results, dir, "export", "results.json"), "utf8"));
+  assert.equal(r.evaluation.checks.find((c) => c.id === "uninterrupted").state, "BLOCKED", "sleep recorded against the run");
+  assert.match(fs.readFileSync(path.join(results, dir, "export", "report.html"), "utf8"), /went to sleep or locked/);
+  assert.ok(!fs.existsSync(path.join(results, ".qualify.lock")));
+});
+
+test("results ZIPs verify, and any change to their contents is detected", async () => {
+  const { verifyResultsZip } = await import("../../qualify/engine.mjs");
+  const { readZip, zipBuffers } = await import("../../qualify/zip.mjs");
+  const results = fs.mkdtempSync(path.join(os.tmpdir(), "sfl-q-"));
+  const dir = path.join(results, "2026-01-03T00-00-00-quick");
+  fs.mkdirSync(path.join(dir, "raw", "quick"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "session.json"), JSON.stringify({ profile: "quick", title: "Quick qualification", status: "completed", revision: "abc", startedAt: "2026-01-03T00:00:00Z", steps: [] }));
+  fs.writeFileSync(path.join(dir, "raw", "quick", "quick-4x720p25.json"), JSON.stringify(rec("quick-4x720p25", 4, "720p25", [tile()])));
+  assert.equal(engine(["finalize", "--session", dir], { SFL_RESULTS_DIR: results }).status, 0);
+  const zip = path.join(results, fs.readdirSync(results).find((f) => f.endsWith(".zip")));
+  const good = verifyResultsZip(zip);
+  assert.equal(good.ok, true, JSON.stringify(good.problems));
+  assert.equal(good.zipChecksum, "matches");
+  assert.equal(good.revision, "abc");
+  // Tamper with one record and rebuild the ZIP: the inner checksums catch it.
+  const entries = readZip(fs.readFileSync(zip)).map((e) => (e.name.endsWith("results.json") ? { ...e, data: Buffer.from(e.data.toString().replace('"completed"', '"edited"')) } : e));
+  const tampered = path.join(results, "tampered.zip");
+  fs.writeFileSync(tampered, zipBuffers(entries));
+  const bad = verifyResultsZip(tampered);
+  assert.equal(bad.ok, false);
+  assert.ok(bad.problems.some((p) => p.includes("results.json")), JSON.stringify(bad.problems));
+});
+
+test("a macOS decoder-connection observation is reported but never turns into a PASS", () => {
+  const r = hwRec("h265", 1000, 11000);
+  r.grid.ioClients = { samples: 5, errors: 0, classes: { AppleAVDUserClient: 5 }, decoderClasses: ["AppleAVDUserClient"] };
+  const c = evaluate([r], { platform: "darwin", arch: "arm64", cpuModel: "Apple M3" }).checks.find((x) => x.id === "hw-h265");
+  assert.equal(c.state, "PARTIAL");
+  assert.match(c.detail, /Observation, not proof: decoder driver connections \(AppleAVDUserClient\)/);
+});

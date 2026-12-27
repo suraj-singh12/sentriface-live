@@ -41,6 +41,10 @@ mindmap
         Replay fixtures, MJPEG fixture
       Worker self-reporting
         Live heap, footprint probe
+      Final audit
+        Sleep and lock recorded
+        Results verify, whole-word sanitizer
+        macOS IOKit observation, not proof
     Evidence
       evidence/sl-a01a
       evidence/sl-a01b-prep
@@ -54,7 +58,7 @@ mindmap
     Next
       Owner runs kit on M3
       SL-A01b review
-      SL-A02 Edge experiment
+      SL-A02 Edge experiment, specified
 ```
 
 ## Where to look
@@ -70,4 +74,4 @@ mindmap
 | How is it tested? | [TESTING](TESTING.md) |
 | What happens on real hardware next? | [HARDWARE_QUALIFICATION](HARDWARE_QUALIFICATION.md), [owner guides](../user-docs/qualification/README.md) |
 | Which experiments ran, and where are the records? | [EXPERIMENTS](EXPERIMENTS.md) |
-| How will Edge connect? | [EDGE_INTEGRATION](EDGE_INTEGRATION.md) (proposed) |
+| How will Edge connect? | [EDGE_INTEGRATION](EDGE_INTEGRATION.md) (proposed), [SL-A02-SPEC](SL-A02-SPEC.md) (experiment, proposal) |

@@ -52,3 +52,19 @@ test("unreadable stamps are counted as misses, not as dropped frames", async () 
   d.recordStamp(read(2), 2000, 6); // replay fixture looped: no gap inferred
   assert.equal(d.stats.gaps, 2);
 });
+
+test("unreadable stamps record why they could not be read", async () => {
+  const { readStamp, writeStamp } = await import("../../shared/stamp.js");
+  const W = 640; const H = 360;
+  const luma = new Uint8Array(W * H).fill(16);
+  writeStamp(luma, W, W, H, 1_700_000_000_000, 5, 2);
+  const diag = {};
+  assert.ok(readStamp((x, y) => (luma[y * W + x] - 16) * 255 / 219, W, H, diag), "intact stamp reads");
+  assert.equal(readStamp(() => 128, W, H, diag), null);
+  assert.equal(diag.contrast, 1, "flat picture: no contrast");
+  const flipped = Uint8Array.from(luma);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) flipped[y * W + x] = 235; // first sync cell of row A white→ stays white; flip the second
+  for (let y = 0; y < 8; y++) for (let x = 16; x < 32; x++) flipped[y * W + x] = 235;
+  readStamp((x, y) => (flipped[y * W + x] - 16) * 255 / 219, W, H, diag);
+  assert.ok((diag.sync || 0) + (diag.check || 0) >= 1, JSON.stringify(diag));
+});

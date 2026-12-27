@@ -2,6 +2,23 @@
 
 [Project state](PROJECT_STATE.md) · [Performance](PERFORMANCE.md) · [Experiments](EXPERIMENTS.md)
 
+## Final engineering audit · SL-A01b preparation, final non-physical pass, 27 December 2026
+
+Each area was reviewed in code and with targeted tests. Confirmed defects were fixed with regression tests; hardware questions stay open.
+
+| Area | Finding | Disposition |
+|---|---|---|
+| M3 memory footprint | **Defect**: on macOS the tree total added the application's physical footprint to the workers' resident size (two bases) | **Fixed** (D-L34), unit test. The M3 figure itself stays physical-only |
+| H.265 unreadable stamps | No accounting defect left. Missing: why a stamp is unreadable | **Diagnostics added**: per-reason miss counts (too small, low contrast, sync bits, check bits) and the decoded frame's format, coded, display and visible size, range, matrix and transfer are now in every record. Cause **open for the M3** |
+| Frame pacing | Reviewed scheduling and the presentation option again; no new defect | No change (no speculative tuning). macOS 4 × 1080p interval **open for the M3** |
+| Windows worker memory | Reviewed; nothing new without physical data | **Open**: allocator retention suspected, unconfirmed. No optimization |
+| Substream switching and restoration | Reviewed the focus switch and the return to grid, including after lock and camera-list edits; covered by the substream and resilience suites | No defect found |
+| Lock, sleep, cancellation, recovery | **Defect**: a sleep or screen lock during a measured run was not recorded, so a run spanning a sleep could still pass. **Defect**: closing the console window during a run left the engine running | **Fixed** (D-L33): power events reach the engine and set `uninterrupted` to BLOCKED; a closed console cancels the run with partial results. Unit tests |
+| Camera permission and privacy | Reviewed after the activation-race fix (D-L31); regression tests kept | No new defect |
+| Interrupted-test recovery | Reviewed: recovery after a crash or restart, second instance, clean-up | Covered by the defects above; existing tests kept |
+| Results integrity and sanitization | **Defect**: a short user or computer name was replaced inside other words, corrupting field names. Reviewers had no integrity check | **Fixed** (D-L35): whole-word names, `verify --zip`. Unit tests including a tampered ZIP |
+| macOS hardware-decoding evidence | No non-administrator, process-specific decoder telemetry exists. IOKit user clients opened by Live's own pids are the closest signal | **Observation added, not proof** (D-L32). Stays PARTIAL on macOS |
+
 ## Audit of open findings · SL-A01b preparation, 27 December 2026
 
 Every open SL-A01a finding was classified as **software** (fixable in this assignment), **physical** (needs measurement on the owner's hardware) or **deferred** (a later approved stage).
@@ -40,6 +57,7 @@ Every open SL-A01a finding was classified as **software** (fixable in this assig
 | R-14 | Hosted macOS capacity is scarce | Repeated "not acquired" jobs | Use the M3 for macOS evidence |
 | R-15 | Replay fixtures arrive in bursts on macOS (interval p50 5–7 ms, p95 ~170 ms) | Campaign replay runs | Use replay for delivery and resources only; live mode for smoothness and latency |
 | R-16 | Unsigned kit: macOS needs right-click → Open the first time; Windows SmartScreen may warn | By design (no signing before SL-A06) | Guides explain both |
+| R-18 | The macOS decoder observation runs `ioreg -l -w0` every 5 s during the hardware-only step, which adds a little CPU there | Design (D-L32); only on macOS and only with the hardware-only preference | Hardware-only records are not used for the playback targets |
 | R-17 | Setup downloads about 650 MB on first start and needs nodejs.org, npm, GitHub and the electron mirror reachable | Kit design (D-L20) | Run setup once on a good connection |
 
 Resolved during SL-A01a and since: R-1 (repository), R-6 (renderer-crash delay, container artefact), R-7 (MJPEG in the lab), R-10 (Linux sandbox in hosted runs).
@@ -61,4 +79,4 @@ Resolved during SL-A01a and since: R-1 (repository), R-6 (renderer-crash delay, 
 - Memory bases differ by platform: container PSS, Windows private bytes, macOS physical footprint (from SL-A01b preparation; SL-A01a used working set). Each record carries its `memoryBasis`.
 - Latency is source-to-render, not glass-to-glass. Replay mode measures no latency.
 - Lab and Live share the computer; lab cost is reported separately. Replay mode reduces it to a few percent.
-- macOS has no decoder telemetry without administrator rights; hardware-only decoding is the macOS evidence.
+- macOS has no decoder telemetry without administrator rights; hardware-only decoding plus the IOKit observation (D-L32) is the macOS evidence, and neither is proof.

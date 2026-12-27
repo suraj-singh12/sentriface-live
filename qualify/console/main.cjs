@@ -208,6 +208,8 @@ function openCameraWindow() {
 }
 
 function onPower(name) {
+  // A running test records sleep and wake, so its report can say which results are affected.
+  if (runProc) { try { runProc.stdin.write(`power ${name}\n`); } catch { /* engine gone */ } }
   if (name === 'lock-screen' || name === 'suspend') {
     cameraGate.lock();
     stopCamera(name);

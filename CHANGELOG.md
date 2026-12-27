@@ -2,6 +2,20 @@
 
 Unreleased engineering history. There are no releases.
 
+## SL-A01b preparation · final non-physical pass · 27 December 2026
+
+### Fixed
+- macOS memory: the process-tree total mixed the application's physical footprint with the workers' resident size; it now uses the workers' own footprint (D-L34).
+- A sleep or screen lock during a measured test was not recorded; it now makes the mandatory check `uninterrupted` BLOCKED (D-L33).
+- Closing the qualification console during a run left the run going; it now cancels with partial results.
+- The results sanitizer replaced short user or computer names inside other words (for example in `maxOpenFrames`); names are now replaced as whole words only (D-L35).
+
+### Added
+- `node qualify/engine.mjs verify --zip FILE`: checks a results ZIP against its `SHA256SUMS` and `.sha256` and names changed files.
+- Stamp diagnostics for unreadable H.265 frames: miss reasons and decoded-frame format in every record.
+- macOS decoder observation during hardware-only runs: IOKit user clients held by SentriFace Live's own processes, recorded as an observation, not proof (D-L32). The `final-kit` CI job records it on hosted macOS.
+- [SL-A02 integration experiment specification](docs/SL-A02-SPEC.md) (proposal only).
+
 ## SL-A01b preparation · final correction pass · 27 December 2026
 
 ### Fixed

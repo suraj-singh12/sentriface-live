@@ -38,7 +38,7 @@ Unchanged from SL-A01a. The overall verdict is PASS only when every mandatory ta
 | M3 memory | ≤ 600 MiB for every SentriFace Live process at 4 × 1080p, **physical footprint** (Activity Monitor's Memory column; the kit's probe reads the same value) |
 | Endurance stalls | no unrecovered stall longer than 2 s |
 | 24-hour run | worker growth ≤ 5%, no unrecovered stall |
-| Hardware decoding | Per codec: frames decode under the hardware-only preference **and** the GPU Video Decode counters of SentriFace Live's own GPU process are active during that codec's measurement (Windows). Decoding under the preference alone is inconclusive (PARTIAL). macOS has no decoder telemetry without administrator rights, so the kit reports it as unverified; H.264 without any hardware decoder is FAIL, H.265 UNSUPPORTED |
+| Hardware decoding | Per codec: frames decode under the hardware-only preference **and** the GPU Video Decode counters of SentriFace Live's own GPU process are active during that codec's measurement (Windows). Decoding under the preference alone is inconclusive (PARTIAL). macOS has no decoder telemetry without administrator rights, so the kit reports it as unverified and adds the IOKit observation of D-L32 (not proof); H.264 without any hardware decoder is FAIL, H.265 UNSUPPORTED |
 | H.265 | decodes, or the H.264 guidance is shown (UNSUPPORTED is an accepted outcome, not a pass) |
 
 ## What remains physical-only after the preparation
@@ -48,7 +48,7 @@ Unchanged from SL-A01a. The overall verdict is PASS only when every mandatory ta
 3. macOS frame interval at 4 × 1080p on real hardware (virtual M1: median 60.2 ms, limit 60).
 4. Windows worker memory over one hour and 24 hours on the physical PC.
 5. Hardware decoding evidence on both machines; H.265 on Windows.
-6. The cause of unreadable HEVC stamps on macOS hardware decoding.
+6. The cause of unreadable HEVC stamps on macOS hardware decoding (records now carry miss reasons and the decoded frame format).
 7. Manual checks below.
 
 ## Manual checks (2 minutes, after the quick test)

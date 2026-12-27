@@ -83,7 +83,7 @@ export class TileDecoder {
   }
 
   freshStats() {
-    return { presented: 0, received: 0, decodeErrors: 0, droppedQueue: 0, droppedWaitingKey: 0, gaps: 0, duplicates: 0, stampMisses: 0, superseded: 0, stampReads: 0, stampPaths: { copy: 0, canvas: 0, error: 0, format: {} },
+    return { presented: 0, received: 0, decodeErrors: 0, droppedQueue: 0, droppedWaitingKey: 0, gaps: 0, duplicates: 0, stampMisses: 0, superseded: 0, stampReads: 0, stampPaths: { copy: 0, canvas: 0, error: 0, format: {} }, missReasons: {}, frameInfo: null,
       lastReadIndex: null,
       latency: new Ring(RING), workerToPaint: new Ring(RING), intervals: new Ring(RING), lastPresentAt: null, openFrames: 0, maxOpenFrames: 0 };
   }
@@ -281,6 +281,14 @@ export class TileDecoder {
     let read = null;
     const paths = this.stats.stampPaths;
     const key = String(frame.format ?? 'none');
+    // Geometry and colour description of the first measured frame, for diagnosing
+    // unreadable stamps on hardware decoders (R-13). Numbers and enum strings only.
+    if (!this.stats.frameInfo) {
+      const v = frame.visibleRect;
+      const cs = frame.colorSpace;
+      this.stats.frameInfo = { format: frame.format ?? null, coded: [frame.codedWidth, frame.codedHeight], display: [frame.displayWidth, frame.displayHeight],
+        visible: v ? [v.x, v.y, v.width, v.height] : null, fullRange: cs?.fullRange ?? null, matrix: cs?.matrix ?? null, transfer: cs?.transfer ?? null };
+    }
     if (Object.keys(paths.format).length < 8 || key in paths.format) paths.format[key] = (paths.format[key] || 0) + 1;
     try {
       const format = frame.format;
@@ -293,7 +301,7 @@ export class TileDecoder {
         const sample = high
           ? (x, y) => ((buf[offset + y * stride + x * 2] | (buf[offset + y * stride + x * 2 + 1] << 8)) >> 2)
           : (x, y) => buf[offset + y * stride + x];
-        read = readStamp((x, y) => (sample(x, y) - 16) * 255 / 219, w, h);
+        read = readStamp((x, y) => (sample(x, y) - 16) * 255 / 219, w, h, this.stats.missReasons);
         paths.copy += 1;
       } else {
         read = this.sampleViaCanvas(frame, w, h, rh);
@@ -332,7 +340,7 @@ export class TileDecoder {
     const ctx = this.probe.getContext('2d', { willReadFrequently: true });
     ctx.drawImage(frame, 0, 0, w, rh, 0, 0, w, rh);
     const data = ctx.getImageData(0, 0, w, rh).data;
-    return readStamp((x, y) => { const i = (y * w + x) * 4; return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]; }, w, h);
+    return readStamp((x, y) => { const i = (y * w + x) * 4; return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]; }, w, h, this.stats.missReasons);
   }
 
   // Report and reset the interval measurements. Counters stay cumulative.
@@ -341,7 +349,7 @@ export class TileDecoder {
     return {
       cameraId: this.cameraId, codec: this.config?.codec ?? null, kind: this.config?.kind ?? null, engine: this.config?.engine ?? null,
       painter: this.painterKind, requestedPainter: this.requestedPainter, preference: this.preference, presented: s.presented, received: s.received, decodeErrors: s.decodeErrors, droppedQueue: s.droppedQueue,
-      droppedWaitingKey: s.droppedWaitingKey, gaps: s.gaps, duplicates: s.duplicates, stampMisses: s.stampMisses, stampReads: s.stampReads, stampPaths: { ...s.stampPaths, format: { ...s.stampPaths.format } }, superseded: s.superseded,
+      droppedWaitingKey: s.droppedWaitingKey, gaps: s.gaps, duplicates: s.duplicates, stampMisses: s.stampMisses, stampReads: s.stampReads, stampPaths: { ...s.stampPaths, format: { ...s.stampPaths.format } }, missReasons: { ...s.missReasons }, frameInfo: s.frameInfo, superseded: s.superseded,
       presentation: this.presentation, revives: this.revives, decoderState: this.decoder?.state ?? null, visibility: typeof document !== 'undefined' ? document.visibilityState : null, openFrames: s.openFrames,
       maxOpenFrames: s.maxOpenFrames, decodeQueueSize: this.decoder?.decodeQueueSize ?? 0, size: this.lastSize,
       latency: s.latency.drain().map((v) => Math.round(v * 10) / 10), workerToPaint: s.workerToPaint.drain().map((v) => Math.round(v * 10) / 10),
