@@ -4,6 +4,10 @@ This guide is for the Apple M3 MacBook with 8 GB of memory. It also works on oth
 
 What the kit does: it plays made-up (synthetic) test cameras in SentriFace Live and measures how smoothly and quickly the pictures appear, and how much processor and memory it uses. Nothing is recorded and nothing is uploaded.
 
+## The simplest way: Mac Essential (about 20 minutes, no endurance test)
+
+Your Quick, Full and One-hour results are already taken. To check this revision on the Mac, right-click **Run-Full-Qualification.command** → **Open** → **Open**, read the plan and press **Return**. It runs a quick regression check, hardware-only decoding with the macOS decoder observation and an eight-minute controlled check with the Mac otherwise idle (to compare with the one-hour run, which was taken while other applications were in use). Earlier verified results ZIPs in the kit's `results` folder are included unchanged. It ends with one ZIP: `results/SentriFace-Live-Mac-Essential-….zip`. Do not use the Mac for those 20 minutes.
+
 ## 1 · Download
 
 1. Download **SentriFace-Live-Qualification-Kit-macOS-AppleSilicon.zip** and, if offered, its `.sha256` file.
@@ -46,7 +50,7 @@ What to expect: the quick test reports **PARTIAL** even when everything it teste
 3. SentriFace Live windows open and close by themselves. **Leave them in front and do not use the Mac** until the console says the test has finished. Covering or minimising the SentriFace Live window changes the measurements.
 4. To stop early, press **Stop the test**. Everything measured so far is kept and reported. Closing the console window also stops the test.
 
-For the 24-hour test: keep the lid open, connect the charger, and in **System Settings → Displays → Advanced** (or **Battery → Options**) prevent automatic sleep when the display is off. The kit keeps the display awake while it runs, but closing the lid still sleeps the Mac.
+For the 24-hour test: keep the lid open, connect the charger, and in **System Settings → Displays → Advanced** (or **Battery → Options**) prevent automatic sleep when the display is off. The kit asks macOS not to sleep while a test runs (it ends with the test and changes no setting); the display may still turn off and the screen may still lock as your settings say, and closing the lid still sleeps the Mac. A lock or sleep is recorded and makes the test BLOCKED.
 
 ## 5 · Results
 

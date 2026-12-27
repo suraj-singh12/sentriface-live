@@ -41,6 +41,11 @@ mindmap
         Replay fixtures, MJPEG fixture
       Worker self-reporting
         Live heap, footprint probe
+      Unattended qualification
+        Windows Complete 26 h, Mac Essential 20 min
+        Checkpoints, resume, safety review
+        One verified ZIP, dashboard
+        Other load on the computer
       Final audit
         Sleep and lock recorded
         Results verify, whole-word sanitizer

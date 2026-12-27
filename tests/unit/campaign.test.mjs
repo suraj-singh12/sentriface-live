@@ -19,7 +19,7 @@ function env(results, extra = {}) {
     SFL_FAKE_BENCH_COUNTER: path.join(results, "counter"), SFL_QUALIFY_GUARD_MS: "200", ...extra };
 }
 function campaign(results, args, extra = {}) {
-  return spawnSync(process.execPath, [ENGINE, "campaign", ...args], { cwd: ROOT, encoding: "utf8", timeout: 240_000, env: env(results, extra) });
+  return spawnSync(process.execPath, [ENGINE, "campaign", ...args], { cwd: ROOT, encoding: "utf8", timeout: 900_000, env: env(results, extra) });
 }
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "sfl-campaign-"));
 const state = (results) => {
@@ -107,7 +107,7 @@ test("after a crash or power loss the next start continues where it stopped", as
   child.kill("SIGKILL");
   await new Promise((r) => child.on("exit", r));
   // The fake bench left behind by the killed engine.
-  spawnSync("pkill", ["-f", "fake-bench.mjs"]);
+  await new Promise((r) => setTimeout(r, 1500)); // the fixture notices its engine is gone and exits
   const status = campaign(results, ["--status"]);
   assert.match(status.stdout, /interrupted/);
   const r = campaign(results, ["--preset", "windows-complete", "--yes"]);

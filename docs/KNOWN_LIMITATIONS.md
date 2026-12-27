@@ -2,6 +2,19 @@
 
 [Project state](PROJECT_STATE.md) · [Performance](PERFORMANCE.md) · [Experiments](EXPERIMENTS.md)
 
+## Unattended qualification and M3 follow-up · 27 December 2026
+
+| Item | Finding | Disposition |
+|---|---|---|
+| Owner M3 Quick, Full and One-hour results | Reported by the owner (4 × 1080p25 delivered 100%, full-test latency p95 60 ms, footprint 362.8 MiB, Canvas 2D and WebGL at 25 fps; one hour: 25.01 fps mean, no crash or unrecovered stall, application footprint 350.7–457.2 MiB, renderer 72.4–146.4 MiB, worker private memory +17.78%, interval target exceeded in 22 minutes, three minutes below minimum per-camera delivery). The ZIPs were **not received**: checksums, revision and hardware could not be verified | **Mixed-workload, owner-reported, unverified** (D-L41). Not on an evidence branch. No cause is concluded. Preserve them with `node qualify/engine.mjs verify --zip FILE` when they arrive |
+| Minute-level fps above 25 | Explained by a backlog shown faster than real time at a window boundary (and by the laboratory's catch-up after it falls behind); not extra frames | Diagnosed and instrumented (D-L37); acceptance unchanged |
+| Renderer memory growth on the M3 (owner-reported 72 → 146 MiB) | Review found no retained frames, decoders, canvases or textures (every `VideoFrame` closed, decode queue bounded at 12, WebGL textures and contexts released on dispose, stats bounded). The stamp read allocated a new buffer for every measured frame (about 150 KB at 1080p, 100 a second at 4 × 1080p25), leaving memory readings to garbage-collection timing | **Fixed**: stamp buffers reused (bounded pool, regression test). Renderer script heap now recorded per minute to separate script retention from native and GPU memory. Cause on the M3 **open** |
+| Worker private memory (+17.78% M3, +9.4% hosted Windows) | Each frame is a fresh allocation of varying size (Annex B conversion, framing); live heap was flat in every measured run. Allocator retention remains the leading, unconfirmed explanation | **Open**, no change (no speculative rewrite). Live heap per minute is in every record |
+| Synthetic laboratory contention | The generator keeps an absolute schedule and sends late frames back to back when it falls behind | Its own rate and lag are now recorded per minute (`source-behind`) |
+| Hosted macOS | Not acquired for most hosted runs | The M3 and the Mac Essential preset |
+| 24-hour Windows run | Not executed (no cloud 24-hour run by design) | Codex handoff: [CODEX-WINDOWS](../user-docs/qualification/CODEX-WINDOWS.md) |
+| Chrome Remote Desktop | A disconnection may lock the PC; a lock is recorded and makes that stage BLOCKED, it is never bypassed | Owner chooses lock settings for the run |
+
 ## Final engineering audit · SL-A01b preparation, final non-physical pass, 27 December 2026
 
 Each area was reviewed in code and with targeted tests. Confirmed defects were fixed with regression tests; hardware questions stay open.

@@ -33,7 +33,9 @@ const end = { shutdownMs: 300, exit: { code: 0, signal: null }, survivingProcess
 process.stdin.on("data", (d) => { if (String(d).includes("cancel")) { progress({ type: "cancelled" }); process.exit(130); } });
 await new Promise((r) => setTimeout(r, Number(process.env.SFL_FAKE_BENCH_MS) || 150));
 if (mode === "fail-transient") { save(`suite-error-${o.suite}`, { ok: false, error: "Error: the laboratory did not start (fixture)" }); process.exit(1); }
-if (mode === "hang") await new Promise(() => {});
+// Hang until cancelled, or until the engine that started it is gone (a killed engine
+// must not leave this fixture running, on Windows too where there is no pkill).
+if (mode === "hang") await new Promise(() => { setInterval(() => { try { process.kill(process.ppid, 0); } catch { process.exit(0); } }, 500); });
 
 const scenario = (name, cams, preset, extra = {}) => { progress({ type: "scenario", name, cams, preset, seconds: 1 }); save(name, { ok: true, cams, preset, codec: "h264", profile: "high", engine: "retina", presentation: "immediate", substream: false, grid: grid(cams), end, ...extra }); };
 const suite = o.suite;

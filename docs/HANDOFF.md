@@ -17,6 +17,7 @@
 | Repository | `suraj-singh12/sentriface-live`, public (owner's choice, unchanged) |
 | Branches | `main` and `dev` = `14940d4`. `integration/standalone-live` = `ddc1248` (PR #10). `feature/sl-a01b-prep-qualification-kit` = PR #11 head (see PR). `evidence/sl-a01a` = `6509ec6`; `evidence/sl-a01b-prep` = this assignment's evidence. Scratch: `bench/sl-a01a-*` (five, kept), `bench/sl-a01b-campaign`, `bench/sl-a01b-campaign-r2-kitonly-noendurance`, `bench/sl-a01b-finalkit`, `bench/sl-a01b-finalkit-r2` (this pass's single macOS attempt and the Windows kit rebuild) |
 | PR #11 | Open, ready for review, **not merged** (owner authorization required). Final correction pass and final non-physical pass included |
+| Unattended qualification | Branch `feature/sl-a01b-unattended-qualification` (work preserved at `18fff42`, completed after it); follow-up PR into `integration/standalone-live` after #11. Kits at the branch's kit revision (in each kit's manifest), verified by the `final-kit` job on `bench/sl-a01b-finalkit-r3-unattended`; checksums on `evidence/sl-a01b-prep/unattended/` |
 | Kits | Built by CI (`final-kit` job, branch `bench/sl-a01b-finalkit`) from the exact PR head revision, which each kit's `kit/manifest.json` records; verified there from a fresh extraction. Checksums in the delivery folder and on `evidence/sl-a01b-prep/final-kit/` |
 | Hosted runs | Campaign 52052395167 (`eb620a3`), correction round 52054844947 (`564086d`); PR CI on #11 |
 | GitHub objects | #12 created for the preparation; #4 stays open for physical qualification |
@@ -36,7 +37,8 @@ Physical results on the M3 and a Windows 11 PC; 24-hour run; physical cameras, O
 | Responsible | Action | Acceptance criterion |
 |---|---|---|
 | Owner | Review and, if satisfied, authorize merging PR #11 into `integration/standalone-live` | PR merged by an agent after authorization; post-merge CI green |
-| Owner | Run the kit on the M3: Check, Quick, Full, One hour (24 hours optional) and send the results ZIPs | ZIPs received with matching checksums |
+| Owner | Send the M3 Quick, Full and One-hour results ZIPs (reported, not received); optionally run Mac Essential (`Run-Full-Qualification.command`, about 20 minutes) | ZIPs received with matching checksums |
+| Owner or Codex | Windows Complete on the Windows PC with the one command in [CODEX-WINDOWS](../user-docs/qualification/CODEX-WINDOWS.md) | One `SentriFace-Live-Windows-Complete-….zip` that verifies |
 | Engineering agent | Review the ZIPs, record them on `evidence/sl-a01b`, update PROJECT_STATE and #4 | Every target PASS, FAIL or UNSUPPORTED on the M3, with hardware decoding evidence |
 | Owner, later | The same on a Windows 11 PC when available | Same, plus GPU Video Decode telemetry |
 | Owner | Decide whether to approve SL-A02 ([spec](SL-A02-SPEC.md)) and its open questions | Approval recorded on #5; Edge pins re-checked before starting |

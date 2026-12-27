@@ -236,6 +236,10 @@ The Linux runner for this run was a faster machine type (Intel Xeon 6975P-C) tha
 
 No OS-level hardware-decode telemetry was obtained on any runner. That remains an SL-A01b item.
 
+## Minute-level frame rates above the source rate (27 December 2026)
+
+The owner's M3 one-hour report and the hosted 60-minute runs show minutes at 25.1 fps for a 25 fps source; hosted quick runs showed 25.6 fps over 9-second windows while the generator produced 24.5–24.7 fps over the same collection. Delivered fps is the presented-frame count between the first and last once-a-second renderer report of a window, divided by the time between them. When a window starts with frames that are late (a short stall in the renderer or the computer, or the laboratory's generator catching up on its absolute schedule), those frames are shown inside the window, faster than real time, so the window's rate exceeds the source rate while no frame is extra and the previous window reads low. Records now carry, per tile and window, how far the source's own stamped frame counter advanced (`sourceAdvanceFps`, `catchUpFrames`) and the share of source frames shown (`shownOfSource`), so this is visible in the data. The renderer's wall clock was also used for the span; it is now monotonic (a clock adjustment can no longer change a rate). No clock jump was found in existing records. Acceptance figures are unchanged (D-L37).
+
 ## Method
 
 The method applies to both sets. Every section from here on records the **container** measurements.

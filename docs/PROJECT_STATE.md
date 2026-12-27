@@ -4,6 +4,16 @@
 
 This is the live tracker. It follows the [Live Project Tracker Standard](SOP.md#live-project-tracker-standard-adopted-from-sentriface-edge). Add new dated entries above older ones and keep the older ones.
 
+## Live tracker · 27 December 2026 · SL-A01b unattended qualification
+
+**Verdict** · The one-click unattended qualification is built and verified with accelerated synthetic tests; the Windows physical run is the next step and needs only the owner (or Codex on the Windows PC) to start it. The owner's M3 Quick, Full and One-hour figures were reported but their ZIPs never reached the workspace, so they stay mixed-workload, owner-reported and unverified (D-L41); no cause is concluded from them.
+
+**Ledger** · Work preserved first as found on `feature/sl-a01b-unattended-qualification` (`18fff42`), then completed there; follow-up PR into `integration/standalone-live`, building on PR [#11](https://github.com/suraj-singh12/sentriface-live/pull/11) (merge #11 first). Decisions D-L36 to D-L41. Kits, hosted launcher rehearsal and checksums: PR, `evidence/sl-a01b-prep/unattended/` and [HANDOFF](HANDOFF.md#exact-state). Earlier fixes and their regression tests kept.
+
+**Investigation** · Minute-level rates above 25 fps: backlog shown faster than real time at window boundaries (D-L37). Renderer: no retained frames, decoders, canvases or textures; per-frame stamp buffers now reused. Worker private memory: still open (allocator retention suspected, live heap flat). Whole-computer load is now recorded to separate Live's growth from other load (D-L38).
+
+**Next** · Windows PC: one command for Codex ([CODEX-WINDOWS](../user-docs/qualification/CODEX-WINDOWS.md)), about 26 hours, one ZIP. M3: optional Mac Essential (about 20 minutes) and, if available, the original Quick, Full and One-hour ZIPs. Owner: authorise merging #11, then the follow-up PR.
+
 ## Live tracker · 27 December 2026 · SL-A01b preparation, final non-physical pass
 
 **Verdict** · All non-physical engineering for PR #11 is done; the next meaningful action is the owner's (review PR #11, run the M3 kit). The final audit found and fixed four defects (macOS memory basis, unrecorded sleep or lock during a test, a run continuing after the console closed, a sanitizer that altered field names) and added a results-ZIP integrity check (D-L33 to D-L35). macOS offers no process-specific hardware-decoder telemetry without administrator rights; the kit now records the IOKit decoder connections held by SentriFace Live's own processes as an observation, not proof, and the macOS hardware-decoding check stays PARTIAL (D-L32). The SL-A02 integration experiment is specified as a proposal ([SL-A02-SPEC](SL-A02-SPEC.md)), with Edge re-checked read-only.

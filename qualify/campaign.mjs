@@ -117,7 +117,9 @@ function save(c) {
   const file = path.join(c.dir, "campaign.json");
   const { dir, ...rest } = c;
   fs.writeFileSync(`${file}.tmp`, JSON.stringify(rest, null, 1));
-  fs.renameSync(`${file}.tmp`, file);
+  // Atomic where possible. Windows refuses to replace a file another process is reading
+  // (for example --status in a second window); then write it in place.
+  try { fs.renameSync(`${file}.tmp`, file); } catch { fs.writeFileSync(file, JSON.stringify(rest, null, 1)); fs.rmSync(`${file}.tmp`, { force: true }); }
   // A plain status line anyone (or an agent) can read without parsing JSON.
   const done = c.stages.filter((s) => !["pending", "running"].includes(s.status)).length;
   const now = c.stages.find((s) => s.status === "running");

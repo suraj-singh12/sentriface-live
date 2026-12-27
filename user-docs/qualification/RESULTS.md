@@ -23,6 +23,12 @@ The targets are those approved for SentriFace Live: at least 95% of frames deliv
 
 The delay is measured from the moment each synthetic frame was made to the moment it was painted. It is not the delay of a real camera lens to the screen.
 
+## The consolidated ZIP (Run all qualification tests)
+
+`SentriFace-Live-Windows-Complete-….zip` or `SentriFace-Live-Mac-Essential-….zip` holds `dashboard.html` (open this first: verdict, stages, what was covered, all targets together and stage by stage, the computer, capacity and recommendation, renderer comparison, hardware decoding evidence, stability and memory charts with other load on the computer, failure diagnostics, what was not verified, revision), `stages/` with every stage's own report and measurements, `acceptance-matrix.csv`, `environment.json`, `campaign.log` and `SHA256SUMS`. The kit verifies the ZIP before it says the run is finished.
+
+"Other load" in the charts is the computer's total processor use minus SentriFace Live and the test laboratory. It includes the system's own display work, so it is never zero; a rise means something else was using the computer. Only totals are recorded: never program names, window titles, browsing or files.
+
 ## Sharing
 
 Send the results ZIP to the engineer. It contains `report.html`, `results.json` (machine-readable), CSV files, every measurement record, the logs and `SHA256SUMS`. User names, the computer's name, folder paths, network addresses and credentials are removed. Screenshots in it show synthetic test patterns only; the optional camera experiment never saves pictures.

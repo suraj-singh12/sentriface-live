@@ -25,7 +25,7 @@
 
 ## Owner qualification results
 
-Owner sessions from the qualification kit stay in the kit's `results/` folder and arrive as results ZIPs. Verify the ZIP against its `.sha256` and the `SHA256SUMS` inside, read `results.json`, then accept reviewed results onto an `evidence/sl-a01b*` branch with a short review note. Unreviewed owner results are never quoted as evidence. Never ask the owner for credentials, photographs or camera access to complete a test.
+Owner sessions from the qualification kit stay in the kit's `results/` folder and arrive as results ZIPs. Verify the ZIP against its `.sha256` and the `SHA256SUMS` inside, read `results.json`, then accept reviewed results onto an `evidence/sl-a01b*` branch with a short review note. Unreviewed owner results are never quoted as evidence. A consolidated ZIP from **Run all qualification tests** is verified the same way (`node qualify/engine.mjs verify --zip FILE`); its `stages/` hold the individual results. Figures the owner reports without their ZIP are recorded as owner-reported and unverified (D-L41). Never ask the owner for credentials, photographs or camera access to complete a test.
 
 ## Evidence
 

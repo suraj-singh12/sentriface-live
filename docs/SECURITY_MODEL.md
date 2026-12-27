@@ -27,6 +27,8 @@ flowchart TB
 | Area | Control | Status |
 |---|---|---|
 | Renderer | `sandbox`, `contextIsolation`, `webSecurity` on; Node integration, webviews, DevTools (unless `SFL_ALLOW_DEVTOOLS=1` in development) and spellcheck off | Implemented |
+| Whole-computer load (qualification only) | Totals only: processor, available memory, pressure, swap or paging, GPU utilisation, free storage; on Windows a remote-session flag, display sizes and a yes/no for the Chrome Remote Desktop host process. No program names, window titles, browsing, screen contents or paths (D-L38) | Implemented, unit-tested |
+| Power during long runs | Temporary no-sleep request only; the screen lock is never bypassed and no setting is changed (D-L39) | Implemented |
 | macOS decoder observation | Hardware-only runs only: reads the IOKit registry with `ioreg` (no administrator rights, read-only) and keeps class names of user clients opened by Live's own pids, plus process names holding decoder clients. No pids of other processes, no registry values | Implemented, unit-tested |
 | Content | CSP `default-src 'none'`, scripts and styles from `app://live` only, `connect-src 'none'`, no frames, objects or workers; `nosniff`, `no-store`, COOP same-origin | Implemented, unit-tested |
 | Origin | Only `app://live/index.html` and its assets load. Encoded dots, separators and NUL in asset paths are refused | Implemented, unit-tested (regression for encoded traversal) |

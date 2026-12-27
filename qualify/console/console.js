@@ -112,7 +112,7 @@ function viewProfile(profile) {
     el('h2', {}, 'What it measures'), el('ul', {}, WHAT[profile].map((w) => el('li', {}, w))),
     profile === 'full' && p.webglEstimate ? el('label', { class: 'option', for: 'webgl' }, webgl, `Also compare the optional WebGL painter (about ${p.webglEstimate} more)`) : null,
     el('div', { class: `notice ${profile === 'day' ? 'warn' : ''}` }, profile === 'day'
-      ? 'Connect the charger, keep the lid open and turn off automatic sleep for the night. The kit keeps the display awake while it runs, but closing the lid still puts a Mac to sleep.'
+      ? 'Connect the charger, keep the lid open and turn off automatic sleep for the night. The kit asks the computer not to sleep while it runs, but the screen may still lock as your settings say, and closing the lid still puts a Mac to sleep.'
       : 'Connect the charger and close other applications. SentriFace Live opens in front of this window: leave it there and do not use the computer until the test ends.'),
     el('div', { class: 'actions' }, el('button', { class: 'btn primary', type: 'button', onclick: () => start(profile, webgl.checked) }, `Start the ${p.title.toLowerCase()}`)));
 }

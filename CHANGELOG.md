@@ -2,6 +2,21 @@
 
 Unreleased engineering history. There are no releases.
 
+## SL-A01b · unattended qualification · 27 December 2026
+
+### Added
+- One-click unattended qualification: `Run-Full-Qualification.cmd` / `.command`, the console item **Run all qualification tests**, and `node qualify/engine.mjs campaign --preset windows-complete|mac-essential|auto [--yes] [--status] [--stop] [--new]`. Presets Windows Complete (about 26 hours) and Mac Essential (about 20 minutes, no endurance). Checkpoints, resume after interruption, safe stop from another window, one retry only for steps that measured nothing, a safety review before 24 hours, storage and memory safeguards, bounded log rotation, a temporary no-sleep request, and one consolidated ZIP with an executive dashboard, verified before the run reports success (D-L36, D-L39).
+- `--detach` for automation agents (started through Windows Explorer, so it does not depend on the agent's terminal) and the [Codex handoff](user-docs/qualification/CODEX-WINDOWS.md).
+- Whole-computer load diagnostics with "other load" attribution per minute (D-L38); sleep, lock, display, power and graphics events recorded by SentriFace Live itself while it measures.
+- Per-window catch-up, source-shown and laboratory-rate diagnostics; minute classification for endurance runs (D-L37).
+- Compressed-duration orchestration tests with a fixture bench (whole sequence, retry, measured failure, endurance gate, stop, crash and resume, low storage, reuse).
+
+### Fixed
+- Frame rates used the renderer's wall clock; now monotonic time.
+- Stamp reads allocated a new buffer for every measured frame; buffers are reused.
+- Windows decoder telemetry grew without bound on long steps (D-L40).
+- The console kept the display awake, which can prevent the screen lock; it now only prevents sleep (D-L39).
+
 ## SL-A01b preparation · final non-physical pass · 27 December 2026
 
 ### Fixed

@@ -4,6 +4,12 @@ For a Windows 11 x64 PC, ideally the one SentriFace Live will run on (Intel inte
 
 What the kit does: it plays made-up (synthetic) test cameras in SentriFace Live and measures how smoothly and quickly the pictures appear, and how much processor and memory it uses. Nothing is recorded and nothing is uploaded.
 
+## The simplest way: run everything unattended
+
+After the download and extraction below, double-click **Run-Full-Qualification.cmd**, read the plan and press **Enter**. It runs every test in order, about **26 hours** (plus about 10 minutes of setup the first time) in total: compatibility and integrity checks, quick, full (with the WebGL comparison, H.265, MJPEG and hardware-decoding counters), one hour, a safety review, then 24 hours, and ends with **one results ZIP** (`results\SentriFace-Live-Windows-Complete-….zip`). Nothing else is needed: keep the PC plugged in and do not use it. If it restarts or is interrupted, double-click the file again: it continues where it stopped. Progress at any time: `Run-Full-Qualification.cmd --status`; to stop safely: `Run-Full-Qualification.cmd --stop` (the ZIP is still made). The menu has the same as **Run all qualification tests**. For an automation agent such as Codex, see [CODEX-WINDOWS.md](CODEX-WINDOWS.md).
+
+The 24-hour stage starts only if the earlier stages show it is reasonable (no crash, no unrecovered stall, no sleep or lock in the one-hour test, enough storage and memory). If the screen locks during a stage, that stage is marked BLOCKED and the others continue; it is never reported as a pass.
+
 ## 1 · Download
 
 1. Download **SentriFace-Live-Qualification-Kit-Windows-x64.zip** and, if offered, its `.sha256` file.
@@ -47,7 +53,7 @@ What to expect: the quick test reports **PARTIAL** even when everything it teste
 
 Keep the PC awake and unlocked until a test ends: if it sleeps or the screen locks, the report marks the test as interrupted (BLOCKED) and it must be repeated. Closing the console window stops the test and keeps what was measured.
 
-For the 24-hour test: Settings → System → Power → set **When plugged in, turn my device off / put my device to sleep after** to **Never** for the night. The kit keeps the display awake while it runs.
+For the 24-hour test: Settings → System → Power → set **When plugged in, turn my device off / put my device to sleep after** to **Never** for the night. The kit asks Windows not to sleep while a test runs (a temporary request that ends with the test; no setting is changed). It does not stop the screen from locking: if your PC locks after some minutes, set the screen lock and screen saver to a longer time for the night, or the affected stage is marked BLOCKED.
 
 ## 5 · Results and sharing
 
