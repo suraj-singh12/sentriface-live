@@ -148,17 +148,19 @@ async function stageCheck(c, stage) {
   return stage.result === "PASS";
 }
 
-function stageIntegrity(c, stage) {
+export function stageIntegrity(c, stage) {
   const problems = [];
   const notes = [];
-  const root = engine.ROOT;
+  const root = c.root || engine.ROOT;
   let manifest = null;
   try { manifest = JSON.parse(fs.readFileSync(path.join(root, "kit", "manifest.json"), "utf8")); } catch { notes.push("not a kit (source checkout): kit manifest not checked"); }
   if (manifest) {
     notes.push(`kit revision ${manifest.revision}`);
     const bin = path.join(root, "kit", "bin", `${process.platform}-${process.arch}`);
     for (const [name, want] of Object.entries(manifest.binaries || {})) {
-      const f = path.join(bin, `${name}${process.platform === "win32" ? ".exe" : ""}`);
+      // The manifest lists the file names from the kit's SHA256SUMS, which already end in .exe on Windows
+      // (a second .exe made every Windows Complete run stop here: final-kit run 52146806826).
+      const f = path.join(bin, process.platform === "win32" && !/\.exe$/i.test(name) ? `${name}.exe` : name);
       if (!fs.existsSync(f)) problems.push(`missing ${name}`);
       else if (sha256(f) !== want) problems.push(`${name} does not match the kit manifest`);
     }

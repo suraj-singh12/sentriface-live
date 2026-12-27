@@ -171,3 +171,44 @@ test("transient-failure detection only counts steps that produced no measurement
   fs.writeFileSync(path.join(d, "session.json"), JSON.stringify({ steps: [{ id: "a", status: "failed" }, { id: "b", status: "failed" }, { id: "c", status: "failed" }, { id: "d", status: "completed" }] }));
   assert.deepEqual(transientFailures(d), ["a", "c"]);
 });
+
+test("the integrity stage finds the kit's binaries under the names its manifest lists, on every platform", async () => {
+  const { stageIntegrity } = await import("../../qualify/campaign.mjs");
+  const { createHash } = await import("node:crypto");
+  const root = tmp();
+  const plat = `${process.platform}-${process.arch}`;
+  const exe = process.platform === "win32" ? ".exe" : "";
+  const bin = path.join(root, "kit", "bin", plat);
+  fs.mkdirSync(bin, { recursive: true });
+  const binaries = {};
+  for (const n of ["sentriface-live-camera", "sentriface-live-probe"]) {
+    fs.writeFileSync(path.join(bin, n + exe), n);
+    binaries[n + exe] = createHash("sha256").update(n).digest("hex"); // as build-kit.mjs writes it (from SHA256SUMS)
+  }
+  fs.writeFileSync(path.join(root, "kit", "manifest.json"), JSON.stringify({ revision: "test", binaries }));
+  fs.copyFileSync(path.join(ROOT, "package-lock.json"), path.join(root, "package-lock.json"));
+  fs.copyFileSync(path.join(ROOT, "package.json"), path.join(root, "package.json"));
+  fs.mkdirSync(path.join(root, "node_modules", "electron"), { recursive: true });
+  fs.copyFileSync(path.join(ROOT, "node_modules", "electron", "package.json"), path.join(root, "node_modules", "electron", "package.json"));
+  fs.mkdirSync(path.join(root, "dist", "renderer"), { recursive: true });
+  fs.writeFileSync(path.join(root, "dist", "renderer", "index.html"), "");
+  const stage = {};
+  assert.equal(stageIntegrity({ root }, stage), true, stage.detail?.join("; "));
+  assert.ok(!stage.detail.some((d) => /missing|does not match/.test(d)), stage.detail.join("; "));
+  // Windows names (".exe" already in the manifest), checked on any platform.
+  const real = process.platform;
+  const winBin = path.join(root, "kit", "bin", `win32-${process.arch}`);
+  fs.mkdirSync(winBin, { recursive: true });
+  const winBinaries = {};
+  for (const n of ["sentriface-live-camera.exe", "sentriface-live-probe.exe"]) { fs.writeFileSync(path.join(winBin, n), n); winBinaries[n] = createHash("sha256").update(n).digest("hex"); }
+  fs.writeFileSync(path.join(root, "kit", "manifest.json"), JSON.stringify({ revision: "test", binaries: winBinaries }));
+  Object.defineProperty(process, "platform", { value: "win32" });
+  const win = {};
+  try { assert.equal(stageIntegrity({ root }, win), true, win.detail?.join("; ")); } finally { Object.defineProperty(process, "platform", { value: real }); }
+  fs.writeFileSync(path.join(root, "kit", "manifest.json"), JSON.stringify({ revision: "test", binaries }));
+  // A damaged binary is still refused.
+  fs.appendFileSync(path.join(bin, `sentriface-live-probe${exe}`), "x");
+  const bad = {};
+  assert.equal(stageIntegrity({ root }, bad), false);
+  assert.match(bad.detail.join("; "), /sentriface-live-probe.* does not match the kit manifest/);
+});
