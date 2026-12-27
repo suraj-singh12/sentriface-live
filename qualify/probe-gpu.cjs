@@ -9,7 +9,7 @@ app.commandLine.appendSwitch('disable-features', 'MediaRouter');
 app.setPath('userData', require('node:path').join(__dirname, '..', '.kit', 'probe-data'));
 app.whenReady().then(async () => {
   session.defaultSession.setPermissionRequestHandler((_wc, _p, cb) => cb(false));
-  const out = { featureStatus: app.getGPUFeatureStatus(), gpu: null, decoders: null };
+  const out = { featureStatus: null, gpu: null, decoders: null };
   try {
     const info = await app.getGPUInfo('basic');
     out.gpu = (info.gpuDevice || []).map((d) => ({ vendorId: d.vendorId, deviceId: d.deviceId, active: d.active, driverVendor: d.driverVendor || null, driverVersion: d.driverVersion || null }));
@@ -33,6 +33,8 @@ app.whenReady().then(async () => {
   } catch (error) {
     out.decodersError = String(error.message || error).slice(0, 200);
   }
+  // Read after a page has loaded: before the GPU process starts, Chromium reports software defaults.
+  out.featureStatus = app.getGPUFeatureStatus();
   process.stdout.write(`@gpu ${JSON.stringify(out)}\n`);
   app.exit(0);
 });

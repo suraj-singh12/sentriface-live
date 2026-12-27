@@ -234,6 +234,8 @@ function create(host, mode) {
     lock: () => renderer('lock'),
     unlock: () => renderer('unlock'),
     tiles: () => renderer('tiles'),
+    // Latest per-tile counters as reported by the renderer (resilience diagnostics).
+    'tile-stats': () => ({ tiles: latestTiles }),
     theme: ({ theme }) => renderer('theme', { theme }),
     renderer: ({ renderer: kind }) => renderer('renderer', { renderer: kind }),
     'manage-cameras': ({ open }) => renderer('manage-cameras', { open }),
@@ -263,7 +265,7 @@ function create(host, mode) {
       else if (action === 'hide') w.hide();
       else if (action === 'show') w.show();
       else return { error: 'unknown_action' };
-      return { ok: true, at: t0, minimized: w.isMinimized(), visible: w.isVisible() };
+      return { ok: true, at: t0, minimized: w.isMinimized(), visible: w.isVisible(), focused: w.isFocused() };
     },
     'save-cameras': ({ cameras }) => renderer('save-cameras', { cameras }),
     assign: ({ index, camera }) => renderer('assign', { index, camera }),

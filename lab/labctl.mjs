@@ -36,10 +36,17 @@ async function download(url, dest) {
   fs.writeFileSync(dest, Buffer.from(await response.arrayBuffer()));
 }
 
-function extract(archive, into) {
+function extract(archive, into, member = null) {
   fs.mkdirSync(into, { recursive: true });
   if (archive.endsWith(".zip") || archive.endsWith(".whl")) {
     if (process.platform === "win32") {
+      // Windows' own tar.exe extracts just the binary we need. Expanding the whole
+      // FFmpeg archive exceeds the 260-character path limit in a Downloads folder.
+      const tar = path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe");
+      if (fs.existsSync(tar)) {
+        execFileSync(tar, ["-xf", archive, "-C", into, ...(member ? [member] : [])], { stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+        return;
+      }
       execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command",
         `Expand-Archive -LiteralPath '${archive}' -DestinationPath '${into}' -Force`], { stdio: "ignore" });
     } else {
@@ -73,7 +80,7 @@ async function ensureTool(name) {
   if (!fs.existsSync(archive) || sha256File(archive) !== entry.sha256) await download(entry.url, archive);
   const digest = sha256File(archive);
   if (digest !== entry.sha256) throw new Error(`${name} archive checksum mismatch: ${digest}`);
-  extract(archive, dir);
+  extract(archive, dir, entry.binary || null);
   found = locate();
   if (!found) throw new Error(`${name} binary missing after extraction`);
   if (process.platform !== "win32") fs.chmodSync(found, 0o755);

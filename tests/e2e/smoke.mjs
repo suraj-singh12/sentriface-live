@@ -49,6 +49,15 @@ try {
   await app.send("unlock");
   const back = await app.send("wait-streaming", { cameras: ["cam1", "cam2"], timeoutMs: 20000 });
   check("unlock restores the configured cameras", () => assert.equal(back.ok, true));
+  // Regression: saving the camera list (a rename) restarted every session and left
+  // unchanged tiles without a port, frozen until the layout changed.
+  const saved = JSON.parse(fs.readFileSync(path.join(dataDir, "cameras.json"), "utf8")).data;
+  await app.send("save-cameras", { cameras: saved.map((c) => ({ ...c, name: `${c.name} (renamed)` })) });
+  const presentedNow = async () => Math.min(...(await app.send("tiles")).tiles.filter((t) => ["cam1", "cam2"].includes(t.cameraId)).map((t) => t.presented));
+  const base = await presentedNow();
+  await sleep(2000);
+  const later = await presentedNow();
+  check("renaming cameras keeps their video playing", () => assert.ok(later > base + 20, `presented ${base} -> ${later}`));
   // Switching painter at run time must give each tile a fresh canvas. A reused
   // canvas keeps its 2D context and WebGL silently falls back to 2D.
   await app.send("renderer", { renderer: "webgl" });

@@ -197,7 +197,7 @@ export function recommend(capacity, records) {
   const parts = [];
   if (at1080) parts.push(`up to ${at1080.cams} camera${at1080.cams > 1 ? "s" : ""} at 1080p`);
   if (at720 && (!at1080 || at720.cams > at1080.cams)) parts.push(`up to ${at720.cams} cameras at 720p`);
-  let text = `On this computer, ${parts.join(" and ")} met every playback target.`;
+  let text = `Of the configurations tested on this computer, ${parts.join(" and ")} met every playback target.`;
   if (failing.length) text += ` Not met: ${failing.map((c) => `${c.cams} × ${c.preset} (${[c.delivery !== "PASS" ? `delivery ${Math.round((c.deliveredRatio ?? 0) * 100)}%` : null, c.interval !== "PASS" ? `smoothness ${c.intervalP95} ms` : null, c.latency !== "PASS" ? `latency ${c.latencyP95} ms` : null].filter(Boolean).join(", ")})`).join("; ")}.`;
   const sub = records.filter((r) => r.name?.startsWith("substream-") && r.grid).map(recordMetrics);
   if (sub.length && failing.some((c) => c.cams === 4 && c.preset.startsWith("1080")) && sub.every((m) => m.deliveredRatio >= LIMITS.deliveredRatio)) {

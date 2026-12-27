@@ -224,7 +224,7 @@ export function App() {
             <CameraTile
               key={`${index}:${id ?? 'empty'}`} index={index} camera={id ? camerasById[id] : null} status={id ? statuses[id] : null}
               cameras={state.cameras} fullscreen={fullscreen === index} onToggleFullscreen={toggleFullscreen} onAssign={assign}
-              painter={workspace.renderer} presentation={workspace.presentation} measure={state.bench} active={active} preference={state.decoderPreference}
+              painter={workspace.renderer} presentation={workspace.presentation} epoch={id ? state.epochs?.[id] ?? 0 : 0} measure={state.bench} active={active} preference={state.decoderPreference}
             />
           );
         })}

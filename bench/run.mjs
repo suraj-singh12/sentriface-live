@@ -592,11 +592,23 @@ async function suiteResilience() {
     out.removal = { workerBefore, sessionGone: !removed.cam2, workerStillRunning: workerBefore ? survivors.includes(workerBefore) : null };
     out.removal.returnedStreamingMs = backTogether.ok ? Date.now() - returned : null;
     log("resilience: minimise and restore");
-    await app.send("window", { action: "minimize" });
-    await sleep(5000);
+    await app.send("wait-streaming", { cameras: ["cam1", "cam2"], timeoutMs: 15000 });
+    const snap = async (label) => {
+      const host = await app.send("statuses");
+      const t = (await app.send("tiles")).tiles?.find((x) => x.cameraId === "cam1");
+      const ts = (await app.send("tile-stats")).tiles?.find((x) => x.cameraId === "cam1");
+      return { label, at: Date.now(), presented: t?.presented ?? null, received: ts?.received ?? null, decodeErrors: ts?.decodeErrors ?? null, droppedQueue: ts?.droppedQueue ?? null,
+        droppedWaitingKey: ts?.droppedWaitingKey ?? null, decodeQueueSize: ts?.decodeQueueSize ?? null, decoderState: ts?.decoderState ?? null, visibility: ts?.visibility ?? null, revives: ts?.revives ?? null,
+        state: host.cam1?.state ?? null, hostForwarded: host.cam1?.counters?.forwarded ?? null, hostDroppedBackpressure: host.cam1?.counters?.droppedBackpressure ?? null, hostDroppedPaused: host.cam1?.counters?.droppedPaused ?? null };
+    };
+    const trace = [await snap("before")];
+    const minimized = await app.send("window", { action: "minimize" });
+    for (let i = 0; i < 5; i++) { await sleep(1000); trace.push(await snap(`minimized ${i + 1} s`)); }
     const restoreAt = Date.now();
-    await app.send("window", { action: "restore" });
-    out.minimize = { videoBackAfterRestoreMs: await waitMore("cam1", restoreAt, 15000) };
+    const restored = await app.send("window", { action: "restore" });
+    const backAfterRestore = waitMore("cam1", restoreAt, 15000);
+    for (let i = 0; i < 4; i++) { await sleep(1000); trace.push(await snap(`restored ${i + 1} s`)); }
+    out.minimize = { videoBackAfterRestoreMs: await backAfterRestore, minimized, restored, trace };
     log("resilience: rapid switching");
     for (let i = 0; i < 30; i++) { app.send("fullscreen", { index: i % 2 }).catch(() => {}); await sleep(50); }
     for (let i = 0; i < 20; i++) { app.send("layout", { layout: [1, 2, 4][i % 3] }).catch(() => {}); await sleep(50); }

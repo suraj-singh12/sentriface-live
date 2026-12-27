@@ -91,6 +91,7 @@ test("capacity states follow the documented targets without relaxing them", () =
   assert.equal(ev.checks.find((c) => c.id === "lock").state, "PASS");
   assert.equal(ev.checks.find((c) => c.id === "m3-memory").state, "PASS");
   assert.match(ev.recommended, /4 cameras at 720p/);
+  assert.match(ev.recommended, /configurations tested/);
 });
 
 test("replay results never count for latency and substreams never count as 1080p grid playback", () => {

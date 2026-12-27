@@ -35,6 +35,14 @@ function vsyncAdd(tile) {
   if (vsyncHandle === null) vsyncHandle = requestAnimationFrame(vsyncLoop);
 }
 
+// Every live tile, so that all of them can be revived when the window is shown again.
+const allTiles = new Set();
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') for (const tile of allTiles) tile.revive();
+  });
+}
+
 class Ring {
   constructor(size) { this.size = size; this.values = []; }
   push(v) { this.values.push(v); if (this.values.length > this.size) this.values.shift(); }
@@ -54,6 +62,8 @@ export class TileDecoder {
     this.presentation = presentation === 'vsync' ? 'vsync' : 'immediate';
     this.pendingFrames = [];
     if (this.presentation === 'vsync') vsyncAdd(this);
+    this.revives = 0;
+    allTiles.add(this);
     this.onState = onState;
     this.onConfig = onConfig;
     this.onUnsupported = onUnsupported;
@@ -115,6 +125,21 @@ export class TileDecoder {
     this.decoder = new VideoDecoder({ output: (frame) => this.present(frame), error: () => this.decodeError() });
     this.decoder.configure(config);
     this.onConfig({ ...cfg, supported: true });
+  }
+
+  // When the window is shown again, a tile that has stopped painting (no frame for
+  // a second, or a closed decoder) restarts from the next key frame with a fresh
+  // decoder. Tiles that kept playing are left alone, so showing the window never
+  // costs a key-frame wait.
+  revive() {
+    if (this.disposed || !this.config) return;
+    const stalled = this.stats.lastPresentAt === null || performance.now() - this.stats.lastPresentAt > 1000 || (this.mode === 'webcodecs' && this.decoder?.state !== 'configured');
+    if (!stalled) return;
+    this.revives += 1;
+    for (const f of this.pendingFrames.splice(0)) this.closeFrame(f);
+    if (this.mode === 'webcodecs' || this.mode === null) this.configure(this.config);
+    this.needKey = true;
+    this.port?.postMessage({ type: 'need-key' });
   }
 
   decodeError() {
@@ -317,7 +342,7 @@ export class TileDecoder {
       cameraId: this.cameraId, codec: this.config?.codec ?? null, kind: this.config?.kind ?? null, engine: this.config?.engine ?? null,
       painter: this.painterKind, requestedPainter: this.requestedPainter, preference: this.preference, presented: s.presented, received: s.received, decodeErrors: s.decodeErrors, droppedQueue: s.droppedQueue,
       droppedWaitingKey: s.droppedWaitingKey, gaps: s.gaps, duplicates: s.duplicates, stampMisses: s.stampMisses, stampReads: s.stampReads, stampPaths: { ...s.stampPaths, format: { ...s.stampPaths.format } }, superseded: s.superseded,
-      presentation: this.presentation, openFrames: s.openFrames,
+      presentation: this.presentation, revives: this.revives, decoderState: this.decoder?.state ?? null, visibility: typeof document !== 'undefined' ? document.visibilityState : null, openFrames: s.openFrames,
       maxOpenFrames: s.maxOpenFrames, decodeQueueSize: this.decoder?.decodeQueueSize ?? 0, size: this.lastSize,
       latency: s.latency.drain().map((v) => Math.round(v * 10) / 10), workerToPaint: s.workerToPaint.drain().map((v) => Math.round(v * 10) / 10),
       intervals: s.intervals.drain().map((v) => Math.round(v * 10) / 10), firstPresentedAt: this.firstPresentedAt,
@@ -336,6 +361,7 @@ export class TileDecoder {
   dispose() {
     this.disposed = true;
     vsyncTiles.delete(this);
+    allTiles.delete(this);
     for (const f of this.pendingFrames.splice(0)) this.closeFrame(f);
     this.closeDecoder();
     try { this.port?.close(); } catch { /* closed */ }

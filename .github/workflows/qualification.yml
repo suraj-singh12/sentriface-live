@@ -251,8 +251,12 @@ jobs:
           (cd "$kit" && "$knode" qualify/engine.mjs check && "$knode" qualify/engine.mjs run --profile quick)
           cp "$kit"/results/*.zip camp/ || true
           echo "### Kit self-test" >> "$GITHUB_STEP_SUMMARY"; ls camp >> "$GITHUB_STEP_SUMMARY"
+      - name: Resilience only (correction round)
+        if: always() && contains(github.ref_name, '-kitonly')
+        shell: bash
+        run: node bench/run.mjs --suite resilience --out camp/resilience
       - name: Targeted measurements
-        if: always()
+        if: always() && !contains(github.ref_name, '-kitonly')
         shell: bash
         run: |
           mkdir -p camp
