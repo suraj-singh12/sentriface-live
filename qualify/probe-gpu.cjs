@@ -5,6 +5,8 @@
 const { app, BrowserWindow, session } = require('electron');
 
 app.commandLine.appendSwitch('disable-features', 'MediaRouter');
+// Profile data stays inside the kit folder.
+app.setPath('userData', require('node:path').join(__dirname, '..', '.kit', 'probe-data'));
 app.whenReady().then(async () => {
   session.defaultSession.setPermissionRequestHandler((_wc, _p, cb) => cb(false));
   const out = { featureStatus: app.getGPUFeatureStatus(), gpu: null, decoders: null };

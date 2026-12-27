@@ -14,6 +14,10 @@ const NODE = process.env.SFL_NODE || 'node';
 const RESULTS = process.env.SFL_RESULTS_DIR ? path.resolve(process.env.SFL_RESULTS_DIR) : path.join(ROOT, 'results');
 
 app.setName('SentriFace Live Qualification');
+// Chromium's profile data stays inside the kit folder, not in the user's Library or AppData.
+app.setPath('userData', path.join(ROOT, '.kit', 'console-data'));
+app.setPath('sessionData', path.join(ROOT, '.kit', 'console-data'));
+app.setPath('crashDumps', path.join(ROOT, '.kit', 'console-data', 'crash'));
 app.commandLine.appendSwitch('disable-features', 'MediaRouter');
 if (!app.requestSingleInstanceLock()) app.exit(0);
 

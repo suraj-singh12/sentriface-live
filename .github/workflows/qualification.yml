@@ -188,7 +188,8 @@ jobs:
     timeout-minutes: 110
     env:
       SFL_REVISION: ${{ github.sha }}
-      SFL_WORKER: ${{ github.workspace }}/worker/target/release/sentriface-live-camera${{ runner.os == 'Windows' && '.exe' || '' }}
+      # Job-level env cannot use the runner context; the matrix value says the same.
+      SFL_WORKER: ${{ github.workspace }}/worker/target/release/sentriface-live-camera${{ matrix.os == 'windows-latest' && '.exe' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

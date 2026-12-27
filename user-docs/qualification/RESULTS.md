@@ -1,0 +1,34 @@
+# Reading and sharing qualification results
+
+Every test creates, inside the kit's `results` folder:
+
+- a folder named after the start time and the test, with `export/report.html` (the report) and the measurements;
+- **SentriFace-Live-results-….zip**: the file to share, and a `.sha256` file to check it.
+
+## The report
+
+| Section | What it tells you |
+|---|---|
+| Verdict | **PASS**: every tested target met. **FAIL**: at least one target missed (the report says which and by how much). **PARTIAL**: met in most runs, or only partly measurable. **BLOCKED**: the test could not run (the compatibility check found a missing requirement) |
+| This computer | System, processor, memory, storage, power and graphics, as reported by the computer |
+| Results against the targets | Each documented target with the measured value. **UNSUPPORTED** means this computer cannot do it (for example H.265 without a hardware decoder); **NOT TESTED** means this test did not cover it |
+| Camera capacity | For 1, 2 and 4 cameras at 720p and 1080p: frames delivered, smoothness (time between pictures), delay from frame creation to the screen, CPU and memory |
+| Hardware decoding evidence | Whether video was decoded by the graphics hardware. The strongest evidence is operating-system telemetry (Windows), then decoding that only works with hardware, then what the browser engine claims |
+| Experiments | Measurements without targets that help choose settings: frame pacing, camera substreams, pre-encoded fixtures, MJPEG, WebGL |
+| Stability timeline | Memory, frame rate and delay minute by minute during the one-hour or 24-hour test |
+| What did not pass, and why | The failed checks and the most likely cause found in the measurements |
+| Recommended operating configuration | The heaviest camera configuration that met every target on this computer |
+
+The targets are those approved for SentriFace Live: at least 95% of frames delivered, time between pictures at most 1.5 times the frame period, delay at most 500 ms, lock within 100 ms, recovery within 10 s, worker memory growth at most 5% over one hour, and on the Apple M3 at most 600 MiB for four 1080p cameras.
+
+The delay is measured from the moment each synthetic frame was made to the moment it was painted. It is not the delay of a real camera lens to the screen.
+
+## Sharing
+
+Send the results ZIP to the engineer. It contains `report.html`, `results.json` (machine-readable), CSV files, every measurement record, the logs and `SHA256SUMS`. User names, the computer's name, folder paths, network addresses and credentials are removed. Screenshots in it show synthetic test patterns only; the optional camera experiment never saves pictures.
+
+These are **owner results**: an engineer reviews them before they are accepted as engineering evidence.
+
+## Keeping or deleting results
+
+Results stay until you delete them. Deleting a result folder or ZIP has no other effect.
