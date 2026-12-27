@@ -490,7 +490,9 @@ async function suiteStability() {
         rendererMemMiB: w.processes.byType.Tab?.memMeanMiB ?? null, gpuMemMiB: w.processes.byType.GPU?.memMeanMiB ?? null, appTreeCpu: w.processes.appTree.cpuMean, labCpu: w.processes.lab?.cpuMean ?? null,
         workersPrivateMiB: w.processes.workersPrivateMiB, workersHeapLiveMiB: w.processes.workersHeapLiveMiB, appTreeWorkingSetMiB: w.processes.appTreeWorkingSetMiB,
         memoryBasis: w.processes.memoryBasis, intervalP95Max: Math.max(...tiles.map((t) => t.intervalP95 ?? 0)), intervalMax: Math.max(...tiles.map((t) => t.intervalMax ?? 0)),
-        stallsOver2s: tiles.reduce((a, t) => a + (t.stallsOver2s || 0), 0), minDeliveredFps: Math.min(...tiles.map((t) => t.deliveredFps ?? 0)),
+        // A minute without any tile report showed no video: 0, not Math.min() of nothing
+        // (Infinity, saved as null), which the stall count used to read as video.
+        stallsOver2s: tiles.reduce((a, t) => a + (t.stallsOver2s || 0), 0), minDeliveredFps: tiles.length < cams.length ? 0 : Math.min(...tiles.map((t) => t.deliveredFps ?? 0)),
         latencyP99Max: Math.max(...tiles.map((t) => t.latencyP99 ?? 0)),
         // Diagnostics (SL-A01b physical review): when the minute was measured, how far the
         // source advanced on screen (catch-up), how much of the source was shown, the lab's

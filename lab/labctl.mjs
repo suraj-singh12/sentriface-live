@@ -207,7 +207,11 @@ export class Lab {
       let i;
       while ((i = buf.indexOf("\n")) >= 0) {
         const line = buf.slice(0, i); buf = buf.slice(i + 1);
-        try { cam.events.push({ ...JSON.parse(line), receivedAt: Date.now() }); } catch { /* ignore */ }
+        try {
+          cam.events.push({ ...JSON.parse(line), receivedAt: Date.now() });
+          // Bounded: a 24-hour run sends a record every 5 s per camera; only recent ones are read.
+          if (cam.events.length > 500) cam.events.splice(0, cam.events.length - 500);
+        } catch { /* ignore */ }
       }
     });
     proc.stderr.on("data", (c) => this.log(`[gen ${id}] ${c.toString().trim()}`));

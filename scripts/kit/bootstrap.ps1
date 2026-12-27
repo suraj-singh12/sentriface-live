@@ -48,13 +48,19 @@ function Expand-Zip($zip, $into) {
 }
 
 # Only one setup at a time.
+# The lock names the process and its start time: after a restart another program may have the
+# same process id, and an unattended run must still be able to continue.
 $lock = Join-Path $Kit "setup.lock"
+function StartTicks($id) { try { (Get-Process -Id $id -ErrorAction Stop).StartTime.ToUniversalTime().Ticks } catch { $null } }
 if (Test-Path $lock -PathType Leaf) {
-  $owner = (Get-Content $lock -Raw -ErrorAction SilentlyContinue)
-  if ($owner -and (Get-Process -Id ([int]$owner.Trim()) -ErrorAction SilentlyContinue)) { Fail "The kit is already being set up in another window." }
+  $owner = @((Get-Content $lock -Raw -ErrorAction SilentlyContinue) -split "\s+" | Where-Object { $_ })
+  if ($owner.Count -ge 1 -and $owner[0] -match '^\d+$') {
+    $ticks = StartTicks ([int]$owner[0])
+    if ($ticks -and ($owner.Count -lt 2 -or "$ticks" -eq $owner[1])) { Fail "The kit is already being set up in another window." }
+  }
 }
 Remove-Item -Recurse -Force $lock -ErrorAction SilentlyContinue
-Set-Content -LiteralPath $lock -Value $PID
+Set-Content -LiteralPath $lock -Value "$PID $(StartTicks $PID)"
 try {
   # Files from a downloaded ZIP carry the "from the internet" mark. Clear it for this folder only.
   Get-ChildItem -LiteralPath $Root -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notlike "*\node_modules\*" } | Unblock-File -ErrorAction SilentlyContinue

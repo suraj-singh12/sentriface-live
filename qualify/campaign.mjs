@@ -100,7 +100,6 @@ export function presetEstimate(name, options = {}) {
 const CAMPAIGN_LOCK = () => path.join(engine.RESULTS, ".campaign.lock");
 const STOP_FILE = () => path.join(engine.RESULTS, ".campaign.stop");
 const sha256 = (file) => createHash("sha256").update(fs.readFileSync(file)).digest("hex");
-const pidAlive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
 
 function emit(event) { engine.emit({ ...event, campaign: true }); }
 function say(text) { emit({ type: "message", text }); }
@@ -317,6 +316,8 @@ export async function finalizeCampaign(c) {
   const allRecords = [];
   const telemetry = { files: 0, available: null, decodeSamples: 0, decodeActive: false, decodePeakPct: 0, adapters: [], samples: [] };
   const powerEvents = [];
+  const monitoring = { console: false, systemSamples: 0 };
+  const plannedSteps = [];
   const stageResults = {};
   for (const s of c.stages.filter((x) => x.sessions?.length)) {
     s.sessions.forEach((d, i) => {
@@ -327,7 +328,13 @@ export async function finalizeCampaign(c) {
       const { records, telemetry: t } = engine.readRecords(path.join(d, "raw"));
       allRecords.push(...records);
       if (t) { Object.assign(telemetry, { files: telemetry.files + t.files, available: telemetry.available || t.available, decodeSamples: telemetry.decodeSamples + t.decodeSamples, decodeActive: telemetry.decodeActive || t.decodeActive, decodePeakPct: Math.max(telemetry.decodePeakPct, t.decodePeakPct), adapters: t.adapters?.length ? t.adapters : telemetry.adapters }); telemetry.samples.push(...t.samples); }
-      try { powerEvents.push(...(JSON.parse(fs.readFileSync(path.join(d, "session.json"), "utf8")).powerEvents || [])); } catch { /* none */ }
+      try {
+        const sess = JSON.parse(fs.readFileSync(path.join(d, "session.json"), "utf8"));
+        powerEvents.push(...(sess.powerEvents || []));
+        if (sess.monitoring?.console) monitoring.console = true;
+        if (sess.monitoring?.system) monitoring.systemSamples += readSystemFile(path.join(d, "raw", "system.jsonl")).filter((x) => x.type === "sample").length;
+        plannedSteps.push(...(sess.steps || []).map((st) => st.id));
+      } catch { /* none */ }
       const r = readStage(d);
       if (r) stageResults[name] = r;
     });
@@ -339,7 +346,7 @@ export async function finalizeCampaign(c) {
   }
   const facts = c.computer || {};
   const maxStage = c.stages.find((s) => s.id === "day" && s.sessions?.length) ? "day" : c.stages.find((s) => s.id === "hour" && s.sessions?.length) ? "hour" : "full";
-  const combined = evaluate(allRecords, { platform: facts.platform, arch: facts.arch, cpuModel: facts.cpuModel || "", profile: maxStage, telemetry: telemetry.files ? telemetry : null, powerEvents });
+  const combined = evaluate(allRecords, { platform: facts.platform, arch: facts.arch, cpuModel: facts.cpuModel || "", profile: maxStage, telemetry: telemetry.files ? telemetry : null, powerEvents, monitoring, plannedSteps });
   c.verdict = campaignVerdict(c);
   const systemAll = c.stages.flatMap((s) => (s.sessions || []).flatMap((d) => readSystemFile(path.join(d, "raw", "system.jsonl"))));
   const results = sanitizeJson({
@@ -382,8 +389,8 @@ export async function finalizeCampaign(c) {
 
 export async function runCampaign({ preset, resume = "auto", rehearsal = false, startNew = false } = {}) {
   fs.mkdirSync(engine.RESULTS, { recursive: true });
-  try { const l = JSON.parse(fs.readFileSync(CAMPAIGN_LOCK(), "utf8")); if (pidAlive(l.pid) && l.pid !== process.pid) throw Object.assign(new Error(`A ${l.title} run is already in progress. Check it with --status or stop it with --stop.`), { code: "BUSY" }); } catch (e) { if (e.code === "BUSY") throw e; }
-  fs.writeFileSync(CAMPAIGN_LOCK(), JSON.stringify({ pid: process.pid, title: PRESETS[preset].title, at: Date.now() }));
+  try { const l = JSON.parse(fs.readFileSync(CAMPAIGN_LOCK(), "utf8")); if (engine.lockHolderAlive(l) && l.pid !== process.pid) throw Object.assign(new Error(`A ${l.title} run is already in progress. Check it with --status or stop it with --stop.`), { code: "BUSY" }); } catch (e) { if (e.code === "BUSY") throw e; }
+  fs.writeFileSync(CAMPAIGN_LOCK(), JSON.stringify({ pid: process.pid, boot: engine.bootTime(), title: PRESETS[preset].title, at: Date.now() }));
   fs.rmSync(STOP_FILE(), { force: true });
   let c = null;
   const unfinished = listCampaigns().find((x) => x.preset === preset && x.status === "running" && !x.finishedAt);
@@ -506,7 +513,7 @@ export function campaignStatus() {
   const c = listCampaigns()[0];
   if (!c) return null;
   let lockAlive = false;
-  try { lockAlive = pidAlive(JSON.parse(fs.readFileSync(CAMPAIGN_LOCK(), "utf8")).pid); } catch { /* none */ }
+  try { lockAlive = engine.lockHolderAlive(JSON.parse(fs.readFileSync(CAMPAIGN_LOCK(), "utf8"))); } catch { /* none */ }
   return { ...c, running: lockAlive && c.status === "running", interrupted: !lockAlive && c.status === "running" };
 }
 

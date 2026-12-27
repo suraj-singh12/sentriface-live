@@ -27,6 +27,7 @@ on:
 
 permissions:
   contents: read
+  actions: read  # final-kit: download this run's own kit artifact, as the Windows agent will
 
 concurrency:
   group: qualification-${{ github.ref }}-${{ github.event_name }}
@@ -503,7 +504,32 @@ jobs:
           $c = Campaigns | Select-Object -Last 1
           if (-not (Select-String -Path "$out/resume-run.txt" -Pattern "Continuing the Windows Complete run" -Quiet) -or $c.resumes -ne 1 -or $c.stages[2].attempts -ne 1 -or -not $c.verification.ok) { $c | ConvertTo-Json -Depth 6; throw "resume: unexpected state" }
           "resume: resumes $($c.resumes), quick attempts $($c.stages[2].attempts), full sessions $($c.stages[3].sessions.Count), 24-hour stage $($c.stages[6].status), ZIP verified $($c.verification.ok)" | Tee-Object "$out/summary.txt" -Append
-          # 3. Automatic clean-up: nothing the kit started is left running; every consolidated ZIP verifies.
+          # 3. A measured failure and a transient failure, then an interruption that keeps the 24-hour stage from starting.
+          $env:SFL_FAKE_BENCH = "quick=fail-transient-once,matrix=fail-measured"; $env:SFL_FAKE_BENCH_COUNTER = "$env:RUNNER_TEMP/fake-counter"
+          cmd /c "Run-Full-Qualification.cmd --yes --new" 2>&1 | Tee-Object "$out/failure-run.txt"
+          $c = Campaigns | Select-Object -Last 1
+          if ($c.stages[2].attempts -ne 2 -or $c.stages[3].attempts -ne 1 -or $c.stages[3].result -ne "FAIL" -or $c.verdict -ne "FAIL" -or -not $c.verification.ok) { $c | ConvertTo-Json -Depth 6; throw "failure: unexpected state" }
+          "failure: transient quick failure retried once ($($c.stages[2].attempts) attempts), measured full FAIL not retried, verdict $($c.verdict), ZIP verified $($c.verification.ok)" | Tee-Object "$out/summary.txt" -Append
+          $env:SFL_FAKE_BENCH = "stability=interrupt"
+          cmd /c "Run-Full-Qualification.cmd --yes --new" 2>&1 | Tee-Object "$out/interrupt-run.txt"
+          $c = Campaigns | Select-Object -Last 1
+          if ($c.stages[5].result -ne "BLOCKED" -or $c.stages[6].status -ne "not run" -or $c.verdict -eq "PASS" -or -not $c.verification.ok) { $c | ConvertTo-Json -Depth 6; throw "interruption: unexpected state" }
+          "interruption: lock in the one-hour stage, gate $($c.stages[5].result), 24-hour stage $($c.stages[6].status), verdict $($c.verdict), ZIP verified $($c.verification.ok)" | Tee-Object "$out/summary.txt" -Append
+          Remove-Item Env:SFL_FAKE_BENCH
+          # 4. Damaged evidence is rejected: a consolidated ZIP with one changed byte fails verification.
+          $z = Get-ChildItem results -Filter "SentriFace-Live-Windows-Complete-*.zip" | Select-Object -First 1
+          $bytes = [IO.File]::ReadAllBytes($z.FullName); $bytes[[int]($bytes.Length / 2)] = $bytes[[int]($bytes.Length / 2)] -bxor 0xFF
+          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP/tampered.zip", $bytes); Copy-Item "$($z.FullName).sha256" "$env:RUNNER_TEMP/tampered.zip.sha256"
+          & $env:KNODE qualify/engine.mjs verify --zip "$env:RUNNER_TEMP/tampered.zip" 2>&1 | Tee-Object "$out/tampered-verify.txt"
+          if ($LASTEXITCODE -eq 0) { throw "a damaged results ZIP was accepted" }
+          "damaged results ZIP rejected (exit $LASTEXITCODE)" | Tee-Object "$out/summary.txt" -Append
+          # 5. Exports never contain addresses (audit L1): the fixture writes IPv6 and IPv4 addresses into every record and log.
+          foreach ($z in Get-ChildItem results -Filter "SentriFace-Live-Windows-Complete-*.zip") {
+            $all = & $env:KNODE --input-type=module -e 'const { readZip } = await import("./qualify/zip.mjs"); const fs = await import("node:fs"); for (const e of readZip(fs.readFileSync(process.argv[1]))) process.stdout.write(e.data.toString("latin1"));' $z.FullName
+            if ("$all" -match "2001:db8|fe80::1|192\.0\.2\.1") { throw "an address survived in $($z.Name)" }
+          }
+          "no address in any consolidated ZIP" | Tee-Object "$out/summary.txt" -Append
+          # 6. Automatic clean-up: nothing the kit started is left running; every consolidated ZIP verifies.
           & $env:KNODE -e 'import("./qualify/engine.mjs").then((m) => { const l = m.ownedProcesses(); console.log("left over", l.length); process.exit(l.length ? 1 : 0); })' 2>&1 | Tee-Object "$out/summary.txt" -Append
           if ($LASTEXITCODE -ne 0) { throw "processes left over" }
           foreach ($z in Get-ChildItem results -Filter "SentriFace-Live-Windows-Complete-*.zip") { & $env:KNODE qualify/engine.mjs verify --zip $z.FullName 2>&1 | Tee-Object "$out/summary.txt" -Append; if ($LASTEXITCODE -ne 0) { throw "ZIP failed verification" } }
@@ -512,6 +538,72 @@ jobs:
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/fixture-results" | Out-Null
           Get-ChildItem results -Force | Where-Object { $before -notcontains $_.Name } | Move-Item -Destination "$env:RUNNER_TEMP/fixture-results"
           Copy-Item "$env:RUNNER_TEMP/fixture-results/SentriFace-Live-Windows-Complete-*.zip*" $out
+          exit 0
+      - name: The Windows agent's exact steps from CODEX-WINDOWS.md (download this run's artifact, checksum, extract, detached start, then stop)
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The artifact this job uploaded, retrieved the way the Windows agent retrieves it.
+          mkdir -p /c/SentriFace-Kit verify/codex
+          id="$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq '.artifacts[] | select(.name == "final-kit-windows-latest-${{ github.sha }}") | .id')"
+          echo "artifact $id" | tee verify/codex/artifact.txt
+          # As in CODEX-WINDOWS.md; if the CLI refuses a run that is still in progress, fetch the same artifact by ID.
+          if gh run download "${{ github.run_id }}" -R "${{ github.repository }}" -n "final-kit-windows-latest-${{ github.sha }}" -D 'C:\SentriFace-Kit' 2>&1 | tee -a verify/codex/artifact.txt && [ -f /c/SentriFace-Kit/SentriFace-Live-Qualification-Kit-Windows-x64.zip ]; then
+            echo "retrieved with: gh run download" | tee -a verify/codex/artifact.txt
+          else
+            gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > "$RUNNER_TEMP/artifact.zip"
+            pwsh -NoProfile -Command "Expand-Archive -LiteralPath '$RUNNER_TEMP\artifact.zip' -DestinationPath 'C:\SentriFace-Kit' -Force"
+            echo "retrieved with: gh api (artifact $id), gh run download refused an in-progress run" | tee -a verify/codex/artifact.txt
+          fi
+          ls /c/SentriFace-Kit | tee -a verify/codex/artifact.txt
+          sha256sum /c/SentriFace-Kit/SentriFace-Live-Qualification-Kit-Windows-x64.zip | tee -a verify/codex/artifact.txt
+          # The exact one-line command, taken from the handoff document itself.
+          sed -n '/^```powershell$/,/^```$/p' user-docs/qualification/CODEX-WINDOWS.md | sed -n 2p > "$RUNNER_TEMP/codex-command.ps1"
+          cat "$RUNNER_TEMP/codex-command.ps1" > verify/codex/command.txt
+      - name: Run the exact Codex command, watch it start unattended, stop it safely
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $out = "$env:GITHUB_WORKSPACE/verify/codex"
+          # Damaged input first: a kit ZIP with one changed byte must be refused before anything runs.
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/damaged" | Out-Null
+          $b = [IO.File]::ReadAllBytes("C:\SentriFace-Kit\SentriFace-Live-Qualification-Kit-Windows-x64.zip"); $b[1000] = $b[1000] -bxor 0xFF
+          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP/damaged/SentriFace-Live-Qualification-Kit-Windows-x64.zip", $b)
+          Copy-Item "C:\SentriFace-Kit\SentriFace-Live-Qualification-Kit-Windows-x64.zip.sha256" "$env:RUNNER_TEMP/damaged/"
+          $cmd = Get-Content "$env:RUNNER_TEMP/codex-command.ps1" -Raw
+          $damaged = $cmd.Replace("'C:\SentriFace-Kit'", "'$env:RUNNER_TEMP\damaged'")
+          $refused = $false; try { Invoke-Expression $damaged } catch { $refused = $_.Exception.Message -match "checksum mismatch" }
+          if (-not $refused -or (Test-Path "$env:RUNNER_TEMP/damaged/SentriFace-Live-Qualification-Kit-Windows-x64")) { throw "a damaged kit ZIP was not refused" }
+          "damaged kit ZIP refused before extraction" | Tee-Object "$out/summary.txt"
+          # The real command, unmodified, in Windows PowerShell 5.1 as many agents' shells are.
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP/codex-command.ps1" 2>&1 | Tee-Object "$out/start.txt"
+          if ($LASTEXITCODE -ne 0) { throw "the Codex command failed" }
+          $kit = "C:\SentriFace-Kit\SentriFace-Live-Qualification-Kit-Windows-x64"
+          $m = Get-Content "$kit\kit\manifest.json" -Raw | ConvertFrom-Json
+          if ($m.revision -ne "${{ github.sha }}") { throw "kit revision $($m.revision)" }
+          # Fresh setup then the run itself; wait until stage 3 (quick, real bench) is running, then stop.
+          $deadline = (Get-Date).AddMinutes(25); $seen = $false
+          while ((Get-Date) -lt $deadline -and -not $seen) {
+            Start-Sleep 10
+            $d = Get-ChildItem "$kit\results" -Directory -Filter "*-campaign-*" -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($d) { try { $c = Get-Content (Join-Path $d.FullName "campaign.json") -Raw | ConvertFrom-Json; $seen = $c.stages[2].status -eq "running" } catch { } }
+          }
+          cmd /c "$kit\Run-Full-Qualification.cmd --status" 2>&1 | Tee-Object "$out/status-running.txt"
+          if (-not $seen) { throw "the detached run did not reach stage 3 within 25 minutes" }
+          cmd /c "$kit\Run-Full-Qualification.cmd --stop" 2>&1 | Tee-Object "$out/stop.txt"
+          $deadline = (Get-Date).AddMinutes(10)
+          do { Start-Sleep 10; $c = Get-Content (Join-Path $d.FullName "campaign.json") -Raw | ConvertFrom-Json } while (-not $c.finishedAt -and (Get-Date) -lt $deadline)
+          cmd /c "$kit\Run-Full-Qualification.cmd --status" 2>&1 | Tee-Object "$out/status-stopped.txt"
+          if ($c.status -ne "stopped" -or -not $c.verification.ok -or $c.stages[0].result -ne "PASS" -or $c.stages[1].result -ne "PASS") { $c | ConvertTo-Json -Depth 6; throw "unexpected state after the stop" }
+          $zip = Get-ChildItem "$kit\results" -Filter "SentriFace-Live-Windows-Complete-*.zip" | Select-Object -First 1
+          & "$kit\.kit\node\node.exe" "$kit\qualify\engine.mjs" verify --zip $zip.FullName 2>&1 | Tee-Object "$out/verify.txt"
+          if ($LASTEXITCODE -ne 0) { throw "the stopped run's ZIP failed verification" }
+          & "$kit\.kit\node\node.exe" -e 'import("file:///C:/SentriFace-Kit/SentriFace-Live-Qualification-Kit-Windows-x64/qualify/engine.mjs").then((m) => { const l = m.ownedProcesses(); console.log("left over", l.length); process.exit(l.length ? 1 : 0); })' 2>&1 | Tee-Object "$out/summary.txt" -Append
+          if ($LASTEXITCODE -ne 0) { throw "processes left over after the stop" }
+          "exact command: checksum, extraction, fresh setup, detached start, stages check=$($c.stages[0].result) integrity=$($c.stages[1].result), stop during quick, status $($c.status), ZIP verified" | Tee-Object "$out/summary.txt" -Append
+          Copy-Item (Join-Path $d.FullName "campaign.json") "$out/campaign.json"; Copy-Item $zip.FullName $out; Copy-Item "$($zip.FullName).sha256" $out
           exit 0
       - name: Detached unattended run with the real bench, as an agent starts it (rehearsal, shortened stages, not evidence)
         if: runner.os == 'Windows'
@@ -546,7 +638,8 @@ jobs:
           "$KNODE" -e 'import("./qualify/engine.mjs").then((m) => { const left = m.ownedProcesses(); console.log("left over", left.length); if (left.length) { console.log(left); process.exit(1); } })'
           user="$("$KNODE" -p 'require("os").userInfo().username')"; host="$("$KNODE" -p 'require("os").hostname()')"
           bad=0
-          for z in results/*.zip; do
+          for z in results/*.zip "$GITHUB_WORKSPACE"/verify/codex/*.zip; do
+            [ -f "$z" ] || continue
             mkdir -p "$RUNNER_TEMP/unz"; "$KNODE" -e 'const fs=require("fs"),zlib=require("zlib");const b=fs.readFileSync(process.argv[1]);let out="";const end=b.lastIndexOf(Buffer.from([0x50,0x4b,5,6]));let p=b.readUInt32LE(end+16);const n=b.readUInt16LE(end+10);for(let i=0;i<n;i++){const m=b.readUInt16LE(p+10),cs=b.readUInt32LE(p+20),nl=b.readUInt16LE(p+28),el=b.readUInt16LE(p+30),cl=b.readUInt16LE(p+32),lo=b.readUInt32LE(p+42);const ds=lo+30+b.readUInt16LE(lo+26)+b.readUInt16LE(lo+28);const body=b.subarray(ds,ds+cs);out+=(m===8?zlib.inflateRawSync(body):body).toString("latin1");p+=46+nl+el+cl;}fs.writeFileSync(process.argv[2],out)' "$z" "$RUNNER_TEMP/unz/all.txt"
             # The user name is checked as a path segment (a bare "runner" also appears in field names).
             for needle in "$host" "$RUNNER_TEMP" "$HOME" "${USERPROFILE:-}" "Users/$user" "Users\\$user" "Users\\\\$user" "home/$user"; do

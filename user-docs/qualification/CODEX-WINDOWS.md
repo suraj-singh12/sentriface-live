@@ -4,13 +4,14 @@ For the dedicated Windows x64 PC reached through Chrome Remote Desktop, with Cod
 
 ## Before
 
-1. **The kit (the agent gets it itself).** With an authenticated GitHub CLI on the PC (`gh auth status`), the agent downloads the kit from the CI run that built and verified it. That artifact contains the ZIP and its `.sha256` and is kept until 26 January 2027:
+1. **The kit (the agent gets it itself).** The current, verified kit is named in the handoff record `records/live-windows-ready.json` on branch `handoff/agent-transfers` of the private `suraj-singh12/sentriface-research-assets` repository. Use it only when its `status` is `READY`. With an authenticated GitHub CLI on the PC:
 
    ```
-   gh run download 52147990276 -R suraj-singh12/sentriface-live -n final-kit-windows-latest-279561e4261f48a86a5da748a4e0eabd65a3112f -D C:\SentriFace-Kit
+   gh api "repos/suraj-singh12/sentriface-research-assets/contents/records/live-windows-ready.json?ref=handoff/agent-transfers" -H "Accept: application/vnd.github.raw"
+   gh run download RUN_ID -R suraj-singh12/sentriface-live -n ARTIFACT_NAME -D C:\SentriFace-Kit
    ```
 
-   This works the same in CMD, Windows PowerShell and PowerShell 7, and leaves `SentriFace-Live-Qualification-Kit-Windows-x64.zip` and its `.sha256` in `C:\SentriFace-Kit`. If the artifact has expired or the CLI has no access, use the same two files from the private `sentriface-research-assets` draft release once they have been transferred there; that transfer is coordinated separately. The owner does not need to copy anything.
+   Replace `RUN_ID` and `ARTIFACT_NAME` with `kit.workflowRunId` and `kit.artifactName` from the record. The download works the same in CMD, Windows PowerShell and PowerShell 7. It leaves `SentriFace-Live-Qualification-Kit-Windows-x64.zip` and its `.sha256` in `C:\SentriFace-Kit`. Check the ZIP's SHA-256 against `kit.sha256` in the record; the command below checks it against the `.sha256` file. If the record says `BLOCKED` or `PREPARING`, or the artifact has expired (`kit.artifactExpires`), do not start and do not use an older kit. The owner does not need to copy anything.
 2. **Screen lock (optional, the owner's choice).** If the PC locks the screen after a few minutes, set the screen lock and screen saver to a longer time for the whole run, about 26 hours (Settings → Personalisation → Lock screen → Screen saver). The kit never changes these settings. A lock is recorded and marks the stage BLOCKED; it is not bypassed.
 3. **Power and the remote session.** Keep the PC plugged in. The remote-desktop session may stay connected or be disconnected; a disconnection that locks the PC is recorded the same way.
 
@@ -22,7 +23,7 @@ $k='C:\SentriFace-Kit'; $z="$k\SentriFace-Live-Qualification-Kit-Windows-x64.zip
 
 Works in Windows PowerShell 5.1 and PowerShell 7 (it uses .NET directly for the checksum and the extraction), and the same way from CMD with `powershell -NoProfile -Command "…"`. What it does: checks the kit against its checksum, extracts it (only the first time), and starts **Windows Complete** in its own window on the desktop, exactly as if the file had been double-clicked. The first start downloads about 650 MB of pinned, checksum-verified components into the kit folder. No administrator rights are used.
 
-Expected kit: revision `279561e` (in `kit\manifest.json`), ZIP SHA-256 `ccc43648483dd3d9bb00882e8ef081765c62de970f80a9c8f4cd440fb404f3d9`. The launcher part (`Run-Full-Qualification.cmd --yes --detach`, with `--rehearsal` added) was verified on a hosted Windows runner (final-kit run 52147990276); the checksum and extraction part was tested with PowerShell 7, including a damaged ZIP being refused.
+Expected kit: the revision in `kit.revision` of the handoff record (also in `kit\manifest.json`). Both parts of the command, and these steps, were run unmodified on a hosted Windows runner by the `final-kit` job that built the kit (run ID in the record).
 
 ## Instructions for the agent
 

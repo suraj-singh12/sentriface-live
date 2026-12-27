@@ -49,6 +49,11 @@ test("Windows Complete runs every stage in order and ends with one verified ZIP"
   const html = fs.readFileSync(path.join(results, fs.readdirSync(results).find((x) => x.includes("-campaign-")), "export", "dashboard.html"), "utf8");
   for (const s of ["Stage-by-stage matrix", "Renderer comparison", "Hardware decoder evidence", "Camera capacity and recommendation", "Not verified by this run", "Revision and configuration"]) assert.match(html, new RegExp(s));
   assert.doesNotMatch(html, new RegExp(os.userInfo().username === "root" ? "\\/root\\/" : os.userInfo().username), "no personal paths");
+  // Audit L1 in the consolidated ZIP: every entry, every format (the fixture writes addresses into logs and records).
+  for (const e of readZip(fs.readFileSync(path.join(results, zip)))) {
+    const t = e.data.toString("latin1");
+    for (const leak of ["2001:db8", "fe80::1", "192.0.2.1"]) assert.ok(!t.includes(leak), `${leak} in ${e.name}`);
+  }
 });
 
 test("a stage that stops before measuring is retried once; a measured failure is never retried", () => {
@@ -211,4 +216,21 @@ test("the integrity stage finds the kit's binaries under the names its manifest 
   const bad = {};
   assert.equal(stageIntegrity({ root }, bad), false);
   assert.match(bad.detail.join("; "), /sentriface-live-probe.* does not match the kit manifest/);
+});
+
+test("a lock left from before a restart never blocks the next start, even if its process id is in use again", () => {
+  const results = tmp();
+  // The process id of a live process (this test), but written during an earlier boot.
+  const old = { pid: process.pid, boot: Math.round(Date.now() / 1000 - os.uptime()) - 86_400, title: "Windows Complete", at: Date.now() - 3_600_000 };
+  fs.writeFileSync(path.join(results, ".campaign.lock"), JSON.stringify(old));
+  fs.writeFileSync(path.join(results, ".qualify.lock"), JSON.stringify({ ...old, profile: "quick", session: path.join(results, "none") }));
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.ok(state(results).verification.ok);
+  // The same lock from this boot (a run still going) is respected.
+  const results2 = tmp();
+  fs.writeFileSync(path.join(results2, ".campaign.lock"), JSON.stringify({ ...old, boot: Math.round(Date.now() / 1000 - os.uptime()) }));
+  const busy = campaign(results2, ["--preset", "windows-complete", "--yes"]);
+  assert.notEqual(busy.status, 0);
+  assert.match(busy.stdout + busy.stderr, /already in progress/);
 });

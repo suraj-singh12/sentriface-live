@@ -9,7 +9,7 @@
 # stays constant. (Before: every sample was kept and the whole file was rewritten
 # every five seconds, which grows without bound over a day.) The JSON file holds
 # the header and the running counts and is complete up to the last batch.
-param([int]$Seconds = 10, [string]$Out = "windows-gpu-telemetry.json")
+param([int]$Seconds = 10, [string]$Out = "windows-gpu-telemetry.json", [int]$ParentPid = 0)
 $ErrorActionPreference = "Stop"
 $samplesFile = "$Out.samples.jsonl"
 $result = [ordered]@{ collectedAt = (Get-Date).ToUniversalTime().ToString("o"); seconds = $Seconds; available = $false; format = 2;
@@ -22,6 +22,8 @@ try {
   $deadline = (Get-Date).AddSeconds($Seconds)
   Save
   while ((Get-Date) -lt $deadline) {
+    # Never outlive the qualification engine (a crashed engine would otherwise leave it running for hours).
+    if ($ParentPid -and -not (Get-Process -Id $ParentPid -ErrorAction SilentlyContinue)) { break }
     $batch = [math]::Max(1, [math]::Min(5, [int][math]::Ceiling(($deadline - (Get-Date)).TotalSeconds)))
     $data = Get-Counter -Counter $counter -SampleInterval 1 -MaxSamples $batch -ErrorAction Stop
     $result.available = $true

@@ -9,6 +9,12 @@ function escape(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+// An IPv6 address: eight groups, or fewer with one "::", optionally with a zone (%name).
+// Not preceded or followed by characters that would make it part of a longer token.
+const H = "[0-9a-f]{1,4}";
+const IPV6 = new RegExp(
+  `(?<![0-9a-z_.:%-])(?:(?:${H}:){7}${H}|(?:${H}(?::${H}){0,6})?::(?:${H}(?::${H}){0,6})?(?:<address>)?)(?:%[0-9a-z_.-]+)?(?![0-9a-z_:-])`, "gi");
+
 export function sanitizer({ kitRoot = null, extra = [], user = undefined, host = undefined, home = undefined } = {}) {
   home = home ?? os.homedir();
   if (user === undefined) { try { user = os.userInfo().username; } catch { user = ""; } }
@@ -41,6 +47,9 @@ export function sanitizer({ kitRoot = null, extra = [], user = undefined, host =
     [/(authorization|password|passwd|secret|token)(["']?\s*[:=]\s*["']?)[^\s"',}]+/gi, "$1$2<redacted>"],
     // Non-loopback IPv4 and MAC addresses.
     [/(?<![\d.])(?!127\.)(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.])/g, "<address>"],
+    // Non-loopback IPv6 (audit L1): full, compressed, bracketed ("[2001:db8::1]:554"), scoped
+    // ("fe80::1%eth0") and IPv4-mapped forms. The IPv4 part of a mapped address is replaced above.
+    [IPV6, (m) => (/^(?:0{0,4}:){0,7}:?(?:0{0,4}:){0,6}0{0,3}1(?:%.*)?$/.test(m) && m.replace(/%.*$/, "").replace(/0/g, "").replace(/:+/g, ":") === ":1" ? m : "<address>")],
     [/\b[0-9a-f]{2}(?::[0-9a-f]{2}){5}\b/gi, "<mac>"],
     // Hardware serials and UUIDs.
     [/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi, "<uuid>"],

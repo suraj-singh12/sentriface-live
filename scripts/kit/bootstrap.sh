@@ -25,10 +25,16 @@ fail() {
 }
 
 # Only one setup at a time. A lock left by a closed window is taken over.
+# The lock names the process and its start time, so a process that got the same id after a
+# restart is not mistaken for a setup still running.
 LOCKF="$KIT/setup.lock"
-if [[ -f "$LOCKF" ]] && kill -0 "$(cat "$LOCKF" 2>/dev/null)" 2>/dev/null; then fail "The kit is already being set up in another window."; fi
+started() { ps -o lstart= -p "$1" 2>/dev/null | tr -s ' '; }
+if [[ -f "$LOCKF" ]]; then
+  read -r lpid lstart < "$LOCKF" || true
+  if [[ -n "${lpid:-}" ]] && kill -0 "$lpid" 2>/dev/null && { [[ -z "${lstart:-}" ]] || [[ "$(started "$lpid")" == "$lstart" ]]; }; then fail "The kit is already being set up in another window."; fi
+fi
 rm -rf "$LOCKF"
-echo $$ > "$LOCKF"
+echo "$$ $(started $$)" > "$LOCKF"
 trap 'rm -f "$LOCKF"' EXIT
 
 # macOS marks downloaded files as quarantined. Clear the mark for this folder only.

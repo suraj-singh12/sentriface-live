@@ -2,6 +2,18 @@
 
 Unreleased engineering history. There are no releases.
 
+## SL-A01b · final pre-physical pass · 27 December 2026
+
+### Fixed
+- Independent Linux audit L1: IPv6 addresses are now sanitized in every export (D-L45).
+- Independent Linux audit L2: checks no longer pass without measurement coverage (D-L46). This covers uninterrupted monitoring, lock surface counts, missing or failed configurations, missing tiles, suite errors, partial endurance runs and failed hardware runs.
+- A minute of an endurance run without any tile report was counted as video.
+- A lock left from before a restart could block the next start when its process id was reused. The decoder-telemetry sampler could outlive a crashed engine. Laboratory events grew without bound over 24 hours (D-L47).
+- The report's "went to sleep or locked" banner missed sleep gaps found by the whole-computer monitor.
+
+### Changed
+- The Codex handoff reads the current kit from the private machine-readable record `records/live-windows-ready.json`. The hosted final-kit job runs the handoff's exact steps.
+
 ## SL-A01b · unattended qualification · 27 December 2026
 
 ### Fixed (later the same day)

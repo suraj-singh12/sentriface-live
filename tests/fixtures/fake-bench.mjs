@@ -21,8 +21,11 @@ if (mode.endsWith("-once") && counter) {
 }
 fs.mkdirSync(o.out, { recursive: true });
 const progress = (e) => console.log(`@progress ${JSON.stringify(e)}`);
+// Synthetic addresses in the log and in every record: exports must never contain them (audit L1).
+const ADDRESSES = "lab camera rtsp://[2001:db8::1234]:8554/cam1 from fe80::1%eth0 and 192.0.2.1";
+console.log(ADDRESSES);
 const env = { platform: process.platform, arch: process.arch, release: "test", cpus: 4, cpuModel: "fixture", totalMemGiB: 8, node: process.version, ci: true, runner: null, container: false, gitRevision: null };
-const save = (name, data) => { fs.writeFileSync(path.join(o.out, `${name}.json`), JSON.stringify({ name, at: new Date().toISOString(), environment: env, labMode: o["lab-mode"] || "live", ...data })); progress({ type: "saved", name, ok: data.ok !== false }); };
+const save = (name, data) => { fs.writeFileSync(path.join(o.out, `${name}.json`), JSON.stringify({ name, at: new Date().toISOString(), environment: env, labMode: o["lab-mode"] || "live", peer: ADDRESSES, ...data })); progress({ type: "saved", name, ok: data.ok !== false }); };
 const bad = mode === "fail-measured";
 const tile = (fps = 25) => ({ deliveredFps: bad ? 15 : fps, deliveredRatio: bad ? 0.6 : 1, droppedPct: 0, intervalP50: 40, intervalP95: bad ? 120 : 45, intervalP99: 50, latencyP50: 60, latencyP95: 80, latencyP99: 90, stampMissPct: 0, gaps: 0, sourceFps: fps });
 const proc = { appTree: { cpuMean: 20, memMeanMiB: 380, memPeakMiB: 400 }, memoryBasis: "footprint", workers: { memMeanMiB: 12 }, byType: { Tab: { memMeanMiB: 90 } }, lab: { cpuMean: 50 } };
@@ -43,7 +46,7 @@ if (suite === "quick") {
   for (const [n, p] of [[1, "720p25"], [2, "720p25"], [4, "720p25"], [1, "1080p25"], [4, "1080p25"]]) scenario(`quick-${n}x${p}`, n, p, { timing: { lockToHiddenMs: 40, canvasesWhileLocked: 0 }, fullscreen: { tiles: { cam1: tile() } } });
   save("quick-recovery", { ok: true, lock: { lockToHiddenMs: 35, canvasesWhileLocked: 0 }, interrupt5s: { recoveryAfterSourceMs: 2500 }, workerKill: { recoveryMs: 1800 }, end });
 } else if (suite === "matrix") {
-  for (const [n, p] of [[1, "720p25"], [4, "1080p25"]]) scenario(`matrix-${n}x${p}-r1`, n, p);
+  for (const [n, p] of [[1, "720p25"], [4, "720p25"], [4, "1080p25"], [2, "720p25"], [1, "1080p25"], [2, "1080p25"], [1, "720p30"], [4, "720p15"], [2, "1080p30"]]) scenario(`matrix-${n}x${p}-r1`, n, p, { timing: { lockToHiddenMs: 30, canvasesWhileLocked: 0 } });
 } else if (suite === "hardware") {
   for (const c of ["h264", "h265"]) scenario(`hw-1x1080p25-${c}`, 1, "1080p25", { codec: c, diagnostics: { decoderPreference: "prefer-hardware" } });
 } else if (suite === "faults") {

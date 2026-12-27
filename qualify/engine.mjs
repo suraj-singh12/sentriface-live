@@ -71,10 +71,20 @@ function pidAlive(pid) {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; }
 }
 
+// When this computer last started (seconds). A lock written before a restart is stale even if
+// another program now has the same process id (common after a restart), so resume works.
+export function bootTime() {
+  return Math.round(Date.now() / 1000 - os.uptime());
+}
+export function lockHolderAlive(lock) {
+  if (!lock || !Number.isFinite(lock.pid) || !pidAlive(lock.pid)) return false;
+  return !Number.isFinite(lock.boot) || Math.abs(lock.boot - bootTime()) < 120;
+}
+
 export function readLock() {
   try {
     const lock = JSON.parse(fs.readFileSync(LOCK, "utf8"));
-    return { ...lock, alive: pidAlive(lock.pid) };
+    return { ...lock, alive: lockHolderAlive(lock) };
   } catch { return null; }
 }
 
@@ -163,7 +173,7 @@ export async function checkComputer({ gpu = true } = {}) {
 // console that runs this engine, and everything under it, is never included.
 export function ownedProcesses() {
   const root = ROOT.toLowerCase();
-  const names = /(electron|sentriface-live-camera|sentriface-live-probe|mediamtx|ffmpeg|generator\.mjs|bench[\\/]run\.mjs|lab[\\/]lab\.mjs)/i;
+  const names = /(electron|sentriface-live-camera|sentriface-live-probe|mediamtx|ffmpeg|generator\.mjs|bench[\\/]run\.mjs|lab[\\/]lab\.mjs|windows-(gpu-telemetry|system-monitor|stay-awake)\.ps1)/i;
   let rows = [];
   try {
     if (process.platform === "win32") {
@@ -246,13 +256,16 @@ export async function run(profile, { webgl = false, simulate = null, only = null
   const dir = path.join(RESULTS, `${stamp}-${profile}`);
   fs.mkdirSync(path.join(dir, "raw"), { recursive: true });
   fs.mkdirSync(path.join(dir, "logs"), { recursive: true });
-  fs.writeFileSync(LOCK, JSON.stringify({ pid: process.pid, profile, session: dir, startedAt: Date.now() }));
+  fs.writeFileSync(LOCK, JSON.stringify({ pid: process.pid, boot: bootTime(), profile, session: dir, startedAt: Date.now() }));
   onSession?.(dir);
   const steps = stepsFor(profile, { webgl }).filter((st) => !only || only.includes(st.id)).map((st) => (rehearsal ? rehearsalStep(st) : st));
   const endurance = profile === "hour" || profile === "day";
   const session = { kind: "sentriface-live-owner-qualification", schema: 1, profile, title: PROFILES[profile].title, status: "running", reviewed: false,
     revision: revision(), startedAt: new Date().toISOString(), estimateS: steps.reduce((a, st) => a + st.estimateS, 0), options: { webgl, only, rehearsal, label }, steps: steps.map((s) => ({ id: s.id, label: s.label, estimateS: s.estimateS, status: "pending" })) };
   if (label) session.title = `${session.title} · ${label}`;
+  // What watched for sleep and screen locks during this run (audit L2): the console's power
+  // monitor when the console started the run, and the whole-computer monitor (below).
+  session.monitoring = { console: Boolean(process.env.SFL_CONSOLE_PID) && JSON_OUT, system: true };
   const save = () => fs.writeFileSync(path.join(dir, "session.json"), JSON.stringify(session, null, 1));
   save();
   emit({ type: "session", dir, profile, title: session.title, estimateS: session.estimateS, steps: session.steps });
@@ -313,7 +326,7 @@ function runStep(step, out, simulate) {
     if (step.telemetry && process.platform === "win32") {
       // Runs for the whole step (it writes its file after every few samples) and is stopped with it.
       telemetry = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(ROOT, "scripts", "windows-gpu-telemetry.ps1"),
-        "-Seconds", String(Math.min(step.estimateS * 4 + 600, 90_000)), "-Out", path.join(current.dir, "raw", `${step.id}-windows-gpu-telemetry.json`)], { stdio: "ignore", windowsHide: true, env: winPsEnv() });
+        "-Seconds", String(Math.min(step.estimateS * 4 + 600, 90_000)), "-Out", path.join(current.dir, "raw", `${step.id}-windows-gpu-telemetry.json`), "-ParentPid", String(process.pid)], { stdio: "ignore", windowsHide: true, env: winPsEnv() });
     }
     let buf = "";
     child.stdout.on("data", (c) => {
@@ -500,7 +513,10 @@ export function finalize(dir) {
   const computer = fs.existsSync(path.join(dir, "raw", "computer.json")) ? JSON.parse(fs.readFileSync(path.join(dir, "raw", "computer.json"), "utf8")) : { facts: {}, items: [] };
   const { records, telemetry } = readRecords(path.join(dir, "raw"));
   const facts = computer.facts || {};
-  const evaluation = evaluate(records, { platform: facts.platform, arch: facts.arch, cpuModel: facts.cpuModel || "", profile: session.profile, telemetry, powerEvents: session.powerEvents || [] });
+  const systemSamplesForCoverage = readSystemFile(path.join(dir, "raw", "system.jsonl")).filter((x) => x.type === "sample").length;
+  const evaluation = evaluate(records, { platform: facts.platform, arch: facts.arch, cpuModel: facts.cpuModel || "", profile: session.profile, telemetry, powerEvents: session.powerEvents || [],
+    monitoring: { console: Boolean(session.monitoring?.console), systemSamples: session.monitoring?.system ? systemSamplesForCoverage : 0 },
+    plannedSteps: (session.steps || []).map((st) => st.id) });
   // results.json keeps the telemetry summary; the samples stay in the exported telemetry files.
   const telemetrySummary = telemetry ? { ...telemetry, samples: undefined } : null;
   if (session.status === "blocked") evaluation.verdict = "BLOCKED";

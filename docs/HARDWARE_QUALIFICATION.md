@@ -41,6 +41,17 @@ Unchanged from SL-A01a. The overall verdict is PASS only when every mandatory ta
 | Hardware decoding | Per codec: frames decode under the hardware-only preference **and** the GPU Video Decode counters of SentriFace Live's own GPU process are active during that codec's measurement (Windows). Decoding under the preference alone is inconclusive (PARTIAL). macOS has no decoder telemetry without administrator rights, so the kit reports it as unverified and adds the IOKit observation of D-L32 (not proof); H.264 without any hardware decoder is FAIL, H.265 UNSUPPORTED |
 | H.265 | decodes, or the H.264 guidance is shown (UNSUPPORTED is an accepted outcome, not a pass) |
 
+## How each result state is decided (D-L46)
+
+| State | Meaning | Examples |
+|---|---|---|
+| PASS | Measured, and within the target | Lock timing and surface count both measured, ≤ 100 ms and 0 surfaces |
+| FAIL | Measured, and outside the target | A configuration that never streamed; a camera without a tile report; a minute without video |
+| PARTIAL | Measured in part, or inconclusive | A planned configuration missing; an endurance run without its final record; hardware decoding without telemetry |
+| NOT TESTED | No measurement | No sleep or lock monitoring; a lock timing without its surface count |
+| BLOCKED | Could not run, or an observed interruption invalidates it | Sleep or a screen lock during the test |
+| UNSUPPORTED | The computer cannot do it, as shown by its own decoder probe | H.265 without a hardware decoder |
+
 ## Apple M3 status (owner runs, 27 December 2026)
 
 Quick and Full: every measured target met, including memory (362.8 MiB) and 4 × 1080p smoothness. One hour: no lost frames, stall or crash; mixed workload, PARTIAL. Hardware decoding: PARTIAL by design. Open: the cause of the H.265 stamp misses. Details: [M3 analysis](https://github.com/suraj-singh12/sentriface-live/blob/evidence/sl-a01b-prep/evidence/sl-a01b-prep/m3-owner-2026-12-27/README.md).

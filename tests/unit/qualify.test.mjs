@@ -10,7 +10,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { crc32, zipBuffers } from "../../qualify/zip.mjs";
-import { sanitizer } from "../../qualify/sanitize.mjs";
+import { sanitizeJson, sanitizer } from "../../qualify/sanitize.mjs";
 import { evaluate, capacityGroups } from "../../qualify/acceptance.mjs";
 import { PROFILES, estimateSeconds, stepsFor } from "../../qualify/profiles.mjs";
 
@@ -71,7 +71,8 @@ test("the sanitizer removes personal paths, names, credentials and addresses", (
 });
 
 const tile = (o = {}) => ({ deliveredFps: 25, sourceFps: 25, deliveredRatio: 1, droppedPct: 0, intervalP50: 40, intervalP95: 45, intervalP99: 50, latencyP50: 60, latencyP95: 80, latencyP99: 90, stampMissPct: 0, ...o });
-const rec = (name, cams, preset, tiles, extra = {}) => ({ name, cams, preset, codec: "h264", labMode: "live", environment: {}, grid: { tiles: Object.fromEntries(tiles.map((t, i) => [`cam${i + 1}`, t])),
+// One tile report per camera, as the bench writes them: the given tiles, repeated to fill the count.
+const rec = (name, cams, preset, tiles, extra = {}) => ({ name, cams, preset, codec: "h264", labMode: "live", environment: {}, grid: { tiles: Object.fromEntries(Array.from({ length: cams }, (_, i) => [`cam${i + 1}`, tiles[i % tiles.length]])),
   processes: { appTree: { memMeanMiB: 500, cpuMean: 20 }, workers: { memMeanMiB: 10 }, lab: { cpuMean: 50 }, memoryBasis: "footprint", byType: {} } },
   timing: { lockToHiddenMs: 30, canvasesWhileLocked: 0 }, end: { shutdownMs: 200, survivingProcesses: 0, exit: { code: 0 } }, ...extra });
 
@@ -214,8 +215,9 @@ test("a second run refuses to start while one is running", () => {
 // Regression (SL-A01b final correction): decoding with prefer-hardware alone was
 // reported as a hardware-decoding PASS, and the overall verdict could be PASS
 // with that evidence missing.
-const hwRec = (codec, from, to, { ok = true, gpuPids = [500], preference = "prefer-hardware" } = {}) => ({
-  name: `hw-1x1080p25-${codec}`, codec, cams: 1, preset: "1080p25", environment: {}, ok, diagnostics: { decoderPreference: preference },
+const hwRec = (codec, from, to, { ok = true, gpuPids = [500], preference = "prefer-hardware", advertised = undefined } = {}) => ({
+  name: `hw-1x1080p25-${codec}`, codec, cams: 1, preset: "1080p25", environment: {}, ok,
+  diagnostics: { decoderPreference: preference, ...(advertised === undefined ? {} : { decoderSupport: { [codec === "h264" ? "h264-high-1080p" : "h265-main"]: { "prefer-hardware": advertised } } }) },
   grid: ok ? { tiles: { cam1: tile() }, window: { from, to }, gpuPids, appPids: [400, ...gpuPids], processes: { appTree: {}, workers: {}, byType: {} } } : undefined,
 });
 const telemetry = (samples) => ({ files: 1, available: true, samples });
@@ -249,10 +251,15 @@ test("decoder telemetry from SentriFace Live's own GPU process during the window
 });
 
 test("no hardware decoder: H.264 fails the baseline, H.265 is unsupported", () => {
-  const recs = [hwRec("h264", 0, 1, { ok: false }), hwRec("h265", 0, 1, { ok: false })];
+  const recs = [hwRec("h264", 0, 1, { ok: false, advertised: false }), hwRec("h265", 0, 1, { ok: false, advertised: false })];
   const ev = evaluate(recs, { platform: "win32", arch: "x64" });
   assert.equal(ev.checks.find((c) => c.id === "hw-h264").state, "FAIL");
   assert.equal(ev.checks.find((c) => c.id === "hw-h265").state, "UNSUPPORTED");
+  // A run that did not stream although a decoder was advertised, or without the probe, is not a decoder verdict.
+  for (const advertised of [true, undefined]) {
+    const e = evaluate([hwRec("h264", 0, 1, { ok: false, advertised })], { platform: "win32", arch: "x64" });
+    assert.equal(e.checks.find((c) => c.id === "hw-h264").state, "PARTIAL", String(advertised));
+  }
 });
 
 test("the overall verdict is never PASS while mandatory evidence is missing or inconclusive", () => {
@@ -269,13 +276,17 @@ test("the overall verdict is never PASS while mandatory evidence is missing or i
     { name: "codec-h265-main-retina", engine: "retina", environment: {}, decoded: false, state: "unsupported" },
     hwRec("h264", 1000, 11000),
   ];
-  const mac = evaluate(all, { platform: "darwin", arch: "arm64", cpuModel: "Apple M3" });
+  const mac = evaluate(all, { platform: "darwin", arch: "arm64", cpuModel: "Apple M3", monitoring: { console: true } });
   assert.equal(mac.checks.find((c) => c.id === "hw-h264").state, "PARTIAL");
   assert.equal(mac.verdict, "PARTIAL");
   assert.deepEqual(mac.incomplete.map((c) => c.id), ["hw-h264"]);
   // With credible telemetry on Windows the same evidence set is a PASS.
-  const win = evaluate(all, { platform: "win32", arch: "x64", telemetry: telemetry([{ at: 6000, pid: 500, value: 12 }]) });
+  const win = evaluate(all, { platform: "win32", arch: "x64", telemetry: telemetry([{ at: 6000, pid: 500, value: 12 }]), monitoring: { console: true } });
   assert.equal(win.verdict, "PASS", JSON.stringify(win.incomplete));
+  // The same evidence without any sleep or lock monitoring is not a PASS (audit L2).
+  const unwatched = evaluate(all, { platform: "win32", arch: "x64", telemetry: telemetry([{ at: 6000, pid: 500, value: 12 }]) });
+  assert.equal(unwatched.checks.find((c) => c.id === "uninterrupted").state, "NOT TESTED");
+  assert.equal(unwatched.verdict, "PARTIAL");
 });
 
 // Regression (SL-A01b final audit): a short user name was replaced inside words, which
@@ -347,4 +358,101 @@ test("a macOS decoder-connection observation is reported but never turns into a 
   const c = evaluate([r], { platform: "darwin", arch: "arm64", cpuModel: "Apple M3" }).checks.find((x) => x.id === "hw-h265");
   assert.equal(c.state, "PARTIAL");
   assert.match(c.detail, /Observation, not proof: decoder driver connections \(AppleAVDUserClient\)/);
+});
+
+
+// ---------------------------------------------------------------- independent Linux audit (27 Dec 2026)
+
+test("L1: IPv6 addresses are replaced in every form, loopback and lookalikes are kept", () => {
+  const clean = sanitizer({ kitRoot: "/kit", user: "zed", host: "box", home: "/home/zed" });
+  const cases = {
+    "peer 2001:db8::1234 left": "peer <address> left",
+    "rtsp://[2001:db8::1234]:8554/cam1": "rtsp://[<address>]:8554/cam1",
+    "2001:0db8:0000:0000:0000:ff00:0042:8329.": "<address>.",
+    "link fe80::1%eth0 and fe80::abcd:1%12": "link <address> and <address>",
+    "mapped ::ffff:192.0.2.1": "mapped ::ffff:<address>",
+    "unique fd00::1": "unique <address>",
+    "192.0.2.1 and 2001:db8::1234": "<address> and <address>",
+  };
+  for (const [input, want] of Object.entries(cases)) assert.equal(clean(input), want, input);
+  for (const keep of ["::1", "[::1]:80", "0:0:0:0:0:0:0:1", "17:58:39.992Z", "2026-12-27T17:58:40Z", "std::string", "10.0.26100.1150"]) assert.equal(clean(keep), keep, keep);
+  assert.equal(clean("aa:bb:cc:dd:ee:ff"), "<mac>");
+  assert.deepEqual(sanitizeJson({ peers: ["2001:db8::1", "fe80::2%en0"], ok: 1 }, clean), { peers: ["<address>", "<address>"], ok: 1 });
+});
+
+test("L1: no IPv6 or IPv4 address survives in any exported file or the results ZIP", async () => {
+  const results = fs.mkdtempSync(path.join(os.tmpdir(), "sfl-l1-"));
+  const dir = path.join(results, "2026-12-27T10-00-00-quick");
+  fs.mkdirSync(path.join(dir, "raw", "quick"), { recursive: true });
+  fs.mkdirSync(path.join(dir, "logs"), { recursive: true });
+  const addr = "camera 2001:db8::1234 via [fe80::1%eth0]:554 and 192.0.2.1";
+  fs.writeFileSync(path.join(dir, "session.json"), JSON.stringify({ profile: "quick", title: "Quick", status: "completed", revision: "test", steps: [{ id: "quick", status: "completed" }], note: addr }));
+  fs.writeFileSync(path.join(dir, "raw", "computer.json"), JSON.stringify({ facts: { platform: "win32", arch: "x64", adapter: addr }, items: [] }));
+  fs.writeFileSync(path.join(dir, "raw", "quick", "quick-1x720p25.json"), JSON.stringify({ ...rec("quick-1x720p25", 1, "720p25", [tile()]), peer: addr }));
+  fs.writeFileSync(path.join(dir, "raw", "system.jsonl"), JSON.stringify({ type: "event", kind: "display-change", wall: 1, displays: addr }) + "\n");
+  fs.writeFileSync(path.join(dir, "logs", "quick.log"), `${addr}\n`);
+  const out = engine(["finalize", "--session", dir], { SFL_RESULTS_DIR: results });
+  assert.equal(out.status, 0, out.stderr);
+  const { readZip } = await import("../../qualify/zip.mjs");
+  const zip = fs.readdirSync(results).find((f) => f.endsWith(".zip"));
+  const texts = [...listAll(path.join(dir, "export")).map((f) => fs.readFileSync(f, "latin1")), ...readZip(fs.readFileSync(path.join(results, zip))).map((e) => e.data.toString("latin1"))];
+  for (const t of texts) for (const leak of ["2001:db8", "fe80::1", "192.0.2.1"]) assert.ok(!t.includes(leak), `${leak} survived`);
+  assert.ok(texts.some((t) => t.includes("<address>")), "addresses were replaced, not dropped");
+});
+
+function listAll(d) { return fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? listAll(path.join(d, e.name)) : [path.join(d, e.name)])); }
+
+test("L2: no sleep or lock events is a PASS only when monitoring was active and locks are reported", () => {
+  const recs = [rec("quick-1x720p25", 1, "720p25", [tile()])];
+  const state = (o) => evaluate(recs, o).checks.find((c) => c.id === "uninterrupted");
+  assert.equal(state({ platform: "linux", arch: "x64" }).state, "NOT TESTED", "absent monitoring (audit case)");
+  assert.equal(state({ platform: "win32", arch: "x64", powerEvents: [] }).state, "NOT TESTED", "an empty list without a monitor is absent, not clean");
+  assert.equal(state({ platform: "win32", arch: "x64", monitoring: { console: true } }).state, "PASS", "monitored and empty");
+  assert.equal(state({ platform: "win32", arch: "x64", monitoring: { systemSamples: 40 } }).state, "NOT TESTED", "sleep watched, locks not");
+  assert.equal(state({ platform: "linux", arch: "x64", monitoring: { console: true, systemSamples: 40 } }).state, "NOT TESTED", "Linux does not report locks");
+  const watched = [{ ...recs[0], grid: { ...recs[0].grid, hostEvents: [] } }];
+  assert.equal(evaluate(watched, { platform: "darwin", arch: "arm64" }).checks.find((c) => c.id === "uninterrupted").state, "PASS", "SentriFace Live's own monitor");
+  assert.equal(state({ platform: "linux", arch: "x64", powerEvents: [{ kind: "lock-screen", at: "2026-12-27T10:00:00Z" }] }).state, "BLOCKED", "an observed interruption always blocks");
+  assert.equal(state({ platform: "win32", arch: "x64", monitoring: { systemSamples: 5 }, powerEvents: [{ kind: "suspend-gap", at: "2026-12-27T10:00:00Z" }] }).state, "BLOCKED");
+});
+
+test("L2: a lock timing without its surface count is not a pass; counts and timings are both judged", () => {
+  const lock = (timing) => evaluate([rec("quick-4x720p25", 4, "720p25", [tile()], { timing })], { platform: "linux", arch: "x64" }).checks.find((c) => c.id === "lock");
+  assert.equal(lock({ lockToHiddenMs: 20 }).state, "NOT TESTED", "audit case: canvasesWhileLocked omitted");
+  assert.match(lock({ lockToHiddenMs: 20 }).detail, /without a surface count/);
+  assert.equal(lock({ lockToHiddenMs: 20, canvasesWhileLocked: 0 }).state, "PASS");
+  assert.equal(lock({ lockToHiddenMs: 20, canvasesWhileLocked: 1 }).state, "FAIL");
+  assert.equal(lock({ lockToHiddenMs: 150 }).state, "FAIL", "a measured slow lock fails even without its count");
+  const mixed = evaluate([rec("quick-4x720p25", 4, "720p25", [tile()], { timing: { lockToHiddenMs: 20, canvasesWhileLocked: 0 } }), rec("quick-2x720p25", 2, "720p25", [tile()], { timing: { lockToHiddenMs: 25 } })], { platform: "linux", arch: "x64" });
+  assert.equal(mixed.checks.find((c) => c.id === "lock").state, "PARTIAL");
+});
+
+test("L2 equivalents: missing configurations, failed streams, missing tiles and suite errors never pass silently", () => {
+  const quick = ["1x720p25", "2x720p25", "4x720p25", "1x1080p25", "4x1080p25"];
+  const all = quick.map((k) => { const [n, p] = k.split("x"); return rec(`quick-${k}`, Number(n), p, [tile()]); });
+  const ev = (recs) => evaluate(recs, { platform: "win32", arch: "x64", plannedSteps: ["quick"], monitoring: { console: true } });
+  const get = (e, id) => e.checks.find((c) => c.id === id);
+  assert.equal(get(ev(all), "delivery").state, "PASS");
+  const missing = ev(all.slice(0, 4));
+  assert.equal(get(missing, "delivery").state, "PARTIAL", "4 × 1080p planned but never measured");
+  assert.match(get(missing, "delivery").detail, /Not measured: 4 × 1080p25/);
+  assert.equal(get(missing, "interval").state, "PARTIAL");
+  const failed = ev([...all.slice(0, 4), { name: "quick-4x1080p25", cams: 4, preset: "1080p25", codec: "h264", environment: {}, ok: false, stream: { ok: false } }]);
+  assert.equal(get(failed, "delivery").state, "FAIL", "a configuration that never streamed fails");
+  assert.match(get(failed, "delivery").detail, /never streamed/);
+  const threeTiles = { ...all[4], grid: { ...all[4].grid, tiles: { cam1: tile(), cam2: tile(), cam3: tile() } } };
+  const tiles = ev([...all.slice(0, 4), threeTiles]);
+  assert.equal(get(tiles, "delivery").state, "FAIL", "a camera without a tile report delivered nothing");
+  const crashed = ev([...all, { name: "suite-error-suiteQuick", environment: {}, ok: false, error: "x" }]);
+  assert.equal(get(crashed, "orphans").state, "PARTIAL", "launches without a shutdown record are unaccounted for");
+  assert.equal(get(crashed, "shutdown").state, "PARTIAL");
+  // Endurance: an interrupted run without its final record is judged on its minutes, never passed.
+  const partial = { name: "stability-4x1080p25-60min", environment: {}, ok: false, partial: true, windows: Array.from({ length: 20 }, (_, i) => ({ minute: i + 1, minDeliveredFps: 25, workersMemMiB: 10 })), workerGrowth: { growthPct: 0 } };
+  const p = evaluate([partial], { platform: "win32", arch: "x64" });
+  assert.equal(get(p, "stalls").state, "PARTIAL");
+  assert.equal(get(p, "worker-growth").state, "PARTIAL");
+  const dark = { ...partial, windows: partial.windows.map((w, i) => (i === 5 ? { ...w, minDeliveredFps: 0 } : w)) };
+  assert.equal(get(evaluate([dark], { platform: "win32", arch: "x64" }), "stalls").state, "FAIL");
+  const noMem = { ...partial, diagnostics: { minutesWithoutVideo: 0, stallsOver2s: 0 }, workerGrowth: null };
+  assert.equal(get(evaluate([noMem], { platform: "win32", arch: "x64" }), "worker-growth").state, "NOT TESTED", "missing figures are not an interruption");
 });

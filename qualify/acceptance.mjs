@@ -19,7 +19,10 @@ export function recordMetrics(r) {
   return {
     name: r.name, ok: r.ok !== false && Boolean(g), cams: r.cams, preset: r.preset, codec: r.codec || "h264", labMode: r.labMode || "live",
     presentation: r.presentation || "immediate", substream: Boolean(r.substream), fps,
-    deliveredRatio: worst(g, "deliveredRatio", Math.min), deliveredFps: worst(g, "deliveredFps", Math.min), droppedPct: worst(g, "droppedPct"),
+    // A camera of the scenario with no tile report delivered nothing measurable: zero, not ignored.
+    tilesMissing: g && r.cams ? Math.max(0, r.cams - tilesOf(g).length) : 0,
+    deliveredRatio: g && r.cams && tilesOf(g).length < r.cams ? 0 : worst(g, "deliveredRatio", Math.min),
+    deliveredFps: g && r.cams && tilesOf(g).length < r.cams ? 0 : worst(g, "deliveredFps", Math.min), droppedPct: worst(g, "droppedPct"),
     intervalP50: worst(g, "intervalP50"), intervalP95: worst(g, "intervalP95"), intervalP99: worst(g, "intervalP99"), intervalLimit: fps ? round(LIMITS.intervalFactor * 1000 / fps) : null,
     latencyP50: worst(g, "latencyP50"), latencyP95: worst(g, "latencyP95"), latencyP99: worst(g, "latencyP99"), stampMissPct: worst(g, "stampMissPct"),
     firstFrameMs: r.stream?.sessionToFirstFrameMs ? Math.max(...Object.values(r.stream.sessionToFirstFrameMs)) : null,
@@ -46,7 +49,18 @@ function stateFor(values, pass) {
 export function capacityGroups(records) {
   const groups = new Map();
   for (const r of records) {
-    if (!r.grid || !/^(quick|matrix)-/.test(r.name)) continue;
+    if (!/^(quick|matrix)-/.test(r.name) || r.name === "quick-recovery") continue;
+    // A scenario that never streamed is a measured failure of that configuration, not a
+    // missing record (audit L2 review): it used to be skipped, so the others could pass alone.
+    if (!r.grid) {
+      if (r.ok !== false || !r.preset || !r.cams) continue;
+      const failed = { name: r.name, cams: r.cams, preset: r.preset, codec: r.codec || "h264", substream: Boolean(r.substream), labMode: r.labMode || "live", deliveredRatio: 0, deliveredFps: 0, intervalP95: null, latencyP95: null, streamFailed: true };
+      if (failed.codec !== "h264" || failed.substream || failed.labMode !== "live") continue;
+      const key = `${failed.cams}x${failed.preset}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(failed);
+      continue;
+    }
     const m = recordMetrics(r);
     if (m.codec !== "h264" || m.substream || m.labMode !== "live") continue;
     const key = `${m.cams}x${m.preset}`;
@@ -73,6 +87,7 @@ export function capacityGroups(records) {
       firstFrameMs: med("firstFrameMs"), treeMemMiB: med("treeMemMiB"), treeWorkingSetMiB: med("treeWorkingSetMiB"), memoryBasis: runs[0].memoryBasis,
       rendererMemMiB: med("rendererMemMiB"), workersMemMiB: med("workersMemMiB"), treeCpu: med("treeCpu"), labCpu: med("labCpu"), gpuUtilizationPct: med("gpuUtilizationPct"),
       fullscreenFps: med("fullscreenFps"), stampMissPct: med("stampMissPct"), res,
+      streamFailures: runs.filter((m) => m.streamFailed).length, tilesMissing: runs.reduce((a, m) => a + (m.tilesMissing || 0), 0),
     });
   }
   return rows.sort((a, b) => a.load - b.load);
@@ -88,22 +103,54 @@ function worstState(states) {
   return "NOT TESTED";
 }
 
-export function evaluate(records, { platform, arch, cpuModel = "", profile = "quick", telemetry = null, powerEvents = [] } = {}) {
+// Configurations each planned step measures. A planned configuration without any record
+// leaves its check incomplete (PARTIAL), never silently out of the evaluation.
+export const EXPECTED_CONFIGS = {
+  quick: ["1x720p25", "2x720p25", "4x720p25", "1x1080p25", "4x1080p25"],
+  matrix: ["1x720p25", "4x720p25", "4x1080p25", "2x720p25", "1x1080p25", "2x1080p25", "1x720p30", "4x720p15", "2x1080p30"],
+};
+
+// Screen locks are reported only on macOS and Windows (Electron powerMonitor 'lock-screen').
+const LOCK_EVENTS = new Set(["darwin", "win32"]);
+
+export function evaluate(records, { platform, arch, cpuModel = "", profile = "quick", telemetry = null, powerEvents = [], monitoring = null, plannedSteps = null } = {}) {
   const checks = [];
   const capacity = capacityGroups(records);
+  const planned = new Set((plannedSteps || []).flatMap((id) => EXPECTED_CONFIGS[id] || []));
+  const measured = new Set(capacity.map((c) => c.key));
+  const notMeasured = [...planned].filter((k) => !measured.has(k));
+  // Delivery, smoothness and latency: worst state over the measured configurations, and at
+  // best PARTIAL when a planned configuration was not measured at all.
+  const covered = (state) => (notMeasured.length && (state === "PASS" || state === "NOT TESTED") ? "PARTIAL" : state);
+  const missingNote = notMeasured.length ? `Not measured: ${notMeasured.map((k) => k.replace("x", " × ")).join(", ")}.` : "";
+  const failedNote = (() => {
+    const f = capacity.filter((c) => c.streamFailures || c.tilesMissing);
+    return f.length ? `No video: ${f.map((c) => `${c.cams} × ${c.preset} (${c.streamFailures ? `${c.streamFailures} run${c.streamFailures > 1 ? "s" : ""} never streamed` : ""}${c.streamFailures && c.tilesMissing ? ", " : ""}${c.tilesMissing ? `${c.tilesMissing} camera${c.tilesMissing > 1 ? "s" : ""} without a tile report` : ""})`).join("; ")}.` : "";
+  })();
   const by = (prefix) => records.filter((r) => r.name?.startsWith(prefix));
 
   const perConfig = (key) => capacity.map((c) => `${c.cams} × ${c.preset}: ${c[key]}`).join("; ");
-  checks.push(check("delivery", "Delivered frames ≥ 95% of the source rate", worstState(capacity.map((c) => c.delivery)), capacity.length ? `${Math.min(...capacity.map((c) => c.deliveredRatio ?? 1)) * 100 | 0}% lowest` : null, "≥ 95%", perConfig("delivery")));
+  checks.push(check("delivery", "Delivered frames ≥ 95% of the source rate", covered(worstState(capacity.map((c) => c.delivery))), capacity.length ? `${Math.min(...capacity.map((c) => c.deliveredRatio ?? 1)) * 100 | 0}% lowest` : null, "≥ 95%", [perConfig("delivery"), failedNote, missingNote].filter(Boolean).join(" ")));
   const worstInterval = capacity.length ? capacity.reduce((a, c) => ((c.intervalP95 ?? 0) / c.intervalLimit > (a.intervalP95 ?? 0) / a.intervalLimit ? c : a)) : null;
-  checks.push(check("interval", "Frame interval p95 ≤ 1.5 × the frame period", worstState(capacity.map((c) => c.interval)), worstInterval ? `${worstInterval.intervalP95} ms at ${worstInterval.cams} × ${worstInterval.preset} (limit ${worstInterval.intervalLimit})` : null, "≤ 1.5 × period", capacity.map((c) => `${c.cams} × ${c.preset}: ${c.intervalP95} ms (limit ${c.intervalLimit})`).join("; ")));
-  checks.push(check("latency", "Source-to-render latency p95 ≤ 500 ms (synthetic, not glass-to-glass)", worstState(capacity.map((c) => c.latency)), capacity.length ? `${Math.max(...capacity.map((c) => c.latencyP95 ?? 0))} ms highest` : null, "≤ 500 ms", perConfig("latency")));
+  checks.push(check("interval", "Frame interval p95 ≤ 1.5 × the frame period", covered(worstState(capacity.map((c) => c.interval))), worstInterval ? `${worstInterval.intervalP95} ms at ${worstInterval.cams} × ${worstInterval.preset} (limit ${worstInterval.intervalLimit})` : null, "≤ 1.5 × period", [capacity.map((c) => `${c.cams} × ${c.preset}: ${c.intervalP95} ms (limit ${c.intervalLimit})`).join("; "), missingNote].filter(Boolean).join(" ")));
+  checks.push(check("latency", "Source-to-render latency p95 ≤ 500 ms (synthetic, not glass-to-glass)", covered(worstState(capacity.map((c) => c.latency))), capacity.length ? `${Math.max(...capacity.map((c) => c.latencyP95 ?? 0))} ms highest` : null, "≤ 500 ms", [perConfig("latency"), missingNote].filter(Boolean).join(" ")));
 
-  // Lock.
-  const lockValues = [...records.map((r) => r.timing?.lockToHiddenMs), ...by("faults").map((r) => r.lockCycles?.lockToHiddenMax), ...by("quick-recovery").map((r) => r.lock?.lockToHiddenMs)].filter(Number.isFinite);
-  const canvasesWhileLocked = [...records.map((r) => r.timing?.canvasesWhileLocked), ...by("faults").map((r) => r.lockCycles?.canvasesWhileLockedTotal), ...by("quick-recovery").map((r) => r.lock?.canvasesWhileLocked)].filter(Number.isFinite);
-  checks.push(check("lock", "Lock hides video within 100 ms", lockValues.length ? (Math.max(...lockValues) <= LIMITS.lockMs && canvasesWhileLocked.every((c) => c === 0) ? "PASS" : "FAIL") : "NOT TESTED",
-    lockValues.length ? `${round(Math.max(...lockValues))} ms worst of ${lockValues.length}` : null, "≤ 100 ms", canvasesWhileLocked.some((c) => c > 0) ? "Video surfaces remained while locked" : "No video surface remained while locked"));
+  // Lock. A lock timing counts only together with the number of video surfaces left while
+  // locked (audit L2): a timing without its surface count is a missing measurement.
+  const lockPairs = [
+    ...records.filter((r) => r.timing && "lockToHiddenMs" in r.timing).map((r) => ({ ms: r.timing.lockToHiddenMs, surfaces: r.timing.canvasesWhileLocked })),
+    ...by("faults").filter((r) => r.lockCycles).map((r) => ({ ms: r.lockCycles.lockToHiddenMax, surfaces: r.lockCycles.canvasesWhileLockedTotal })),
+    ...by("quick-recovery").filter((r) => r.lock).map((r) => ({ ms: r.lock.lockToHiddenMs, surfaces: r.lock.canvasesWhileLocked })),
+  ];
+  const lockComplete = lockPairs.filter((p) => Number.isFinite(p.ms) && Number.isFinite(p.surfaces));
+  const lockIncomplete = lockPairs.length - lockComplete.length;
+  const lockSlow = lockPairs.some((p) => Number.isFinite(p.ms) && p.ms > LIMITS.lockMs);
+  const lockShown = lockComplete.some((p) => p.surfaces > 0);
+  const lockMs = lockPairs.map((p) => p.ms).filter(Number.isFinite);
+  checks.push(check("lock", "Lock hides video within 100 ms", lockSlow || lockShown ? "FAIL" : !lockComplete.length ? "NOT TESTED" : lockIncomplete ? "PARTIAL" : "PASS",
+    lockMs.length ? `${round(Math.max(...lockMs))} ms worst of ${lockMs.length}` : null, "≤ 100 ms",
+    [lockShown ? "Video surfaces remained while locked." : lockComplete.length ? `No video surface remained while locked (${lockComplete.length} measured).` : "",
+      lockIncomplete ? `${lockIncomplete} lock timing${lockIncomplete > 1 ? "s" : ""} without a surface count: not measured.` : ""].filter(Boolean).join(" ")));
 
   // Reconnection.
   const rec = [];
@@ -120,10 +167,15 @@ export function evaluate(records, { platform, arch, cpuModel = "", profile = "qu
   const survivors = ends.reduce((a, e) => a + (e.survivingProcesses || 0), 0);
   const badExit = ends.filter((e) => e.exit && e.exit.code !== 0 && e.exit.code !== null).length;
   const crashRecovered = by("faults").map((r) => r.rendererCrash?.lockedAfterReload);
-  checks.push(check("orphans", "No host crash and no process left after quitting", !ends.length ? "NOT TESTED" : survivors || badExit || crashRecovered.includes(false) ? "FAIL" : "PASS",
-    `${survivors} left over, ${badExit} abnormal exits in ${ends.length} launches`, "0", crashRecovered.length ? `Forced renderer crash recovered behind the lock: ${crashRecovered.every(Boolean) ? "yes" : "no"}` : ""));
+  // A suite that stopped with an error has launches without a shutdown record: those launches
+  // are unaccounted for, so the check cannot pass on the others alone.
+  const suiteErrors = records.filter((r) => r.name?.startsWith("suite-error-")).length;
+  checks.push(check("orphans", "No host crash and no process left after quitting", !ends.length ? "NOT TESTED" : survivors || badExit || crashRecovered.includes(false) ? "FAIL" : suiteErrors ? "PARTIAL" : "PASS",
+    `${survivors} left over, ${badExit} abnormal exits in ${ends.length} launches`, "0", [crashRecovered.length ? `Forced renderer crash recovered behind the lock: ${crashRecovered.every(Boolean) ? "yes" : "no"}.` : "",
+      suiteErrors ? `${suiteErrors} step${suiteErrors > 1 ? "s" : ""} stopped with an error before a clean shutdown was recorded.` : ""].filter(Boolean).join(" ")));
   const shut = ends.map((e) => e.shutdownMs).filter(Number.isFinite);
-  checks.push(check("shutdown", "Quitting finishes within 5 s", shut.length ? (Math.max(...shut) <= LIMITS.shutdownMs ? "PASS" : "FAIL") : "NOT TESTED", shut.length ? `${Math.max(...shut)} ms slowest` : null, "≤ 5 s"));
+  checks.push(check("shutdown", "Quitting finishes within 5 s", shut.length ? (Math.max(...shut) > LIMITS.shutdownMs ? "FAIL" : suiteErrors ? "PARTIAL" : "PASS") : "NOT TESTED", shut.length ? `${Math.max(...shut)} ms slowest` : null, "≤ 5 s",
+    suiteErrors ? "Launches of the steps that stopped with an error have no shutdown measurement." : ""));
 
   // Endurance.
   const stab = records.filter((r) => r.name?.startsWith("stability-") && r.windows?.length).sort((a, b) => b.windows.length - a.windows.length)[0] || null;
@@ -133,7 +185,8 @@ export function evaluate(records, { platform, arch, cpuModel = "", profile = "qu
   // working set can hide rising private memory: if the private basis grew more than
   // 5%, a pass by definition is reported as PARTIAL, never as PASS.
   const priv = stab?.diagnostics?.workerPrivateGrowth?.growthPct;
-  let growthState = !stab ? "NOT TESTED" : !Number.isFinite(g) ? "BLOCKED" : minutes >= 60 ? (g <= LIMITS.workerGrowthPct ? "PASS" : "FAIL") : "PARTIAL";
+  // Missing worker figures are a missing measurement (NOT TESTED), not an interruption.
+  let growthState = !stab ? "NOT TESTED" : !Number.isFinite(g) ? "NOT TESTED" : minutes >= 60 ? (g <= LIMITS.workerGrowthPct ? "PASS" : "FAIL") : "PARTIAL";
   const disagree = growthState === "PASS" && Number.isFinite(priv) && priv > LIMITS.workerGrowthPct;
   if (disagree) growthState = "PARTIAL";
   const d = stab?.diagnostics;
@@ -143,9 +196,15 @@ export function evaluate(records, { platform, arch, cpuModel = "", profile = "qu
       d?.workerGrowthAfterWarmup ? `After warm-up (minutes 10–12 against the last 3): ${d.workerGrowthAfterWarmup.growthPct}%.` : "",
       Number.isFinite(priv) ? `Private memory: ${priv}%${d?.workerPrivateGrowthAfterWarmup ? ` (${d.workerPrivateGrowthAfterWarmup.growthPct}% after warm-up)` : ""}.` : "",
       d?.workerHeapGrowth ? `Live heap: ${d.workerHeapGrowth.growthPct}%${d.workerHeapGrowthAfterWarmup ? ` (${d.workerHeapGrowthAfterWarmup.growthPct}% after warm-up)` : ""}.` : "",
+      stab && !Number.isFinite(g) ? "Worker memory was not measured in the first or last minutes." : "",
       minutes && minutes < 60 ? "Shorter than one hour." : "", "Diagnostics are reported separately; the target uses the first three minutes."].filter(Boolean).join(" ")));
-  checks.push(check("stalls", "No unrecovered stall longer than 2 s during endurance", !stab ? "NOT TESTED" : stab.diagnostics ? (stab.diagnostics.minutesWithoutVideo > 0 ? "FAIL" : "PASS") : "BLOCKED",
-    stab?.diagnostics ? `${stab.diagnostics.stallsOver2s} stalls over 2 s, all recovered: ${stab.diagnostics.minutesWithoutVideo === 0 ? "yes" : "no"}` : null, "0 unrecovered"));
+  // A run cut short has minute windows but no end-of-run diagnostics: judge what was measured,
+  // and never PASS it (the rest of the run was not observed).
+  // 0 or null (a minute without tile reports in records before this rule) means no video.
+  const noVideo = stab ? stab.windows.filter((w) => w.minDeliveredFps === 0 || w.minDeliveredFps === null).length : 0;
+  checks.push(check("stalls", "No unrecovered stall longer than 2 s during endurance", !stab ? "NOT TESTED" : noVideo > 0 || stab.diagnostics?.minutesWithoutVideo > 0 ? "FAIL" : stab.diagnostics ? "PASS" : "PARTIAL",
+    stab?.diagnostics ? `${stab.diagnostics.stallsOver2s} stalls over 2 s, all recovered: ${stab.diagnostics.minutesWithoutVideo === 0 ? "yes" : "no"}` : stab ? `${noVideo} minutes without video in ${minutes} measured minutes` : null, "0 unrecovered",
+    stab && !stab.diagnostics ? "The endurance run ended before its final record; only the measured minutes are judged." : ""));
   const restarts = stab ? Object.values(stab.restarts || {}).reduce((a, b) => a + b, 0) : null;
   const longState = minutes < 1440 ? "NOT TESTED" : !(g <= LIMITS.workerGrowthPct && stab.diagnostics?.minutesWithoutVideo === 0) ? "FAIL" : Number.isFinite(priv) && priv > LIMITS.workerGrowthPct ? "PARTIAL" : "PASS";
   checks.push(check("long-growth", "24-hour run: worker memory growth ≤ 5%, no unrecovered stall", longState,
@@ -201,9 +260,22 @@ export function evaluate(records, { platform, arch, cpuModel = "", profile = "qu
   const breaks = [...(powerEvents || []), ...recorded].filter((e) => e.kind === "suspend" || e.kind === "lock-screen" || e.kind === "suspend-gap");
   const changes = recorded.filter((e) => /^display-|gpu-feature-change|child-process-gone/.test(e.kind));
   const what = (e) => (e.kind === "lock-screen" ? "locked" : "slept");
-  checks.push(check("uninterrupted", "The computer stayed awake and unlocked for the whole test", breaks.length ? "BLOCKED" : "PASS",
-    breaks.length ? `${what(breaks[0])} at ${String(breaks[0].at).slice(11, 19)} UTC${breaks.length > 1 ? ` (${breaks.length} interruptions)` : ""}` : "no sleep or lock recorded", "none",
+  // Monitoring coverage (audit L2). No events is a PASS only when something was watching: the
+  // console's power monitor, SentriFace Live's own monitor during measurement (records with a
+  // hostEvents list) or the whole-computer monitor (sleep gaps). Screen locks are reported on
+  // macOS and Windows only. Older sessions without coverage data are NOT TESTED.
+  const mon = monitoring || {};
+  const appWatched = records.some((r) => [r.grid, r.fullscreen, ...(r.windows || [])].some((w) => Array.isArray(w?.hostEvents)));
+  const sources = [mon.console ? "the qualification console" : "", appWatched ? "SentriFace Live during measurement" : "", mon.systemSamples > 0 ? "the whole-computer monitor (sleep only)" : ""].filter(Boolean);
+  const sleepWatched = sources.length > 0;
+  const lockWatched = (mon.console || appWatched) && LOCK_EVENTS.has(platform);
+  const uState = breaks.length ? "BLOCKED" : !sleepWatched ? "NOT TESTED" : !lockWatched ? "NOT TESTED" : "PASS";
+  checks.push(check("uninterrupted", "The computer stayed awake and unlocked for the whole test", uState,
+    breaks.length ? `${what(breaks[0])} at ${String(breaks[0].at).slice(11, 19)} UTC${breaks.length > 1 ? ` (${breaks.length} interruptions)` : ""}` : !sleepWatched ? "not monitored" : !lockWatched ? "screen locks not monitored" : "no sleep or lock recorded", "none",
     [breaks.length ? "Measurements around the interruption are not reliable. Run the test again with sleep and the screen lock turned off." : "",
+      !breaks.length && !sleepWatched ? "No sleep or lock monitoring was active for this test." : "",
+      !breaks.length && sleepWatched && !lockWatched ? `Sleep was monitored by ${sources.join(" and ")}; ${LOCK_EVENTS.has(platform) ? "screen locks were not" : "this platform does not report screen locks"}.` : "",
+      uState === "PASS" ? `Monitored by ${sources.join(", ")}.` : "",
       changes.length ? `Also recorded: ${[...new Set(changes.map((e) => e.kind))].join(", ")} (for example a remote-desktop connection or a graphics reset); see the timeline.` : ""].filter(Boolean).join(" ")));
 
   // Overall verdict. A FAIL anywhere fails. Otherwise every mandatory check must be
@@ -232,6 +304,14 @@ export function hardwareCheck(records, codec, telemetry, platform = null) {
   if (!rs.length) return { state: "PARTIAL", value: "inconclusive: not run with the hardware-only preference", detail: `The ${name} decoding runs used the default decoder choice, which may be software.` };
   const decoded = rs.filter((r) => r.ok !== false && r.grid);
   if (!decoded.length) {
+    // A run that did not stream is a decoder verdict only if the hardware-only probe in the
+    // same run refused that codec. Otherwise (decoder advertised, or probe not recorded) the
+    // run failed for another reason and proves nothing about the decoder.
+    const probe = rs.map((r) => r.diagnostics?.decoderSupport?.[codec === "h264" ? "h264-high-1080p" : "h265-main"]?.["prefer-hardware"]);
+    if (!probe.length || !probe.every((v) => v === false)) {
+      return { state: "PARTIAL", value: "inconclusive: the hardware-only run did not stream",
+        detail: probe.some((v) => v === true) ? `A hardware ${name} decoder was advertised, but no frames were decoded; the cause is in the run's log.` : `Decoder support was not recorded for that run.` };
+    }
     // H.264 is the baseline: no hardware H.264 decoder fails the target. H.265 is conditional.
     return codec === "h264"
       ? { state: "FAIL", value: "no hardware decoder accepted H.264 under the hardware-only preference", detail: "Video would be decoded in software on this computer." }
