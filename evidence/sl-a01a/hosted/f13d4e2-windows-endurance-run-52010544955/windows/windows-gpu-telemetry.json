@@ -1,0 +1,13 @@
+{
+  "collectedAt": "2026-12-26T21:23:28.3988522Z",
+  "seconds": 600,
+  "available": true,
+  "samples": [],
+  "adapters": [
+    {
+      "Name": "Microsoft Hyper-V Video",
+      "DriverVersion": "10.0.26100.1150",
+      "AdapterRAM": null
+    }
+  ]
+}

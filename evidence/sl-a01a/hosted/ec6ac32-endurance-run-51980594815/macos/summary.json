@@ -1,0 +1,19 @@
+{
+ "environment": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "release": "24.6.0",
+  "cpus": 3,
+  "cpuModel": "Apple M1 (Virtual)",
+  "totalMemGiB": 7,
+  "node": "v24.24.0",
+  "ci": true,
+  "runner": "macOS",
+  "container": false,
+  "gitRevision": "ec6ac320f9369a85affd49c5e7552c5dfa7ce7b5"
+ },
+ "suite": "stability",
+ "results": [
+  "stability-4x1080p25-60min"
+ ]
+}

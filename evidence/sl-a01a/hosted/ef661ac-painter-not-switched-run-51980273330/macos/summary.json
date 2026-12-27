@@ -1,0 +1,24 @@
+{
+ "environment": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "release": "24.6.0",
+  "cpus": 3,
+  "cpuModel": "Apple M1 (Virtual)",
+  "totalMemGiB": 7,
+  "node": "v24.24.0",
+  "ci": true,
+  "runner": "macOS",
+  "container": false,
+  "gitRevision": "ef661acffe89f5a20a9c7b298c74b4730c6a5c62"
+ },
+ "suite": "compare",
+ "results": [
+  "renderer-2d-4x1080p25-r1",
+  "renderer-2d-4x1080p25-r2",
+  "renderer-2d-4x1080p25-r3",
+  "renderer-webgl-4x1080p25-r1",
+  "renderer-webgl-4x1080p25-r2",
+  "renderer-webgl-4x1080p25-r3"
+ ]
+}

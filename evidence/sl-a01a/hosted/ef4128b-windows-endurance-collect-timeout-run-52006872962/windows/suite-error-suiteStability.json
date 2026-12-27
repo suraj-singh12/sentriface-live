@@ -1,0 +1,19 @@
+{
+ "name": "suite-error-suiteStability",
+ "at": "2026-12-26T20:54:38.380Z",
+ "environment": {
+  "platform": "win32",
+  "arch": "x64",
+  "release": "10.0.26100",
+  "cpus": 4,
+  "cpuModel": "AMD EPYC 7763 64-Core Processor                ",
+  "totalMemGiB": 16,
+  "node": "v24.24.0",
+  "ci": true,
+  "runner": "Windows",
+  "container": false,
+  "gitRevision": "ef4128b634083e4fc882438b8f87a3a3d11e913e"
+ },
+ "ok": false,
+ "error": "Error: timeout for collect\n    at Timeout._onTimeout (<checkout>/bench/driver.mjs:107:73)\n    at listOnTimeout (node:internal/timers:685:17)\n    at process.processTimers (node:internal/timers:618:7)"
+}

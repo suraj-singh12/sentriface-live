@@ -1,0 +1,180 @@
+{
+ "generatedAt": "2026-12-26T17:15:35.661Z",
+ "environment": {
+  "platform": "win32",
+  "arch": "x64",
+  "release": "10.0.26100",
+  "cpus": 4,
+  "cpuModel": "AMD EPYC 9V45 96-Core Processor                ",
+  "totalMemGiB": 16,
+  "node": "v24.24.0",
+  "ci": true,
+  "runner": "Windows",
+  "container": false,
+  "gitRevision": "ef661acffe89f5a20a9c7b298c74b4730c6a5c62"
+ },
+ "configs": {
+  "renderer-2d-4x1080p25": {
+   "reps": 3,
+   "engine": "retina",
+   "cams": 4,
+   "preset": "1080p25",
+   "codec": "avc1.640028",
+   "deliveredFpsMin": 24.9,
+   "sourceFps": 25,
+   "deliveredRatioMin": 1,
+   "droppedPctMax": 0,
+   "latencyP50": 101,
+   "latencyP95": 188,
+   "latencyP95Worst": 212,
+   "intervalP95": 64.6,
+   "intervalTargetMs": 40,
+   "workerToPaintP95": 120.7,
+   "treeCpu": 38.8,
+   "treeMemMiB": 248.5,
+   "treePeakMiB": 265.6,
+   "rendererCpu": 24,
+   "rendererMemMiB": 118.6,
+   "gpuCpu": 2.9,
+   "browserCpu": 9.5,
+   "workersCpu": 2.2,
+   "workersMemMiB": 51.3,
+   "labCpu": 138.5,
+   "memoryBasis": "private",
+   "firstFrameMs": 1765,
+   "readyToShowMs": 288,
+   "rendererReadyMs": 1333,
+   "lockToHiddenMs": null,
+   "unlockToVideoMs": null,
+   "layoutMs": 0,
+   "fullscreenEnterMs": null,
+   "fullscreenFps": null,
+   "shutdownMs": 287,
+   "survivors": 0,
+   "revisions": [
+    "ef661acffe89f5a20a9c7b298c74b4730c6a5c62"
+   ]
+  },
+  "renderer-webgl-4x1080p25": {
+   "reps": 3,
+   "engine": "retina",
+   "cams": 4,
+   "preset": "1080p25",
+   "codec": "avc1.640028",
+   "deliveredFpsMin": 25,
+   "sourceFps": 25,
+   "deliveredRatioMin": 1,
+   "droppedPctMax": 0,
+   "latencyP50": 88,
+   "latencyP95": 189,
+   "latencyP95Worst": 217,
+   "intervalP95": 67.5,
+   "intervalTargetMs": 40,
+   "workerToPaintP95": 92.6,
+   "treeCpu": 37.4,
+   "treeMemMiB": 241.1,
+   "treePeakMiB": 258.9,
+   "rendererCpu": 23.4,
+   "rendererMemMiB": 113.3,
+   "gpuCpu": 2.8,
+   "browserCpu": 9.2,
+   "workersCpu": 2,
+   "workersMemMiB": 51.2,
+   "labCpu": 122.3,
+   "memoryBasis": "private",
+   "firstFrameMs": 2073,
+   "readyToShowMs": 285,
+   "rendererReadyMs": 1329,
+   "lockToHiddenMs": null,
+   "unlockToVideoMs": null,
+   "layoutMs": 0,
+   "fullscreenEnterMs": null,
+   "fullscreenFps": null,
+   "shutdownMs": 268,
+   "survivors": 0,
+   "revisions": [
+    "ef661acffe89f5a20a9c7b298c74b4730c6a5c62"
+   ]
+  }
+ },
+ "faults": [],
+ "codecs": [],
+ "stability": [],
+ "idle": [],
+ "missingStream": [],
+ "launchCycles": [],
+ "diagnostics": {
+  "featureStatus": {
+   "2d_canvas": "unavailable_software",
+   "direct_rendering_display_compositor": "disabled_off_ok",
+   "gpu_compositing": "disabled_software",
+   "multiple_raster_threads": "enabled_on",
+   "opengl": "disabled_off",
+   "rasterization": "disabled_software",
+   "raw_draw": "disabled_off_ok",
+   "skia_graphite": "disabled_off",
+   "trees_in_viz": "disabled_off",
+   "video_decode": "disabled_software",
+   "video_encode": "disabled_software",
+   "webgl": "unavailable_software",
+   "webgpu": "unavailable_software",
+   "webnn": "unavailable_software"
+  },
+  "gpuDevices": [
+   {
+    "vendorId": 5140,
+    "deviceId": 140,
+    "active": false,
+    "driverVendor": null,
+    "driverVersion": "10.0.26100.33648"
+   },
+   {
+    "vendorId": 5140,
+    "deviceId": 140,
+    "active": false,
+    "driverVendor": null,
+    "driverVersion": "10.0.26100.33648"
+   }
+  ],
+  "decoderSupport": {
+   "h264-baseline": {
+    "codec": "avc1.42E01F",
+    "no-preference": true,
+    "prefer-hardware": false,
+    "prefer-software": true
+   },
+   "h264-main": {
+    "codec": "avc1.4D401F",
+    "no-preference": true,
+    "prefer-hardware": false,
+    "prefer-software": true
+   },
+   "h264-high": {
+    "codec": "avc1.64001F",
+    "no-preference": true,
+    "prefer-hardware": false,
+    "prefer-software": true
+   },
+   "h264-high-1080p": {
+    "codec": "avc1.640028",
+    "no-preference": true,
+    "prefer-hardware": false,
+    "prefer-software": true
+   },
+   "h265-main": {
+    "codec": "hvc1.1.6.L93.B0",
+    "no-preference": false,
+    "prefer-hardware": false,
+    "prefer-software": false
+   },
+   "h265-main10": {
+    "codec": "hvc1.2.4.L93.B0",
+    "no-preference": false,
+    "prefer-hardware": false,
+    "prefer-software": false
+   }
+  },
+  "decoderPreference": "no-preference"
+ },
+ "recordCount": 6
+}

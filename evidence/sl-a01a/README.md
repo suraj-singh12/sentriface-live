@@ -1,5 +1,7 @@
 # SL-A01a evidence · 26 December 2026
 
+**Hosted runner records (Windows, macOS, Linux) are in [hosted/](hosted/README.md), with the CI record in [hosted/VERIFICATION-HOSTED.md](hosted/VERIFICATION-HOSTED.md).** PR #10 merged into `integration/standalone-live` as `ddc12480874597267c0c52659523644136575e81` (feature head `b5f7cbe`). The local merge `52bfa8d` named below was never pushed and is superseded. The table below describes the container records.
+
 Sanitized records for the SentriFace Live hosted synthetic media prototype. Append-only. Never merged into product branches.
 
 | Item | Value |

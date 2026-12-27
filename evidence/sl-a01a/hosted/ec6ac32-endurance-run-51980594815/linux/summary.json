@@ -1,0 +1,19 @@
+{
+ "environment": {
+  "platform": "linux",
+  "arch": "x64",
+  "release": "7.0.0-1018-aws",
+  "cpus": 4,
+  "cpuModel": "Intel(R) Xeon(R) 6975P-C",
+  "totalMemGiB": 15.3,
+  "node": "v24.22.3",
+  "ci": true,
+  "runner": "Linux",
+  "container": false,
+  "gitRevision": "ec6ac320f9369a85affd49c5e7552c5dfa7ce7b5"
+ },
+ "suite": "stability",
+ "results": [
+  "stability-4x1080p25-60min"
+ ]
+}

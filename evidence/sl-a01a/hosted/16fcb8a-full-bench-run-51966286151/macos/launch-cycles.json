@@ -1,0 +1,120 @@
+{
+ "name": "launch-cycles",
+ "at": "2026-12-26T16:43:09.389Z",
+ "environment": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "release": "24.6.0",
+  "cpus": 3,
+  "cpuModel": "Apple M1 (Virtual)",
+  "totalMemGiB": 7,
+  "node": "v24.24.0",
+  "ci": true,
+  "runner": "macOS",
+  "container": false,
+  "gitRevision": "16fcb8a252ccb63eb635e4c282642f046bdd4afd"
+ },
+ "ok": true,
+ "runs": [
+  {
+   "run": 1,
+   "kind": "cold",
+   "readyToShowMs": 835,
+   "loadedMs": 835,
+   "rendererReadyMs": 1846,
+   "rendererWaitMs": 1004,
+   "sessionToFirstFrameMs": 1563,
+   "shutdownMs": 317,
+   "survivingProcesses": 0,
+   "exit": {
+    "code": 0,
+    "signal": null
+   }
+  },
+  {
+   "run": 2,
+   "kind": "warm",
+   "readyToShowMs": 557,
+   "loadedMs": 548,
+   "rendererReadyMs": 1569,
+   "rendererWaitMs": 1004,
+   "sessionToFirstFrameMs": 1046,
+   "shutdownMs": 118,
+   "survivingProcesses": 0,
+   "exit": {
+    "code": 0,
+    "signal": null
+   }
+  },
+  {
+   "run": 3,
+   "kind": "warm",
+   "readyToShowMs": 557,
+   "loadedMs": 551,
+   "rendererReadyMs": 580,
+   "rendererWaitMs": 8,
+   "sessionToFirstFrameMs": 494,
+   "shutdownMs": 146,
+   "survivingProcesses": 0,
+   "exit": {
+    "code": 0,
+    "signal": null
+   }
+  },
+  {
+   "run": 4,
+   "kind": "warm",
+   "readyToShowMs": 779,
+   "loadedMs": 767,
+   "rendererReadyMs": 1791,
+   "rendererWaitMs": 1006,
+   "sessionToFirstFrameMs": 761,
+   "shutdownMs": 145,
+   "survivingProcesses": 0,
+   "exit": {
+    "code": 0,
+    "signal": null
+   }
+  },
+  {
+   "run": 5,
+   "kind": "warm",
+   "readyToShowMs": 538,
+   "loadedMs": 537,
+   "rendererReadyMs": 1552,
+   "rendererWaitMs": 1006,
+   "sessionToFirstFrameMs": 1240,
+   "shutdownMs": 291,
+   "survivingProcesses": 0,
+   "exit": {
+    "code": 0,
+    "signal": null
+   }
+  },
+  {
+   "run": 6,
+   "kind": "warm",
+   "readyToShowMs": 564,
+   "loadedMs": 564,
+   "rendererReadyMs": 1576,
+   "rendererWaitMs": 1004,
+   "sessionToFirstFrameMs": 1048,
+   "shutdownMs": 122,
+   "survivingProcesses": 0,
+   "exit": {
+    "code": 0,
+    "signal": null
+   }
+  }
+ ],
+ "dataFiles": [
+  {
+   "file": "cameras.json",
+   "bytes": 132
+  },
+  {
+   "file": "workspace.json",
+   "bytes": 111
+  }
+ ]
+}

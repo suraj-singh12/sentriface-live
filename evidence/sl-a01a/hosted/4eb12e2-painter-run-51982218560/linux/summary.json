@@ -1,0 +1,24 @@
+{
+ "environment": {
+  "platform": "linux",
+  "arch": "x64",
+  "release": "7.0.0-1020-azure",
+  "cpus": 4,
+  "cpuModel": "AMD EPYC 7763 64-Core Processor",
+  "totalMemGiB": 15.6,
+  "node": "v24.22.3",
+  "ci": true,
+  "runner": "Linux",
+  "container": false,
+  "gitRevision": "4eb12e28660828e47c8037f3b38468a6f4b013e7"
+ },
+ "suite": "compare",
+ "results": [
+  "renderer-2d-4x1080p25-r1",
+  "renderer-2d-4x1080p25-r2",
+  "renderer-2d-4x1080p25-r3",
+  "renderer-webgl-4x1080p25-r1",
+  "renderer-webgl-4x1080p25-r2",
+  "renderer-webgl-4x1080p25-r3"
+ ]
+}

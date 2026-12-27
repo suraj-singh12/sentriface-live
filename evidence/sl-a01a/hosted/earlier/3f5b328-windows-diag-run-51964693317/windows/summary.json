@@ -1,0 +1,19 @@
+{
+ "environment": {
+  "platform": "win32",
+  "arch": "x64",
+  "release": "10.0.26100",
+  "cpus": 4,
+  "cpuModel": "AMD EPYC 9V45 96-Core Processor                ",
+  "totalMemGiB": 16,
+  "node": "v24.24.0",
+  "ci": true,
+  "runner": "Windows",
+  "container": false,
+  "gitRevision": "3f5b328b038bd333bef3a7e0c162791dd3f47d94"
+ },
+ "suite": "smoke",
+ "results": [
+  "smoke-2x720p-h264-retina"
+ ]
+}

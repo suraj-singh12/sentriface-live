@@ -1,0 +1,530 @@
+{
+ "name": "matrix-4x1080p25-h264-retina-r5",
+ "at": "2026-12-26T13:12:15.548Z",
+ "environment": {
+  "platform": "linux",
+  "arch": "x64",
+  "release": "7.0.0-1020-azure",
+  "cpus": 4,
+  "cpuModel": "AMD EPYC 7763 64-Core Processor",
+  "totalMemGiB": 15.6,
+  "node": "v24.22.3",
+  "ci": true,
+  "runner": "Linux",
+  "container": false,
+  "gitRevision": "9bd0b566d0fb8cfab7b8b0e10507d55e75f1f1b9"
+ },
+ "ok": true,
+ "startDelayMs": 0,
+ "gopSeconds": 2,
+ "cams": 4,
+ "preset": "1080p25",
+ "codec": "h264",
+ "profile": "high",
+ "engine": "retina",
+ "renderer": "2d",
+ "startup": {
+  "readyToShowMs": 685,
+  "loadedMs": 674,
+  "rendererReadyMs": 1703,
+  "rendererWaitMs": 1001
+ },
+ "stream": {
+  "ok": true,
+  "sessionToFirstFrameMs": {
+   "cam1": 1811.5,
+   "cam2": 1761.3,
+   "cam3": 1788.6,
+   "cam4": 1880.2
+  },
+  "sessionToAllFramesMs": 1967
+ },
+ "grid": {
+  "tiles": {
+   "cam1": {
+    "codec": "avc1.640028",
+    "engine": "retina",
+    "painter": "2d",
+    "size": [
+     1920,
+     1080
+    ],
+    "deliveredFps": 6.4,
+    "sourceFps": 25,
+    "windowSeconds": 20,
+    "deliveredRatio": 0.256,
+    "droppedPct": 74.35,
+    "gaps": 371,
+    "duplicates": 0,
+    "decodeErrors": 0,
+    "droppedQueue": 10,
+    "stampMisses": 0,
+    "latencyP50": 299,
+    "latencyP95": 441.1,
+    "latencyP99": 454.1,
+    "latencySamples": 133,
+    "workerToPaintP50": 237.8,
+    "workerToPaintP95": 371.9,
+    "intervalP50": 66.5,
+    "intervalP95": 1203.6,
+    "intervalTargetMs": 40,
+    "maxOpenFrames": 1
+   },
+   "cam2": {
+    "codec": "avc1.640028",
+    "engine": "retina",
+    "painter": "2d",
+    "size": [
+     1920,
+     1080
+    ],
+    "deliveredFps": 6.6,
+    "sourceFps": 25,
+    "windowSeconds": 20,
+    "deliveredRatio": 0.264,
+    "droppedPct": 73.6,
+    "gaps": 368,
+    "duplicates": 0,
+    "decodeErrors": 0,
+    "droppedQueue": 10,
+    "stampMisses": 0,
+    "latencyP50": 284.3,
+    "latencyP95": 432.9,
+    "latencyP99": 467,
+    "latencySamples": 137,
+    "workerToPaintP50": 231.3,
+    "workerToPaintP95": 378.2,
+    "intervalP50": 66.6,
+    "intervalP95": 1161.9,
+    "intervalTargetMs": 40,
+    "maxOpenFrames": 1
+   },
+   "cam3": {
+    "codec": "avc1.640028",
+    "engine": "retina",
+    "painter": "2d",
+    "size": [
+     1920,
+     1080
+    ],
+    "deliveredFps": 6.1,
+    "sourceFps": 25,
+    "windowSeconds": 20,
+    "deliveredRatio": 0.244,
+    "droppedPct": 75.65,
+    "gaps": 379,
+    "duplicates": 0,
+    "decodeErrors": 0,
+    "droppedQueue": 10,
+    "stampMisses": 0,
+    "latencyP50": 305.7,
+    "latencyP95": 434.8,
+    "latencyP99": 469.4,
+    "latencySamples": 126,
+    "workerToPaintP50": 245.1,
+    "workerToPaintP95": 379,
+    "intervalP50": 67.3,
+    "intervalP95": 1238.3,
+    "intervalTargetMs": 40,
+    "maxOpenFrames": 1
+   },
+   "cam4": {
+    "codec": "avc1.640028",
+    "engine": "retina",
+    "painter": "2d",
+    "size": [
+     1920,
+     1080
+    ],
+    "deliveredFps": 5.8,
+    "sourceFps": 25,
+    "windowSeconds": 20,
+    "deliveredRatio": 0.232,
+    "droppedPct": 76.89,
+    "gaps": 386,
+    "duplicates": 0,
+    "decodeErrors": 0,
+    "droppedQueue": 10,
+    "stampMisses": 0,
+    "latencyP50": 314.5,
+    "latencyP95": 452.2,
+    "latencyP99": 474.7,
+    "latencySamples": 119,
+    "workerToPaintP50": 257.6,
+    "workerToPaintP95": 401.9,
+    "intervalP50": 67.7,
+    "intervalP95": 1273.9,
+    "intervalTargetMs": 40,
+    "maxOpenFrames": 1
+   }
+  },
+  "processes": {
+   "byType": {
+    "Browser": {
+     "cpuMean": 2.9,
+     "cpuP95": 4.5,
+     "memMeanMiB": 93.6,
+     "memPeakMiB": 99.3
+    },
+    "GPU": {
+     "cpuMean": 0.9,
+     "cpuP95": 1.7,
+     "memMeanMiB": 102.3,
+     "memPeakMiB": 106.6
+    },
+    "Utility:Network Service": {
+     "cpuMean": 0,
+     "cpuP95": 0,
+     "memMeanMiB": 30.8,
+     "memPeakMiB": 30.9
+    },
+    "Tab": {
+     "cpuMean": 10.5,
+     "cpuP95": 19.6,
+     "memMeanMiB": 735.3,
+     "memPeakMiB": 762.4
+    }
+   },
+   "workers": {
+    "cpuMean": 1.7,
+    "cpuP95": 2.9,
+    "memMeanMiB": 14.6,
+    "memPeakMiB": 14.6
+   },
+   "appTree": {
+    "cpuMean": 15.9,
+    "cpuP95": 28.5,
+    "memMeanMiB": 976.5,
+    "memPeakMiB": 1004.1
+   },
+   "memoryBasis": "workingSet",
+   "lab": {
+    "cpuMean": 166.6,
+    "cpuP95": 188,
+    "memMeanMiB": 717.1,
+    "memPeakMiB": 726.5
+   }
+  },
+  "rawSamples": 20,
+  "ioBytes": 20480
+ },
+ "fullscreen": {
+  "enterMs": 48.5,
+  "tiles": {
+   "cam1": {
+    "codec": "avc1.640028",
+    "engine": "retina",
+    "painter": "2d",
+    "size": [
+     1920,
+     1080
+    ],
+    "deliveredFps": 25,
+    "sourceFps": 25,
+    "windowSeconds": 10,
+    "deliveredRatio": 1,
+    "droppedPct": 0,
+    "gaps": 0,
+    "duplicates": 0,
+    "decodeErrors": 0,
+    "droppedQueue": 0,
+    "stampMisses": 0,
+    "latencyP50": 65.4,
+    "latencyP95": 81.3,
+    "latencyP99": 108.6,
+    "latencySamples": 275,
+    "workerToPaintP50": 13,
+    "workerToPaintP95": 19.1,
+    "intervalP50": 40,
+    "intervalP95": 45.6,
+    "intervalTargetMs": 40,
+    "maxOpenFrames": 1
+   }
+  },
+  "processes": {
+   "byType": {
+    "Browser": {
+     "cpuMean": 2.6,
+     "cpuP95": 3.2,
+     "memMeanMiB": 91.9,
+     "memPeakMiB": 93.4
+    },
+    "GPU": {
+     "cpuMean": 0.7,
+     "cpuP95": 1,
+     "memMeanMiB": 98.5,
+     "memPeakMiB": 101.4
+    },
+    "Utility:Network Service": {
+     "cpuMean": 0,
+     "cpuP95": 0,
+     "memMeanMiB": 30.8,
+     "memPeakMiB": 30.8
+    },
+    "Tab": {
+     "cpuMean": 8.7,
+     "cpuP95": 9.1,
+     "memMeanMiB": 692.7,
+     "memPeakMiB": 700.7
+    }
+   },
+   "workers": {
+    "cpuMean": 1.7,
+    "cpuP95": 3.7,
+    "memMeanMiB": 14.6,
+    "memPeakMiB": 14.6
+   },
+   "appTree": {
+    "cpuMean": 13.8,
+    "cpuP95": 15.9,
+    "memMeanMiB": 928.5,
+    "memPeakMiB": 937.1
+   },
+   "memoryBasis": "workingSet",
+   "lab": {
+    "cpuMean": 172.4,
+    "cpuP95": 182.2,
+    "memMeanMiB": 720.8,
+    "memPeakMiB": 727.7
+   }
+  },
+  "rawSamples": 10,
+  "ioBytes": 0,
+  "exitMs": 62
+ },
+ "timing": {
+  "lockToHiddenMs": 42.4,
+  "canvasesWhileLocked": 0,
+  "lockScreenVisible": true,
+  "unlockToVideoMs": 2146,
+  "layoutToOneMs": 133.2,
+  "layoutBackMs": 71.7
+ },
+ "diagnostics": {
+  "featureStatus": {
+   "2d_canvas": "disabled_software",
+   "direct_rendering_display_compositor": "disabled_off_ok",
+   "gpu_compositing": "disabled_software",
+   "multiple_raster_threads": "disabled_off",
+   "opengl": "disabled_off",
+   "rasterization": "disabled_software",
+   "raw_draw": "disabled_off_ok",
+   "skia_graphite": "disabled_off",
+   "trees_in_viz": "disabled_off",
+   "video_decode": "disabled_software",
+   "video_encode": "disabled_software",
+   "vulkan": "disabled_off",
+   "webgl": "disabled_off",
+   "webgpu": "disabled_off",
+   "webgpu_on_vk_via_gl_interop": "disabled_off",
+   "webnn": "disabled_off"
+  },
+  "gpuDevices": [],
+  "decoderSupport": {
+   "h264-baseline": {
+    "codec": "avc1.42E01F",
+    "no-preference": true,
+    "prefer-hardware": false,
+    "prefer-software": true
+   },
+   "h264-main": {
+    "codec": "avc1.4D401F",
+    "no-preference": true,
+    "prefer-hardware": false,
+    "prefer-software": true
+   },
+   "h264-high": {
+    "codec": "avc1.64001F",
+    "no-preference": true,
+    "prefer-hardware": false,
+    "prefer-software": true
+   },
+   "h264-high-1080p": {
+    "codec": "avc1.640028",
+    "no-preference": true,
+    "prefer-hardware": false,
+    "prefer-software": true
+   },
+   "h265-main": {
+    "codec": "hvc1.1.6.L93.B0",
+    "no-preference": false,
+    "prefer-hardware": false,
+    "prefer-software": false
+   },
+   "h265-main10": {
+    "codec": "hvc1.2.4.L93.B0",
+    "no-preference": false,
+    "prefer-hardware": false,
+    "prefer-software": false
+   }
+  },
+  "decoderPreference": "no-preference"
+ },
+ "end": {
+  "shutdownMs": 108,
+  "exit": {
+   "code": 0,
+   "signal": null
+  },
+  "survivingProcesses": 0,
+  "dataFiles": [
+   {
+    "file": "cameras.json",
+    "bytes": 465
+   },
+   {
+    "file": "chromium/Cache/Cache_Data/index",
+    "bytes": 24
+   },
+   {
+    "file": "chromium/Cache/Cache_Data/index-dir/the-real-index",
+    "bytes": 48
+   },
+   {
+    "file": "chromium/Cache/No_Vary_Search/journal.baj",
+    "bytes": 4
+   },
+   {
+    "file": "chromium/Cache/No_Vary_Search/snapshot.baf",
+    "bytes": 20
+   },
+   {
+    "file": "chromium/Code Cache/js/index",
+    "bytes": 24
+   },
+   {
+    "file": "chromium/Code Cache/js/index-dir/the-real-index",
+    "bytes": 48
+   },
+   {
+    "file": "chromium/Code Cache/wasm/index",
+    "bytes": 24
+   },
+   {
+    "file": "chromium/Code Cache/wasm/index-dir/the-real-index",
+    "bytes": 48
+   },
+   {
+    "file": "chromium/Extension State/000003.log",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/Extension State/CURRENT",
+    "bytes": 16
+   },
+   {
+    "file": "chromium/Extension State/LOCK",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/Extension State/LOG",
+    "bytes": 156
+   },
+   {
+    "file": "chromium/Extension State/MANIFEST-000002",
+    "bytes": 50
+   },
+   {
+    "file": "chromium/GPUPersistentCache/GPUCache/AG5CX7EOPFFK5WHICXQOGFEUUCV7PCZU/cache.db",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/GPUPersistentCache/GPUCache/AG5CX7EOPFFK5WHICXQOGFEUUCV7PCZU/cache.db-wal",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/GPUPersistentCache/GPUCache/AG5CX7EOPFFK5WHICXQOGFEUUCV7PCZU/cache.journal",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/Local State",
+    "bytes": 57
+   },
+   {
+    "file": "chromium/Local Storage/leveldb/000003.log",
+    "bytes": 30
+   },
+   {
+    "file": "chromium/Local Storage/leveldb/CURRENT",
+    "bytes": 16
+   },
+   {
+    "file": "chromium/Local Storage/leveldb/LOCK",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/Local Storage/leveldb/LOG",
+    "bytes": 162
+   },
+   {
+    "file": "chromium/Local Storage/leveldb/MANIFEST-000002",
+    "bytes": 50
+   },
+   {
+    "file": "chromium/Network Persistent State",
+    "bytes": 111
+   },
+   {
+    "file": "chromium/Preferences",
+    "bytes": 57
+   },
+   {
+    "file": "chromium/Session Storage/000003.log",
+    "bytes": 30
+   },
+   {
+    "file": "chromium/Session Storage/CURRENT",
+    "bytes": 16
+   },
+   {
+    "file": "chromium/Session Storage/LOCK",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/Session Storage/LOG",
+    "bytes": 156
+   },
+   {
+    "file": "chromium/Session Storage/MANIFEST-000002",
+    "bytes": 50
+   },
+   {
+    "file": "chromium/Shared Dictionary/cache/index",
+    "bytes": 24
+   },
+   {
+    "file": "chromium/Shared Dictionary/cache/index-dir/the-real-index",
+    "bytes": 48
+   },
+   {
+    "file": "chromium/Shared Dictionary/db",
+    "bytes": 45056
+   },
+   {
+    "file": "chromium/Shared Dictionary/db-journal",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/Trust Tokens",
+    "bytes": 36864
+   },
+   {
+    "file": "chromium/Trust Tokens-journal",
+    "bytes": 0
+   },
+   {
+    "file": "chromium/declarative_performance_observer.db",
+    "bytes": 32768
+   },
+   {
+    "file": "chromium/declarative_performance_observer.db-journal",
+    "bytes": 0
+   },
+   {
+    "file": "workspace.json",
+    "bytes": 192
+   }
+  ],
+  "canvasesAtEnd": 4
+ }
+}

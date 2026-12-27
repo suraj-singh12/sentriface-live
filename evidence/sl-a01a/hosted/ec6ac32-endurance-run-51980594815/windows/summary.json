@@ -1,0 +1,19 @@
+{
+ "environment": {
+  "platform": "win32",
+  "arch": "x64",
+  "release": "10.0.26100",
+  "cpus": 4,
+  "cpuModel": "AMD EPYC 7763 64-Core Processor                ",
+  "totalMemGiB": 16,
+  "node": "v24.24.0",
+  "ci": true,
+  "runner": "Windows",
+  "container": false,
+  "gitRevision": "ec6ac320f9369a85affd49c5e7552c5dfa7ce7b5"
+ },
+ "suite": "stability",
+ "results": [
+  "suite-error-suiteStability"
+ ]
+}

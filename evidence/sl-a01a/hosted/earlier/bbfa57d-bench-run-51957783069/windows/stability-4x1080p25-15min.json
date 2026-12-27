@@ -1,0 +1,373 @@
+{
+ "name": "stability-4x1080p25-15min",
+ "at": "2026-12-26T14:54:32.396Z",
+ "environment": {
+  "platform": "win32",
+  "arch": "x64",
+  "release": "10.0.26100",
+  "cpus": 4,
+  "cpuModel": "AMD EPYC 7763 64-Core Processor                ",
+  "totalMemGiB": 16,
+  "node": "v24.24.0",
+  "ci": true,
+  "runner": "Windows",
+  "container": false,
+  "gitRevision": "bbfa57dd8e57cbd7745062180bcbc1faa5977bb8"
+ },
+ "ok": true,
+ "preset": "1080p25",
+ "minutes": 15,
+ "windows": [
+  {
+   "minute": 1,
+   "deliveredFpsMean": 13.3,
+   "latencyP95Max": 693,
+   "gaps": 3524,
+   "appTreeMemMiB": 246.5,
+   "workersMemMiB": 51.6,
+   "rendererMemMiB": 119.2,
+   "gpuMemMiB": 18.8,
+   "appTreeCpu": 31.3,
+   "labCpu": 186.2
+  },
+  {
+   "minute": 2,
+   "deliveredFpsMean": 12.6,
+   "latencyP95Max": 868,
+   "gaps": 3540,
+   "appTreeMemMiB": 247.3,
+   "workersMemMiB": 52.1,
+   "rendererMemMiB": 118.6,
+   "gpuMemMiB": 18.8,
+   "appTreeCpu": 31.3,
+   "labCpu": 672.3
+  },
+  {
+   "minute": 3,
+   "deliveredFpsMean": 12.3,
+   "latencyP95Max": 4226,
+   "gaps": 3445,
+   "appTreeMemMiB": 251.9,
+   "workersMemMiB": 52.6,
+   "rendererMemMiB": 121.1,
+   "gpuMemMiB": 18.8,
+   "appTreeCpu": 29.2,
+   "labCpu": 588.8
+  },
+  {
+   "minute": 4,
+   "deliveredFpsMean": 12.7,
+   "latencyP95Max": 2507,
+   "gaps": 3321,
+   "appTreeMemMiB": 247.7,
+   "workersMemMiB": 53.3,
+   "rendererMemMiB": 115.6,
+   "gpuMemMiB": 18.7,
+   "appTreeCpu": 30.3,
+   "labCpu": 344
+  },
+  {
+   "minute": 5,
+   "deliveredFpsMean": 12.4,
+   "latencyP95Max": 4174,
+   "gaps": 3399,
+   "appTreeMemMiB": 240.5,
+   "workersMemMiB": 53.6,
+   "rendererMemMiB": 110.7,
+   "gpuMemMiB": 18.7,
+   "appTreeCpu": 29.4,
+   "labCpu": 537.4
+  },
+  {
+   "minute": 6,
+   "deliveredFpsMean": 13.1,
+   "latencyP95Max": 2119,
+   "gaps": 3220,
+   "appTreeMemMiB": 248.3,
+   "workersMemMiB": 53.6,
+   "rendererMemMiB": 118.2,
+   "gpuMemMiB": 18.7,
+   "appTreeCpu": 30.9,
+   "labCpu": 610.2
+  },
+  {
+   "minute": 7,
+   "deliveredFpsMean": 12.8,
+   "latencyP95Max": 2400,
+   "gaps": 3426,
+   "appTreeMemMiB": 250.7,
+   "workersMemMiB": 53.7,
+   "rendererMemMiB": 120,
+   "gpuMemMiB": 18.7,
+   "appTreeCpu": 30.1,
+   "labCpu": 551.3
+  },
+  {
+   "minute": 8,
+   "deliveredFpsMean": 12.6,
+   "latencyP95Max": 3386,
+   "gaps": 3365,
+   "appTreeMemMiB": 249.8,
+   "workersMemMiB": 54,
+   "rendererMemMiB": 119.5,
+   "gpuMemMiB": 18.8,
+   "appTreeCpu": 30.4,
+   "labCpu": 508.5
+  },
+  {
+   "minute": 9,
+   "deliveredFpsMean": 13.2,
+   "latencyP95Max": 3756,
+   "gaps": 3362,
+   "appTreeMemMiB": 248.6,
+   "workersMemMiB": 54.1,
+   "rendererMemMiB": 117.1,
+   "gpuMemMiB": 18.7,
+   "appTreeCpu": 31.1,
+   "labCpu": 191.1
+  },
+  {
+   "minute": 10,
+   "deliveredFpsMean": 12,
+   "latencyP95Max": 4060,
+   "gaps": 3860,
+   "appTreeMemMiB": 257.5,
+   "workersMemMiB": 54.3,
+   "rendererMemMiB": 126.4,
+   "gpuMemMiB": 18.7,
+   "appTreeCpu": 30,
+   "labCpu": 461.3
+  },
+  {
+   "minute": 11,
+   "deliveredFpsMean": 12.4,
+   "latencyP95Max": 2875,
+   "gaps": 3397,
+   "appTreeMemMiB": 251.8,
+   "workersMemMiB": 54.6,
+   "rendererMemMiB": 119.6,
+   "gpuMemMiB": 18.7,
+   "appTreeCpu": 29.4,
+   "labCpu": 449.2
+  },
+  {
+   "minute": 12,
+   "deliveredFpsMean": 13,
+   "latencyP95Max": 830,
+   "gaps": 3367,
+   "appTreeMemMiB": 252,
+   "workersMemMiB": 54.6,
+   "rendererMemMiB": 121.2,
+   "gpuMemMiB": 18.7,
+   "appTreeCpu": 30.4,
+   "labCpu": 362.3
+  },
+  {
+   "minute": 13,
+   "deliveredFpsMean": 12.5,
+   "latencyP95Max": 3810,
+   "gaps": 3898,
+   "appTreeMemMiB": 251.1,
+   "workersMemMiB": 54.7,
+   "rendererMemMiB": 120,
+   "gpuMemMiB": 18.7,
+   "appTreeCpu": 30.9,
+   "labCpu": 551.7
+  },
+  {
+   "minute": 14,
+   "deliveredFpsMean": 12.1,
+   "latencyP95Max": 4057,
+   "gaps": 3474,
+   "appTreeMemMiB": 245.3,
+   "workersMemMiB": 54.9,
+   "rendererMemMiB": 114.1,
+   "gpuMemMiB": 18.7,
+   "appTreeCpu": 28.4,
+   "labCpu": 337.6
+  },
+  {
+   "minute": 15,
+   "deliveredFpsMean": 10.9,
+   "latencyP95Max": 4180,
+   "gaps": 4284,
+   "appTreeMemMiB": 251,
+   "workersMemMiB": 55,
+   "rendererMemMiB": 118.3,
+   "gpuMemMiB": 18.7,
+   "appTreeCpu": 29.7,
+   "labCpu": 539.9
+  }
+ ],
+ "workerGrowth": {
+  "firstMiB": 52.1,
+  "lastMiB": 54.9,
+  "growthPct": 5.37
+ },
+ "treeGrowth": {
+  "firstMiB": 248.6,
+  "lastMiB": 249.1,
+  "growthPct": 0.2
+ },
+ "restarts": {
+  "cam1": 0,
+  "cam2": 0,
+  "cam3": 0,
+  "cam4": 0
+ },
+ "end": {
+  "shutdownMs": 645,
+  "exit": {
+   "code": 0,
+   "signal": null
+  },
+  "survivingProcesses": 0,
+  "dataFiles": [
+   {
+    "file": "cameras.json",
+    "bytes": 465
+   },
+   {
+    "file": "chromium\\Code Cache\\js\\index",
+    "bytes": 24
+   },
+   {
+    "file": "chromium\\Code Cache\\js\\index-dir\\the-real-index",
+    "bytes": 48
+   },
+   {
+    "file": "chromium\\Code Cache\\wasm\\index",
+    "bytes": 24
+   },
+   {
+    "file": "chromium\\Code Cache\\wasm\\index-dir\\the-real-index",
+    "bytes": 48
+   },
+   {
+    "file": "chromium\\declarative_performance_observer.db",
+    "bytes": 32768
+   },
+   {
+    "file": "chromium\\declarative_performance_observer.db-journal",
+    "bytes": 0
+   },
+   {
+    "file": "chromium\\Extension State\\000003.log",
+    "bytes": 0
+   },
+   {
+    "file": "chromium\\Extension State\\CURRENT",
+    "bytes": 16
+   },
+   {
+    "file": "chromium\\Extension State\\LOCK",
+    "bytes": 0
+   },
+   {
+    "file": "chromium\\Extension State\\LOG",
+    "bytes": 188
+   },
+   {
+    "file": "chromium\\Extension State\\MANIFEST-000002",
+    "bytes": 50
+   },
+   {
+    "file": "chromium\\GPUPersistentCache\\DawnGraphiteCache\\6VWCYVKWMMHDE22QG7EMTSBPZBGMCJE6\\cache.db",
+    "bytes": 0
+   },
+   {
+    "file": "chromium\\GPUPersistentCache\\DawnGraphiteCache\\6VWCYVKWMMHDE22QG7EMTSBPZBGMCJE6\\cache.db-wal",
+    "bytes": 0
+   },
+   {
+    "file": "chromium\\GPUPersistentCache\\DawnGraphiteCache\\6VWCYVKWMMHDE22QG7EMTSBPZBGMCJE6\\cache.journal",
+    "bytes": 0
+   },
+   {
+    "file": "chromium\\Local State",
+    "bytes": 490
+   },
+   {
+    "file": "chromium\\Local Storage\\leveldb\\000003.log",
+    "bytes": 49
+   },
+   {
+    "file": "chromium\\Local Storage\\leveldb\\CURRENT",
+    "bytes": 16
+   },
+   {
+    "file": "chromium\\Local Storage\\leveldb\\LOCK",
+    "bytes": 0
+   },
+   {
+    "file": "chromium\\Local Storage\\leveldb\\LOG",
+    "bytes": 194
+   },
+   {
+    "file": "chromium\\Local Storage\\leveldb\\MANIFEST-000002",
+    "bytes": 50
+   },
+   {
+    "file": "chromium\\Network\\Network Persistent State",
+    "bytes": 111
+   },
+   {
+    "file": "chromium\\Network\\NetworkDataMigrated",
+    "bytes": 0
+   },
+   {
+    "file": "chromium\\Network\\Trust Tokens",
+    "bytes": 36864
+   },
+   {
+    "file": "chromium\\Network\\Trust Tokens-journal",
+    "bytes": 0
+   },
+   {
+    "file": "chromium\\Preferences",
+    "bytes": 57
+   },
+   {
+    "file": "chromium\\Session Storage\\000003.log",
+    "bytes": 30
+   },
+   {
+    "file": "chromium\\Session Storage\\CURRENT",
+    "bytes": 16
+   },
+   {
+    "file": "chromium\\Session Storage\\LOCK",
+    "bytes": 0
+   },
+   {
+    "file": "chromium\\Session Storage\\LOG",
+    "bytes": 186
+   },
+   {
+    "file": "chromium\\Session Storage\\MANIFEST-000002",
+    "bytes": 50
+   },
+   {
+    "file": "chromium\\Shared Dictionary\\cache\\index",
+    "bytes": 24
+   },
+   {
+    "file": "chromium\\Shared Dictionary\\cache\\index-dir\\the-real-index",
+    "bytes": 48
+   },
+   {
+    "file": "chromium\\Shared Dictionary\\db",
+    "bytes": 45056
+   },
+   {
+    "file": "chromium\\Shared Dictionary\\db-journal",
+    "bytes": 0
+   },
+   {
+    "file": "workspace.json",
+    "bytes": 117
+   }
+  ],
+  "canvasesAtEnd": 4
+ }
+}

@@ -1,0 +1,173 @@
+{
+ "generatedAt": "2026-12-26T19:06:05.031Z",
+ "environment": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "release": "24.6.0",
+  "cpus": 3,
+  "cpuModel": "Apple M1 (Virtual)",
+  "totalMemGiB": 7,
+  "node": "v24.24.0",
+  "ci": true,
+  "runner": "macOS",
+  "container": false,
+  "gitRevision": "4eb12e28660828e47c8037f3b38468a6f4b013e7"
+ },
+ "configs": {
+  "renderer-2d-4x1080p25": {
+   "reps": 3,
+   "engine": "retina",
+   "cams": 4,
+   "preset": "1080p25",
+   "codec": "avc1.640028",
+   "deliveredFpsMin": 24.9,
+   "sourceFps": 25,
+   "deliveredRatioMin": 1,
+   "droppedPctMax": 0,
+   "latencyP50": 63,
+   "latencyP95": 378,
+   "latencyP95Worst": 996,
+   "intervalP95": 84,
+   "intervalTargetMs": 40,
+   "workerToPaintP95": 277.2,
+   "treeCpu": 22.4,
+   "treeMemMiB": 660.3,
+   "treePeakMiB": 711.3,
+   "rendererCpu": 12,
+   "rendererMemMiB": 291.6,
+   "gpuCpu": 6.9,
+   "browserCpu": 2,
+   "workersCpu": 1.5,
+   "workersMemMiB": 14.1,
+   "labCpu": 156.6,
+   "memoryBasis": "workingSet",
+   "firstFrameMs": 1670,
+   "readyToShowMs": 1601,
+   "rendererReadyMs": 2711,
+   "lockToHiddenMs": null,
+   "unlockToVideoMs": null,
+   "layoutMs": 0,
+   "fullscreenEnterMs": null,
+   "fullscreenFps": null,
+   "shutdownMs": 366,
+   "survivors": 0,
+   "revisions": [
+    "4eb12e28660828e47c8037f3b38468a6f4b013e7"
+   ]
+  },
+  "renderer-webgl-4x1080p25": {
+   "reps": 3,
+   "engine": "retina",
+   "cams": 4,
+   "preset": "1080p25",
+   "codec": "avc1.640028",
+   "deliveredFpsMin": 22.5,
+   "sourceFps": 25,
+   "deliveredRatioMin": 0.9,
+   "droppedPctMax": 8.4,
+   "latencyP50": 87,
+   "latencyP95": 866,
+   "latencyP95Worst": 1077,
+   "intervalP95": 106.9,
+   "intervalTargetMs": 40,
+   "workerToPaintP95": 658.1,
+   "treeCpu": 25.3,
+   "treeMemMiB": 1788.4,
+   "treePeakMiB": 3087.8,
+   "rendererCpu": 9.7,
+   "rendererMemMiB": 960.1,
+   "gpuCpu": 12.2,
+   "browserCpu": 1.9,
+   "workersCpu": 1.5,
+   "workersMemMiB": 13.2,
+   "labCpu": 161.5,
+   "memoryBasis": "workingSet",
+   "firstFrameMs": 2130,
+   "readyToShowMs": 2328,
+   "rendererReadyMs": 2508,
+   "lockToHiddenMs": null,
+   "unlockToVideoMs": null,
+   "layoutMs": 0,
+   "fullscreenEnterMs": null,
+   "fullscreenFps": null,
+   "shutdownMs": 4809,
+   "survivors": 0,
+   "revisions": [
+    "4eb12e28660828e47c8037f3b38468a6f4b013e7"
+   ]
+  }
+ },
+ "faults": [],
+ "codecs": [],
+ "stability": [],
+ "idle": [],
+ "missingStream": [],
+ "launchCycles": [],
+ "diagnostics": {
+  "featureStatus": {
+   "2d_canvas": "enabled",
+   "direct_rendering_display_compositor": "disabled_off_ok",
+   "gpu_compositing": "enabled",
+   "multiple_raster_threads": "disabled_off",
+   "opengl": "enabled_on",
+   "rasterization": "enabled",
+   "raw_draw": "disabled_off_ok",
+   "skia_graphite": "enabled_on",
+   "trees_in_viz": "disabled_off",
+   "video_decode": "enabled",
+   "video_encode": "enabled",
+   "webgl": "enabled",
+   "webgpu": "enabled",
+   "webnn": "disabled_off"
+  },
+  "gpuDevices": [
+   {
+    "vendorId": 0,
+    "deviceId": 0,
+    "active": false,
+    "driverVendor": null,
+    "driverVersion": null
+   }
+  ],
+  "decoderSupport": {
+   "h264-baseline": {
+    "codec": "avc1.42E01F",
+    "no-preference": true,
+    "prefer-hardware": false,
+    "prefer-software": true
+   },
+   "h264-main": {
+    "codec": "avc1.4D401F",
+    "no-preference": true,
+    "prefer-hardware": false,
+    "prefer-software": true
+   },
+   "h264-high": {
+    "codec": "avc1.64001F",
+    "no-preference": true,
+    "prefer-hardware": false,
+    "prefer-software": true
+   },
+   "h264-high-1080p": {
+    "codec": "avc1.640028",
+    "no-preference": true,
+    "prefer-hardware": false,
+    "prefer-software": true
+   },
+   "h265-main": {
+    "codec": "hvc1.1.6.L93.B0",
+    "no-preference": true,
+    "prefer-hardware": true,
+    "prefer-software": false
+   },
+   "h265-main10": {
+    "codec": "hvc1.2.4.L93.B0",
+    "no-preference": true,
+    "prefer-hardware": true,
+    "prefer-software": false
+   }
+  },
+  "decoderPreference": "no-preference"
+ },
+ "recordCount": 6
+}
