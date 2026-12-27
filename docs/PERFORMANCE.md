@@ -4,13 +4,145 @@
 
 ## Read this first
 
-Every figure on this page was **measured on one Linux x86-64 engineering container** on 26 December 2026: Intel Xeon Platinum 8488C, 8 vCPU, 30 GiB, **no GPU**, Xvfb display, software decoding and software compositing, and the **Chromium OS sandbox disabled** because the container can only run as root. The synthetic lab (MediaMTX, generators and x264/x265 encoders) ran on the same machine; its cost is reported separately and excluded from Live's figures.
+Two sets of measurements are recorded here, both on 26 December 2026, both with synthetic streams and the synthetic lab on the same machine (its cost is reported separately and excluded from Live's figures).
 
-These results establish that the architecture works end to end and where its costs sit. They do **not** qualify physical Windows 11, Intel integrated graphics, the Apple M3 8 GB, real hardware decoding, physical cameras, glass-to-glass latency or installed firewall enforcement. Hosted Windows and macOS runs were **not executed**: the repository could not be created from this environment (GitHub returned HTTP 403), so no GitHub Actions runner was available.
+1. **Hosted GitHub Actions runners** at revision `16fcb8a` (bench run [51966286151](https://github.com/suraj-singh12/sentriface-live/actions/runs/51966286151)), plus the painter comparison at `4eb12e2` and 60-minute stability at `ec6ac32` (macOS, Linux) and `f13d4e2` (Windows). See [Hosted runners](#hosted-runners--windows-macos-and-linux). These are virtual machines: no Intel iGPU, no physical Apple M3, Hyper-V video on Windows.
+2. **One Linux x86-64 engineering container**: Intel Xeon Platinum 8488C, 8 vCPU, 30 GiB, **no GPU**, Xvfb, software decoding and compositing, **Chromium OS sandbox disabled** (root only). All sections after the hosted section are container figures.
 
-Raw records, per-run JSON and the aggregated `summary-all.json` are on the evidence branch `evidence/sl-a01a` (see [Testing · evidence custody](TESTING.md#evidence-custody)).
+Neither set qualifies physical Windows 11, Intel integrated graphics, the Apple M3 8 GB, physical cameras, glass-to-glass latency or installed firewall enforcement. Those belong to SL-A01b.
+
+Raw records, per-run JSON and the aggregated summaries are on the evidence branch `evidence/sl-a01a` (see [Testing · evidence custody](TESTING.md#evidence-custody)).
+
+## Hosted runners · Windows, macOS and Linux
+
+| Runner | Machine as reported | Graphics | Memory basis |
+|---|---|---|---|
+| `windows-latest` | Windows Server 2025 (10.0.26100), AMD EPYC 9V45, 4 vCPU, 16 GiB | Microsoft Hyper-V Video, no GPU. Chromium: `video_decode: disabled_software`, `webgl: unavailable_software` | Private bytes |
+| `macos-15` | macOS 15 (Darwin 24.6), Apple M1 (Virtual), 3 vCPU, 7 GiB | Apple paravirtual Metal. Chromium: `gpu_compositing`, `video_decode` and `webgl` enabled | Working set |
+| `ubuntu-24.04` | Ubuntu 24.04 (Azure kernel 7.0), Intel Xeon Platinum 8573C, 4 vCPU, 15.6 GiB | None. Xvfb, software paths, `webgl: disabled_off`. Chromium OS sandbox **active** (non-root) | Electron working set. Counts shared pages in every process, so it is **not comparable** with container PSS or with the other runners |
+
+Method as in [Method](#method) below. Medians across repetitions of the worst tile per run. "Worst run" is the worst single repetition. Limits: delivery ≥ 95% of source fps, interval p95 ≤ 1.5 × frame period, latency p95 ≤ 500 ms.
+
+### Camera matrix · retina, H.264 High, Canvas 2D (hosted)
+
+| Cameras × preset | Runs | Windows fps · p50/p95 ms · interval p95 | macOS fps · p50/p95 ms · interval p95 | Linux fps · p50/p95 ms · interval p95 |
+|---|---:|---|---|---|
+| 1 × 720p25 | 5 | 25 · 49/54 · 43.8 | 25 · 47/55 · 46.8 | 25 · 50/52 · 41.6 |
+| 1 × 720p30 | 1 | 30 · 43/47 · 36.5 | 30 · 40/44 · 37.3 | 30 · 43/45 · 35.0 |
+| 1 × 1080p25 | 1 | 25 · 58/66 · 47.1 | 25 · 52/62 · 47.4 | 25 · 56/61 · 42.9 |
+| 2 × 720p25 | 1 | 24.9 · 53/61 · 48.8 | 25 · 48/54 · 46.8 | 25 · 55/59 · 45.7 |
+| 2 × 1080p25 | 1 | 25 · 64/75 · 52.7 | **23.7 · 57/529** · 55.8 (5.1% dropped) | 25 · 67/71 · 50.2 |
+| 2 × 1080p30 | 1 | 30 · 58/73 · 46.5 | 30 · 44/60 · 41.1 | 29.8 · 60/73 · 41.3 |
+| 4 × 720p15 | 1 | 15 · 81/96 · 77.0 | 15 · 76/84 · 73.5 | 15 · 84/91 · 74.0 |
+| 4 × 720p25 | 5 | 25 · 58/80 · 56.8 | 25 · 51/86 · 59.8 | 25 · 59/67 · 48.9 |
+| 4 × 1080p25 | 5 | 24.8 · 324/415 · 47.5 | 23.9 · 67/460 · **93.1** | **13 · 493/840 · 80.0** (49% dropped) |
+
+**4 × 1080p25 per repetition (worst tile):**
+
+| Runner | r1 | r2 | r3 | r4 | r5 | Reading |
+|---|---|---|---|---|---|---|
+| Windows | **21.9 fps, 10.4% dropped, p95 793** | 24.8, p95 415 | 24.8, p95 344 | 24.8, p95 379 | 24.8, p95 451 | Four of five runs inside every limit. Latency sits at 300 to 450 ms because software decoding of four 1080p streams on 4 vCPU queues frames, next to a lab using 148% CPU |
+| macOS | 23.5, p95 460, interval 108 | 24.8, p95 104 | 25, p95 361 | **20.3, 17.7% dropped, p95 731** | 23.9, 5.5% dropped, p95 497 | Interval p95 above 60 ms in three runs. 3 vCPU shared with a lab at 157% CPU |
+| Linux | 13.7 | 12.7 | 13.2 | 12.8 | 13.0 | About half the frames dropped in every run. CPU-bound: 4 vCPU, software decoding, lab at 177% CPU |
+
+Live process tree at 4 × 1080p25 (median): Windows 39.7% CPU, 259 MiB private (peak 282); macOS 22.3% CPU, 679 MiB working set (peak 706; renderer about 300, GPU process about 190); Linux 24.4% CPU, 983 MiB working set. Four workers in total: Windows 51 MiB private, macOS 14.1 MiB, Linux 15.2 MiB.
+
+### Engines · retina versus FFmpeg (hosted, one run each)
+
+| Configuration | Windows retina / FFmpeg p50·p95 ms | macOS retina / FFmpeg | Linux retina / FFmpeg | Workers MiB retina / FFmpeg (Win · mac · Linux) |
+|---|---|---|---|---|
+| 1 × 720p25 | 49·61 / 129·138 | 47·52 / 127·132 | 50·52 / 131·132 | 12.7/32.9 · 3.1/17.6 · 3.6/27.1 |
+| 4 × 720p25 | 55·80 / 140·172 | 49·58 / 128·153 | 57·63 / 142·150 | 50.8/132 · 12.4/71.1 · 14.4/69.5 |
+| 4 × 1080p25 | 112·287 / 217·329 | 59·76 / 138·443 (FFmpeg 9.1% dropped) | 528·859 / 552·890 (both about 50% dropped) | 51.5/132 · 13.9/97.3 · 15.3/64.6 |
+
+retina is lower in latency and memory on every runner, as in the container. The selection ([D-L05](DECISIONS.md)) stands.
+
+### H.265 (hosted)
+
+| Runner | Result |
+|---|---|
+| macOS | **Decodes.** `isConfigSupported` true for H.265 Main and Main 10 under `no-preference` and `prefer-hardware`, false under `prefer-software`, so the decoder in use is the platform (VideoToolbox) decoder. retina: Main 24.9 fps, p95 23 ms; Main 10 25 fps, p95 26 ms. FFmpeg: p95 103 and 106 ms. Delivered ratio 99.5%. The dropped-frame column reads 23 to 28% because the luma stamp could not be read back on about 30% of HEVC frames (68 stamp misses in 224); frame delivery itself was 99.5% |
+| Windows | Unsupported under every preference (no HEVC decoder without a GPU). The tile showed the H.264 guidance and stopped retrying |
+| Linux | Same as Windows |
+
+retina H.265 only decoded after the parameter-set fix in `bbfa57d` (key frames now carry VPS, SPS and PPS).
+
+### Renderer comparison (hosted)
+
+Three runs per painter at 4 × 1080p25, revision `4eb12e2` (run [51982218560](https://github.com/suraj-singh12/sentriface-live/actions/runs/51982218560)). Medians of the worst tile; memory is the Live tree. Earlier "WebGL" runs at `16fcb8a` and `ef661ac` all used Canvas 2D because of a bench defect (see [CHANGELOG](../CHANGELOG.md)), so they are not comparisons.
+
+| Runner | Painter in use | fps | Dropped | Latency p95 ms | Interval p95 ms | Live CPU % | Live memory MiB |
+|---|---|---:|---:|---:|---:|---:|---:|
+| macOS (virtual M1) | Canvas 2D | 24.9 | 0% | 378 | 84.0 | 22.4 | 660 |
+| macOS (virtual M1) | **WebGL** (Metal) | 22.5 | 8.4% | 866 | 106.9 | 25.3 | **1788** (951 to 2167; renderer up to 1243, GPU process up to 734) |
+| Windows (EPYC 7763 runner) | Canvas 2D | 15.8 | 35.2% | 1214 | 87.4 | 36.3 | 247 |
+| Windows (EPYC 7763 runner) | **WebGL** (software, no GPU) | 8.9 | 63.7% | 1794 | 112.7 | 35.4 | 318 |
+| Linux | WebGL unavailable (`disabled_off`), fell back to Canvas 2D in all runs | — | — | — | — | — | — |
+
+**Result: Canvas 2D stays the default.** WebGL was worse on both runners where it ran: lower frame rate, higher latency and, on macOS, 951 to 2167 MiB instead of about 660 MiB. The macOS WebGL memory was not investigated further because WebGL is only a comparison painter. Windows ran this comparison on a slower runner type (AMD EPYC 7763) than the main matrix (EPYC 9V45), which is why its Canvas 2D figures are worse than in the matrix. Both painters ran on the same machine, so the comparison holds.
+
+### Faults, lock and lifecycle (hosted, 2 × 720p25)
+
+| Scenario | Windows | macOS | Linux |
+|---|---|---|---|
+| Source stopped 5 s, recovery after source returns | 3.90 s | 1.92 s | 1.90 s |
+| Source stopped 60 s | 5.90 s | 6.01 s | 5.92 s |
+| Source restarted at once | 1.92 s | 57 ms | 52 ms |
+| Worker killed | 1.99 s | 2.06 s | 2.10 s |
+| Other tile kept playing during outages | yes | yes | yes |
+| Renderer crash: detected / reload / video after unlock | 7 ms / 683 ms / 1.33 s | 13 ms / 766 ms / 1.26 s | 63 ms / 736 ms / 1.33 s |
+| Reloaded behind the lock screen | yes | yes | yes |
+| Lock to hidden, 10 cycles (p50 / max) | 26.7 / 28.9 ms | 28.9 / 34.2 ms | 31.6 / 32.9 ms |
+| Canvases while locked | 0 | 0 | 0 |
+| 20 layout and 20 full-screen changes, max | 33.5 / 32.6 ms | 79.3 / 34.5 ms | 37.6 / 33.4 ms |
+| Inactivity lock with frames flowing (6 s limit) | locked | locked | locked |
+| Missing stream path | retrying with guidance, other tile streaming | same | same |
+| Six launches: ready-to-show | 214–244 ms | 538–835 ms | 318–364 ms |
+| Six launches: shutdown, survivors | 150–193 ms, 0 | 118–317 ms, 0 | 87–94 ms, 0 |
+
+The 60-second recovery includes the reconnect backoff (the source returns while the worker waits for its next attempt). The inactivity figure in the records (4.0 to 6.0 s) is measured from the first painted frame, while the inactivity timer starts at the last input before the session started, so it confirms that the lock fires while frames flow but does not time it exactly.
+
+The renderer-crash detection delay of 25 to 41 s seen in the container did not occur on any hosted runner (7 to 63 ms), so it was an artefact of the container.
+
+### Stability · 4 × 1080p25 (hosted)
+
+| Measure | Windows | macOS | Linux |
+|---|---|---|---|
+| Delivered fps per minute (mean of tiles) | 23.5 to 25.1 | 24.0 to 25 | 12.8 to 13.1 |
+| Latency p95 per minute (worst tile) | 355 to 656 ms | 131 to 381 ms | 876 to 918 ms |
+| Worker memory, first 3 versus last 3 minutes | 51.6 → 52.9 MiB (**+2.52%**) | 14.5 → 14.8 MiB (**+2.07%**) | 15.6 → 15.8 MiB (**+1.28%**) |
+| Live tree | 254 → 258 MiB (+1.65%) | 676 → 693 MiB (+2.41%) | 984 → 985 MiB (+0.06%) |
+| Restarts, survivors at shutdown | 0, 0 | 0, 0 | 0, 0 |
+
+The 15-minute runs are part of the full bench at `16fcb8a`. They are shorter than the one-hour target window and are reported as PARTIAL, not extrapolated.
+
+**60 minutes** (revision `ec6ac32`, run [51980594815](https://github.com/suraj-singh12/sentriface-live/actions/runs/51980594815); growth compares the mean of the first and last three minutes):
+
+| Measure | macOS (virtual M1) | Linux (Xeon 6975P-C runner) | Windows (EPYC 9V45 runner, `f13d4e2`) |
+|---|---|---|---|
+| Delivered fps per minute | median 24.5, lowest 22.8; 12 of 60 minutes below 95% | median 24.9, lowest 22.9; 3 of 60 minutes below 95% | median 25, lowest 21.6; 2 of 60 minutes below 95% |
+| Latency p95 per minute (worst tile) | median 220 ms, highest 1444 ms; 9 minutes above 500 ms | median 498 ms, highest 657 ms; 29 minutes above 500 ms | median 375 ms, highest 1008 ms; 17 minutes above 500 ms |
+| Worker memory (four workers) | 13.8 → 13.4 MiB (**−2.9%**) | 15.1 → 15.6 MiB (**+3.31%**) | 51.2 → 55.0 MiB private (**+7.42%**). Minutes 10–12 to 58–60: +1.85% |
+| Live tree | 622 → 623 MiB (+0.08%) | 994 → 963 MiB (−3.15%) | 252 → 258 MiB (+2.5%) |
+| Restarts, survivors at shutdown | 0, 0 | 0, 0 | 0, 0 (shutdown 246 ms) |
+
+Windows needed four attempts because the bench harness, not the application, failed on that runner: PowerShell process queries stalled the measurement windows (`ec6ac32`), the fixed one-hour inactivity limit locked the session at minute 41 when windows overran (`81deba5`), and waiting for the first worker query exceeded the collect timeout (`ef4128b`). The valid run is at `f13d4e2` (run [52010544955](https://github.com/suraj-singh12/sentriface-live/actions/runs/52010544955)); the failed attempts are kept on the evidence branch. On Windows most of the worker growth happens in the first six minutes (48.3 → 53.3 MiB, about 1.25 MiB per worker), and the rate afterwards is about 0.02 MiB per minute for all four workers. The target as defined (first three against last three minutes of one hour) is still missed. Whether the slow later growth levels off is a question for the 24-hour run in SL-A01b.
+
+The Linux runner for this run was a faster machine type (Intel Xeon 6975P-C) than in the full bench (Xeon Platinum 8573C), which is why 4 × 1080p played at close to 25 fps here and at 13 fps there. Runner types vary between jobs; see [R-11](KNOWN_LIMITATIONS.md).
+
+### Hardware decoding telemetry (hosted)
+
+| Runner | Evidence |
+|---|---|
+| Windows | `scripts/windows-gpu-telemetry.ps1` ran for 600 s during measurement. The GPU Video Decode counter set exists, but returned **0 samples**: the only adapter is Microsoft Hyper-V Video (driver 10.0.26100.1150) with no decode engine. H.264 `prefer-hardware` is unsupported. Software decoding throughout |
+| macOS | Chromium reports `video_decode: enabled`. H.265 decodes only under `no-preference`/`prefer-hardware` (see above), which shows the platform decoder in use for H.265. For H.264, `prefer-hardware` reports unsupported on this virtual M1, so H.264 hardware decoding is **not shown** |
+| Linux | None (no GPU) |
+
+No OS-level hardware-decode telemetry was obtained on any runner. That remains an SL-A01b item.
 
 ## Method
+
+The method applies to both sets. Every section from here on records the **container** measurements.
 
 | Item | How it is measured |
 |---|---|
@@ -19,7 +151,7 @@ Raw records, per-run JSON and the aggregated `summary-all.json` are on the evide
 | Dropped frames | Gaps in the stamped frame counter among painted frames |
 | Frame interval | Time between successive paints, p95 |
 | CPU | Electron `app.getAppMetrics()` per process (percent of one core), plus `pidusage` for each worker and its children. 100% = one core |
-| Memory | Linux PSS from `/proc/<pid>/smaps_rollup` (shared pages apportioned). Windows and macOS runs would use private bytes |
+| Memory | Container: Linux PSS from `/proc/<pid>/smaps_rollup` (shared pages apportioned). Hosted: private bytes on Windows, working set on macOS and on the non-root Linux runner (Electron `app.getAppMetrics()`), as recorded in each record's `memoryBasis` |
 | Lab cost | `pidusage` over MediaMTX, generator and encoder processes |
 | Lock to hidden | From the lock request to the second animation frame after the lock screen is committed, with zero canvases left in the document |
 | First frame | From session start to the first painted frame of every camera. Bounded by the key-frame interval (GOP), so engine runs randomise the start phase |

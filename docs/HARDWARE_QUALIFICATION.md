@@ -4,6 +4,14 @@
 
 Synthetic streams only. No cameras, no camera network, no Edge data. Use a standard (non-administrator) account. Close other applications. Keep the machine on mains power. Record exact hardware, OS build, GPU driver, power mode and display resolution.
 
+## What the hosted runs already established
+
+Hosted Windows Server 2025, a virtual M1 and Ubuntu runners ([results](PERFORMANCE.md#hosted-runners--windows-macos-and-linux)) showed the software path. SL-A01b must answer what they could not:
+
+- **4 × 1080p.** Windows passed in four of five runs at 300 to 450 ms latency p95 with software decoding; the virtual M1 missed smoothness (interval p95 93 ms). Physical hardware with hardware decoding should do much better. If it does not, the lab's encoders (up to 1.8 cores on the same machine) are the first thing to move to a second computer.
+- **Hardware decoding.** Hosted Windows had no decode engine (telemetry counters returned 0 samples). On the virtual M1, H.264 `prefer-hardware` was reported unsupported while H.265 decoded through the platform decoder. Record both on the physical machines.
+- **Memory.** The virtual M1 reported 679 MiB working set at 4 × 1080p. Working set includes shared and compressed pages; read the footprint (Activity Monitor "Memory" column) for the 600 MiB figure.
+
 ## Windows 11 x64 (Intel integrated graphics)
 
 ```powershell

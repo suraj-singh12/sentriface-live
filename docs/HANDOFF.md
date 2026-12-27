@@ -5,7 +5,7 @@
 ## Resume in five steps
 
 1. Read [AGENTS.md](../AGENTS.md), then [PROJECT_STATE.md](PROJECT_STATE.md).
-2. Check live GitHub state for `suraj-singh12/sentriface-live`. If the repository does not exist yet, the owner must create it (private) and run [scripts/github-bootstrap.sh](../scripts/github-bootstrap.sh) from a clone of the delivered bundle.
+2. Check live GitHub state for [`suraj-singh12/sentriface-live`](https://github.com/suraj-singh12/sentriface-live): branches, open issues (#1 master, #4 to #9 open milestones), open PRs and the latest `qualification` runs.
 3. Check out `integration/standalone-live`. Branch from it for any change.
 4. `./run.sh setup && ./run.sh test` (Windows: `.\run.ps1 setup; .\run.ps1 test`).
 5. Pick up the next action below.
@@ -14,27 +14,27 @@
 
 | Item | Value |
 |---|---|
-| Branches | `main` and `dev` = governance bootstrap `14940d4`. `integration/standalone-live` = merge of `feature/sl-a01a-hosted-prototype`. `evidence/sl-a01a` = sanitized evidence (never merged) |
-| Code measured | `9e405cb` (matrix, engines), `215ea1a` bench accounting (engine core, first fault run, renderer runs), `39f3e89` (fault rerun, stability), `bf01b5b` (screenshots). Later commits change documentation, the bench driver option for decoder preference and the report tooling only |
-| Final verification | Rust and Node unit tests and the real-window smoke test on the feature head and again on the integration merge (recorded in the evidence branch `evidence/sl-a01a/VERIFICATION.md`) |
-| GitHub objects | None. Master issue, sub-issues and PR drafted in [github/ISSUES.md](github/ISSUES.md) |
+| Repository | `suraj-singh12/sentriface-live`, created by the owner, **public** (owner's choice, not changed) |
+| Branches | `main` and `dev` = governance bootstrap `14940d4`. `integration/standalone-live` = merge of PR [#10](https://github.com/suraj-singh12/sentriface-live/pull/10) (`feature/sl-a01a-hosted-prototype`). `evidence/sl-a01a` = sanitized evidence, append-only, never merged. `bench/sl-a01a-*` = scratch refs that triggered hosted measurement runs; never merge them |
+| Code measured | Container: `9e405cb`, `215ea1a`, `39f3e89`, `bf01b5b`. Hosted: `16fcb8a` full bench (run 51966286151), `4eb12e2` painter comparison (run 51982218560), `ec6ac32` 60-minute stability on macOS and Linux (run 51980594815), `f13d4e2` 60-minute stability on Windows (run 52010544955). Later commits change documentation and report tooling only |
+| Verification | PR CI (`test` job: Rust and Node unit tests, real-window smoke test) green on Windows, macOS and Linux for the final feature head; post-merge push CI on `integration/standalone-live`. Run links in the evidence branch `evidence/sl-a01a/hosted/README.md` |
+| GitHub objects | Issues #1 to #9 (#2 SL-F01 and #3 SL-A01a closed), PR #10 merged into `integration/standalone-live` |
 | Edge | Read only. Inspected at `main` `8b85d71c`, `dev` `94a7eca0`. Design tokens copied from `dev` `94a7eca0` with provenance |
 
 ## What is done
 
-SL-A01a engineering on Linux: prototype, lab, engine comparison (retina selected), interface, security and lifecycle controls, measurements, defect fixes with regression tests, screenshots, walkthrough, HTML report and continuity records.
+SL-A01a: prototype, lab, engine comparison (retina selected), interface, security and lifecycle controls, container and hosted measurements on Windows, macOS and Linux, defect fixes with regression tests, screenshots, walkthrough, HTML report, GitHub issues and PR, continuity records.
 
 ## What is not done
 
-Hosted Windows and macOS runs, hardware decoding evidence, WebGL comparison, MJPEG, 60-minute and 24-hour runs, any physical hardware, any Edge integration, packaging, GitHub objects. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+Physical Windows 11 iGPU and Apple M3 runs, OS-level hardware-decode telemetry, the M3 memory figure, H.265 on Windows, MJPEG, the 24-hour run, physical cameras, any Edge integration, packaging. See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
 
 ## Next action
 
 | Responsible | Action | Acceptance criterion |
 |---|---|---|
-| Owner | Create the private repository `suraj-singh12/sentriface-live` and run `scripts/github-bootstrap.sh` | All five branches pushed, nine issues created (SL-F01 closed), SL-A01a PR recorded as merged into `integration/standalone-live` |
-| Owner or agent | Dispatch `qualification` once with suites `matrix,enginecore,codecs,faults` on `windows-latest` and `macos-15` | Results stored on an evidence branch and recorded in PROJECT_STATE |
-| Owner and agent | SL-A01b on the physical Windows 11 iGPU PC and the M3 ([procedure](HARDWARE_QUALIFICATION.md)) | Every target PASS or FAIL on both machines with hardware decoding shown by telemetry |
+| Owner and agent | SL-A01b ([#4](https://github.com/suraj-singh12/sentriface-live/issues/4)) on the physical Windows 11 iGPU PC and the M3 ([procedure](HARDWARE_QUALIFICATION.md)) | Every target PASS or FAIL on both machines, hardware decoding shown by telemetry, records on `evidence/sl-a01b` |
+| Owner | Decide whether the repository stays public, and whether the `bench/sl-a01a-*` scratch branches may be deleted | Recorded in DECISIONS |
 
 ## Rules to keep
 

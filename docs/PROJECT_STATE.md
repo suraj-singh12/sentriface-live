@@ -4,7 +4,68 @@
 
 This is the live tracker. It follows the [Live Project Tracker Standard](SOP.md#live-project-tracker-standard-adopted-from-sentriface-edge). Add new dated entries above older ones and keep the older ones.
 
-## Live tracker · 26 December 2026 · SL-A01a
+## Live tracker · 26 December 2026 · SL-A01a hosted qualification
+
+**Verdict** · B. Promising, with specific engineering gaps. The prototype runs end to end on hosted Windows x64, macOS Apple Silicon (virtual M1) and Linux runners as well as the engineering container: real RTSP over TCP, a sandboxed retina worker per camera, WebCodecs and Canvas 2D, with lock, recovery and shutdown inside every target on every platform. One to four 720p feeds and two 1080p feeds meet the frame-delivery, smoothness and latency targets everywhere except one macOS 2 × 1080p25 run. Four 1080p feeds are the limit of these small virtual machines: Windows passes in four of five runs, macOS misses smoothness, and the 4-vCPU Linux runner without a GPU drops half the frames. Hardware decoding telemetry, the M3 memory figure and physical hardware remain unproven.
+
+**Ledger** · PR [#10](https://github.com/suraj-singh12/sentriface-live/pull/10) `feature/sl-a01a-hosted-prototype` → `integration/standalone-live`. Hosted measurement revisions: `16fcb8a` full bench (run [51966286151](https://github.com/suraj-singh12/sentriface-live/actions/runs/51966286151)), `4eb12e2` painter comparison, `ec6ac32` 60-minute stability on macOS and Linux, `f13d4e2` 60-minute stability on Windows (after three bench-harness fixes). Earlier hosted runs at `9bd0b56`, `bbfa57d` and two Windows diagnostics found the defects listed in the [CHANGELOG](../CHANGELOG.md). Exact final revisions: [HANDOFF](HANDOFF.md#exact-state).
+
+**Blocker** · None for SL-A01a. SL-A01b needs the owner's physical Windows 11 iGPU PC and the Apple M3 8 GB.
+
+**Next** · SL-A01b ([#4](https://github.com/suraj-singh12/sentriface-live/issues/4), [procedure](HARDWARE_QUALIFICATION.md)). Acceptance criterion: every target PASS or FAIL on both physical machines, hardware decoding shown by OS telemetry, raw records on an evidence branch.
+
+### Target acceptance
+
+C = Linux container (8 vCPU, no GPU). W = hosted Windows Server 2025 (4 vCPU, Hyper-V video, no GPU). M = hosted macOS 15 (virtual M1, 3 vCPU, 7 GiB). L = hosted Ubuntu 24.04 (4 vCPU, no GPU). The synthetic lab ran on the same machine in every case, using up to 1.8 cores at 4 × 1080p.
+
+| Target | Result | Evidence |
+|---|---|---|
+| Delivered frames ≥ 95% of source rate, up to 4 × 720p and 2 × 1080p | **PASS** on C, W and L. **PARTIAL** on M: one 2 × 1080p25 run delivered 94.8% (23.7 of 25 fps); 2 × 1080p30 delivered 100% | [hosted matrix](PERFORMANCE.md#camera-matrix--retina-h264-high-canvas-2d-hosted) |
+| Delivered frames ≥ 95% at 4 × 1080p25 | **PASS** C (100%). **PARTIAL** W (median 99.2%; one of five runs 87.6%). **PARTIAL** M (median 95.6%; runs at 81% and 94%). **FAIL** L (52%, CPU-bound) | same |
+| Frame interval p95 ≤ 1.5 × nominal | **PASS** on C, W and L up to 4 × 720p, and on M up to 4 × 720p (59.8 ms against 60). At 4 × 1080p25: **PASS** C (50.6 ms), **PARTIAL** W (47.5 ms median; 70.3 ms in one run), **FAIL** M (93.1 ms median), **FAIL** L (80.0 ms) | same |
+| Pipeline latency p95 ≤ 500 ms | **PASS** up to 4 × 720p on every platform (≤ 96 ms). At 4 × 1080p25: **PASS** C (79.6 ms), **PARTIAL** W (415 ms median; 793 ms in one run), **PARTIAL** M (460 ms median; 731 ms in one run), **FAIL** L (840 ms). Source to render, not glass to glass | same |
+| Reconnection ≤ 10 s after source recovery | **PASS** everywhere. Worst 6.0 s (60 s outage, macOS) | [hosted faults](PERFORMANCE.md#faults-lock-and-lifecycle-hosted-2--720p25) |
+| Lock hides video ≤ 100 ms | **PASS** everywhere. Worst 34.2 ms (macOS), zero canvases while locked | same |
+| Zero host crashes | **PASS** everywhere. Forced renderer crashes recovered behind the lock in 683 to 766 ms (hosted) | same |
+| Zero surviving workers after normal shutdown | **PASS** everywhere, every run | same |
+| Worker memory growth ≤ 5% over one hour | **PASS** macOS (−2.9% over 60 min) and hosted Linux (+3.31%). **FAIL** Windows (+7.42%, 51.2 → 55.0 MiB for four workers; mostly in the first six minutes, +1.85% from minute 10 to 60). **FAIL** container (+9.1% over 25 min, earlier phase). No restarts, no survivors anywhere. 24 hours NOT EXECUTED | [hosted stability](PERFORMANCE.md#stability--4--1080p25-hosted) |
+| M3 ≤ 600 MiB tree at 4 × 1080p | **NOT EXECUTED** · no M3. Virtual M1 reference: 679 MiB working set (renderer about 300, GPU process about 190) | same |
+| Edge interaction regression ≤ 15% | **NOT EXECUTED** · SL-A02 | — |
+| Hosted Windows x64 | **PARTIAL** · executed; targets as above | [hosted](PERFORMANCE.md#hosted-runners--windows-macos-and-linux) |
+| Hosted macOS Apple Silicon | **PARTIAL** · executed; targets as above | same |
+| Hardware decoding shown by OS telemetry | **NOT EXECUTED** · no decode engine on any hosted runner (Windows counters returned 0 samples on Hyper-V video) | [telemetry](PERFORMANCE.md#hardware-decoding-telemetry-hosted) |
+| H.265 decoding | **PASS on macOS** (Main and Main 10, 25 fps, retina p95 23 and 26 ms, platform decoder). **FAIL** on W, L and C: no decoder without a GPU; the tile shows H.264 guidance | [H.265](PERFORMANCE.md#h265-hosted) |
+| MJPEG | **NOT EXECUTED** · lab interop failure | [codecs](PERFORMANCE.md#engine-comparison--retina-versus-ffmpeg-same-streams) |
+| WebGL renderer comparison | **Executed on macOS and Windows; Canvas 2D kept.** WebGL was worse on both: macOS 22.5 against 24.9 fps, p95 866 against 378 ms, 1788 against 660 MiB; Windows (software WebGL) 8.9 against 15.8 fps. Linux has no WebGL. NOT EXECUTED in the container | [renderer](PERFORMANCE.md#renderer-comparison-hosted) |
+| 24-hour endurance | **NOT EXECUTED** · procedure prepared | [HARDWARE_QUALIFICATION](HARDWARE_QUALIFICATION.md) |
+
+### Milestones of this assignment
+
+| Milestone | State | Notes |
+|---|---|---|
+| M0 Environment inventory | Completed | Container plus three hosted runner types, recorded per record |
+| M1 Desktop prototype | Completed (development build) | Not packaged, not signed, not installed |
+| M2 Synthetic camera lab | Completed | Runs on Windows, macOS and Linux runners. MJPEG publishing blocked by lab interop |
+| M3 Engine comparison | Completed | retina selected; confirmed on all three hosted platforms |
+| M4 Interface | Completed | Screenshots from container and hosted runners on the evidence branch |
+| M5 Security and lifecycle | Completed in the prototype | Chromium OS sandbox active on hosted Linux. Installed-build controls remain for SL-A06 |
+| M6 Hosted qualification | Completed with FAIL and PARTIAL targets | Windows, macOS, Linux. Physical hardware is SL-A01b |
+| M7 Defect correction | Completed | Container and hosted defects fixed with regression tests ([CHANGELOG](../CHANGELOG.md)) |
+| M8 Continuity records | Completed | This set of documents |
+| M9 Deliverables | Completed | Issues #1 to #9, PR #10, evidence branch, report, bundle |
+
+### Proposals versus approvals
+
+| Item | Status |
+|---|---|
+| Requirements in [README](../README.md#approved-requirements) | Owner-approved |
+| Temporary `integration/standalone-live` lifecycle | Owner-directed, 26 December 2026 |
+| retina as primary ingest engine, Canvas 2D, MessagePort bridge, stall limits, bench channel | Engineering decisions from measured evidence ([DECISIONS](DECISIONS.md)). Reversible |
+| Repository visibility | The owner created the repository public. Not changed |
+| Edge Live Link, leases, pairing, profile summaries | **Proposal only** ([EDGE_INTEGRATION](EDGE_INTEGRATION.md)) |
+| SL-F01 owner decisions D1 to D18 | **Open**. Not treated as policy |
+
+## 26 December 2026 · SL-A01a container phase (superseded by the entry above)
 
 **Verdict** · B. Promising, with specific engineering gaps. The architecture works end to end on Linux: real RTSP over TCP from a synthetic lab, a sandboxed per-camera retina worker, WebCodecs decoding and Canvas 2D painting of 1, 2 and 4 moving 720p and 1080p feeds, with lock, recovery and shutdown behaving as designed. Hosted Windows and macOS qualification did not run, H.265 hardware decoding and renderer memory are unproven, and the GitHub repository does not exist yet.
 
@@ -14,7 +75,7 @@ This is the live tracker. It follows the [Live Project Tracker Standard](SOP.md#
 
 **Next** · Owner: create the private repository, push the bundle, open the drafted issues and PR, and dispatch the `qualification` workflow for Windows and macOS (one bounded run). Then SL-A01b physical Windows 11 and M3 qualification. Acceptance criterion for SL-A01b: every target in the matrix below reported PASS or FAIL on a physical Windows 11 iGPU PC and the M3 8 GB, with hardware decoding shown by OS telemetry, raw records preserved on an evidence branch.
 
-### Target acceptance (Linux x86-64 container unless stated)
+### Target acceptance at the end of the container phase
 
 | Target | Result | Evidence |
 |---|---|---|
@@ -25,7 +86,7 @@ This is the live tracker. It follows the [Live Project Tracker Standard](SOP.md#
 | Lock hides video ≤ 100 ms | **PASS** · max 32.6 ms over 10 cycles, zero canvases while locked | same |
 | Zero host crashes | **PASS** · none in any scenario. A forced renderer crash recovered behind the lock | same |
 | Zero surviving workers after normal shutdown | **PASS** · 0 in every run | same |
-| Worker memory growth ≤ 5% over one hour | **FAIL** · +9.1% over 25 minutes (4.4 to 4.8 MiB in total), flat from minute 10. A 60-minute run was not possible here | [stability](PERFORMANCE.md#stability--41080p25-25-minutes) |
+| Worker memory growth ≤ 5% over one hour | **FAIL** · +9.1% over 25 minutes (4.4 to 4.8 MiB in total), flat from minute 10. A 60-minute run was not possible here | [stability](PERFORMANCE.md#stability--4--1080p25-25-minutes) |
 | M3 ≤ 600 MiB tree at 4 × 1080p | **NOT EXECUTED** · no M3. Container reference: 759 MiB PSS, of which about 450 MiB is renderer shared memory on the software path | [memory finding](PERFORMANCE.md#camera-matrix--retina-engine-h264-high-canvas-2d) |
 | Edge interaction regression ≤ 15% | **NOT EXECUTED** · out of scope until SL-A02 | — |
 | Hosted Windows x64 | **NOT EXECUTED** · no repository, so no runner | — |
@@ -36,7 +97,7 @@ This is the live tracker. It follows the [Live Project Tracker Standard](SOP.md#
 | WebGL renderer comparison | **NOT EXECUTED** · WebGL disabled in the container | [renderer](PERFORMANCE.md#renderer-comparison) |
 | 24-hour endurance | **NOT EXECUTED** · procedure prepared | [HARDWARE_QUALIFICATION](HARDWARE_QUALIFICATION.md) |
 
-### Milestones of this assignment
+### Milestones at the end of the container phase
 
 | Milestone | State | Notes |
 |---|---|---|
@@ -51,7 +112,7 @@ This is the live tracker. It follows the [Live Project Tracker Standard](SOP.md#
 | M8 Continuity records | Completed | This set of documents |
 | M9 Deliverables | Completed except GitHub objects | Issues and PR drafted, not created |
 
-### Proposals versus approvals
+### Proposals versus approvals (container phase)
 
 | Item | Status |
 |---|---|

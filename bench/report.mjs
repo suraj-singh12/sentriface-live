@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 // Build the self-contained offline HTML engineering report for SL-A01a.
 //   node bench/report.mjs --summary summary-all.json --shots DIR --out report.html --revision SHA
+//     [--hosted windows=FILE,macos=FILE,linux=FILE] [--compare windows=DIR,...] [--endurance windows=DIR,...] [--hosted-shots DIR]
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { hostedSections, loadHosted } from "./report-hosted.mjs";
 
-const { values: o } = parseArgs({ options: { summary: { type: "string" }, shots: { type: "string" }, out: { type: "string" }, revision: { type: "string", default: "" } } });
+const { values: o } = parseArgs({ options: { summary: { type: "string" }, shots: { type: "string" }, out: { type: "string" }, revision: { type: "string", default: "" }, hosted: { type: "string", default: "" }, compare: { type: "string", default: "" }, endurance: { type: "string", default: "" }, "hosted-shots": { type: "string", default: "" } } });
+const H = loadHosted(o);
 const S = JSON.parse(fs.readFileSync(o.summary, "utf8"));
 const esc = (v) => String(v ?? "—").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const C = S.configs;
-const png = (name) => {
-  const file = path.join(o.shots, `${name}.png`);
+const png = (name, dir = o.shots) => {
+  const file = path.join(dir, `${name}.png`);
   return fs.existsSync(file) ? `data:image/png;base64,${fs.readFileSync(file).toString("base64")}` : null;
 };
 const video = fs.existsSync(path.join(o.shots, "walkthrough.mp4")) ? `data:video/mp4;base64,${fs.readFileSync(path.join(o.shots, "walkthrough.mp4")).toString("base64")}` : null;
@@ -58,24 +61,26 @@ const shots = [
   ["10-narrow-window-light", "820 × 560 window: the sidebar becomes an icon rail"],
 ];
 
+// Per-environment results: C container, W hosted Windows, M hosted macOS, L hosted Linux.
 const accept = [
-  ["Delivered frames ≥ 95% of source", "PASS", "100% in every configuration, including 4 × 1080p25 and 25 minutes of stability"],
-  ["Frame interval p95 ≤ 1.5 × nominal", "PASS", `${esc(cfg("matrix-4x1080p25-h264-retina").intervalP95)} ms at 4 × 1080p25 (limit 60)`],
-  ["Pipeline latency p95 ≤ 500 ms", "PASS", `${esc(cfg("matrix-4x1080p25-h264-retina").latencyP95)} ms median, ${esc(cfg("matrix-4x1080p25-h264-retina").latencyP95Worst)} ms worst at 4 × 1080p (source to render)`],
-  ["Reconnection ≤ 10 s after recovery", "PASS", `${(fault.interrupt5s.recoveryAfterSourceMs / 1000).toFixed(2)} s (5 s outage), ${(fault.interrupt60s.recoveryAfterSourceMs / 1000).toFixed(2)} s (60 s), ${(fault.workerKill.recoveryMs / 1000).toFixed(2)} s (worker killed)`],
-  ["Lock hides video ≤ 100 ms", "PASS", `max ${fault.lockCycles.lockToHiddenMax} ms over 10 cycles, zero canvases while locked`],
-  ["Zero host crashes", "PASS", "None in any scenario"],
-  ["Zero surviving workers after shutdown", "PASS", "0 in every run"],
-  ["Worker memory growth ≤ 5% over one hour", "FAIL", `+${stab.workerGrowth.growthPct}% over ${stab.minutes} min (${stab.workerGrowth.firstMiB} → ${stab.workerGrowth.lastMiB} MiB total), flat from minute 10; 60 min not executed`],
-  ["M3 ≤ 600 MiB at 4 × 1080p", "NOT EXECUTED", `No M3. Container reference ${esc(cfg("matrix-4x1080p25-h264-retina").treeMemMiB)} MiB PSS`],
-  ["Edge interaction regression ≤ 15%", "NOT EXECUTED", "SL-A02"],
-  ["Hosted Windows x64 / macOS Apple Silicon", "NOT EXECUTED", "Repository creation refused (HTTP 403): no runner"],
-  ["Hardware decoding shown by telemetry", "NOT EXECUTED", "No GPU in the container"],
-  ["H.265 Main / Main 10", "PARTIAL", "Ingested by both engines; not decodable without hardware; guidance shown"],
-  ["MJPEG", "NOT EXECUTED", "Lab interop failure"],
-  ["WebGL painter", "NOT EXECUTED", "WebGL disabled in the container"],
+  ["Delivered frames ≥ 95%, up to 4 × 720p and 2 × 1080p", "PASS · 100%", "PASS", "PARTIAL · one 2 × 1080p25 run 94.8%", "PASS"],
+  ["Delivered frames ≥ 95% at 4 × 1080p25", "PASS · 100%", "PARTIAL · median 99.2%, one run in five 87.6%", "PARTIAL · median 95.6%, runs at 81% and 94%", "FAIL · 52%, CPU-bound"],
+  ["Frame interval p95 ≤ 1.5 × nominal at 4 × 1080p25", `PASS · ${esc(cfg("matrix-4x1080p25-h264-retina").intervalP95)} ms`, "PARTIAL · 47.5 ms median, 70.3 ms in one run", "FAIL · 93.1 ms median", "FAIL · 80.0 ms"],
+  ["Latency p95 ≤ 500 ms at 4 × 1080p25 (≤ 96 ms up to 4 × 720p everywhere)", `PASS · ${esc(cfg("matrix-4x1080p25-h264-retina").latencyP95)} ms`, "PARTIAL · 415 ms median, 793 ms in one run", "PARTIAL · 460 ms median, 731 ms in one run", "FAIL · 840 ms"],
+  ["Reconnection ≤ 10 s after recovery", `PASS · ≤ ${(fault.workerKill.recoveryMs / 1000).toFixed(1)} s`, "PASS · ≤ 5.9 s", "PASS · ≤ 6.0 s", "PASS · ≤ 5.9 s"],
+  ["Lock hides video ≤ 100 ms", `PASS · ${fault.lockCycles.lockToHiddenMax} ms`, "PASS · 28.9 ms", "PASS · 34.2 ms", "PASS · 32.9 ms"],
+  ["Zero host crashes", "PASS", "PASS", "PASS", "PASS"],
+  ["Zero surviving workers after shutdown", "PASS", "PASS", "PASS", "PASS"],
+  ["Worker memory growth ≤ 5% over one hour", `FAIL · +${stab.workerGrowth.growthPct}% in ${stab.minutes} min (+0.4 MiB)`, ...["windows", "macos", "linux"].map((k) => { const e = H[k]?.endurance; if (!e) return "NOT EXECUTED"; return `${e.workerGrowth.growthPct <= 5 && e.minutes >= 60 ? "PASS" : e.minutes >= 60 ? "FAIL" : "PARTIAL"} · ${e.workerGrowth.growthPct > 0 ? "+" : ""}${e.workerGrowth.growthPct}% in ${e.minutes} min`; })],
+  ["M3 ≤ 600 MiB at 4 × 1080p", "NOT EXECUTED", "—", "NOT EXECUTED · virtual M1 679 MiB working set", "—"],
+  ["Hardware decoding shown by OS telemetry", "NOT EXECUTED", "NOT EXECUTED · counters, 0 samples", "NOT EXECUTED", "NOT EXECUTED"],
+  ["H.265 Main / Main 10", "FAIL · no decoder, guidance shown", "FAIL · no decoder, guidance shown", "PASS · 25 fps, p95 ≤ 26 ms", "FAIL · no decoder, guidance shown"],
+  ["WebGL painter comparison", "NOT EXECUTED · WebGL off", H.windows?.painter.webgl?.inUse === "webgl" ? "EXECUTED · software WebGL slower than 2D" : "NOT EXECUTED", H.macos?.painter.webgl?.inUse === "webgl" ? "EXECUTED · see painter table" : "NOT EXECUTED", "NOT EXECUTED · WebGL off"],
+  ["MJPEG", "NOT EXECUTED · lab interop", "NOT EXECUTED", "NOT EXECUTED", "NOT EXECUTED"],
+  ["Edge interaction regression ≤ 15%", "NOT EXECUTED · SL-A02", "—", "—", "—"],
 ];
-const tone = { PASS: "pass", FAIL: "fail", PARTIAL: "part", "NOT EXECUTED": "ne" };
+const tone = { PASS: "pass", FAIL: "fail", PARTIAL: "part", "NOT EXECUTED": "ne", EXECUTED: "pass" };
+const cell = (v) => { const k = Object.keys(tone).find((x) => v.startsWith(x)); return k ? `<span class="${tone[k]}">${k}</span>${esc(v.slice(k.length))}` : esc(v); };
 
 const archSvg = `<svg viewBox="0 0 760 250" role="img" aria-label="Process architecture"><title>Process architecture</title>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#1c1c1a"/></marker></defs>
@@ -112,8 +117,8 @@ code{font:12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background
 </style></head><body><main>
 <h1>SentriFace Live · SL-A01a engineering report</h1>
 <p class="lede">Hosted synthetic media prototype · ${esc(S.generatedAt.slice(0, 10))} · code revision <code>${esc(o.revision)}</code></p>
-<p class="banner">Synthetic streams only. All measurements come from one Linux x86-64 engineering container without a GPU, with software decoding and the Chromium OS sandbox disabled. They do not qualify Windows 11, Intel integrated graphics, the Apple M3 8 GB, hardware H.265, physical cameras, glass-to-glass latency or installed firewall enforcement.</p>
-<div class="verdict"><strong>Verdict B · Promising, specific engineering gaps remain.</strong><br>The architecture works end to end: real RTSP over TCP, a sandboxed retina worker per camera, WebCodecs decode and Canvas 2D paint of 1, 2 and 4 moving 720p and 1080p feeds at full frame rate with no dropped frames, 80 ms p95 source-to-render latency at 4 × 1080p, lock within 33 ms and recovery within about 2 s. Gaps: no hosted Windows or macOS run (the repository could not be created), hardware decoding and H.265 unproven, renderer shared memory keeps the tree near 760 MiB on the software path, worker memory grew 9.1% (0.4 MiB) in 25 minutes.</div>
+<p class="banner">Synthetic streams only. Measured on GitHub-hosted Windows Server 2025, macOS 15 (virtual M1) and Ubuntu 24.04 runners and on one Linux x86-64 engineering container. None of these is a physical Windows 11 PC with Intel integrated graphics or the Apple M3 8 GB, and only the macOS runner has a GPU. These results do not qualify physical hardware, hardware H.264 decoding, physical cameras, glass-to-glass latency or installed firewall enforcement.</p>
+<div class="verdict"><strong>Verdict B · Promising, specific engineering gaps remain.</strong><br>The prototype runs end to end on Windows, macOS and Linux: real RTSP over TCP, a sandboxed retina worker per camera, WebCodecs and Canvas 2D. Up to four 720p feeds and two 1080p feeds play at full frame rate with source-to-render latency p95 under 100 ms on every platform, lock hides video within 35 ms, recovery after an outage takes at most 6 s and no process survives quitting. Gaps: four 1080p feeds exceed the small hosted machines with software decoding (Windows four of five runs inside the targets, macOS uneven, Linux half the frames dropped), hardware decoding is not shown by OS telemetry anywhere, H.265 decodes only on macOS, and the M3 memory figure and physical hardware are untested.</div>
 
 <h2>What was built</h2>
 <ul><li>Electron 45.8.2 host on <code>app://live</code>: strict CSP, in-memory session, denied permissions and navigation, ten validated bridge operations.</li>
@@ -127,15 +132,20 @@ code{font:12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background
 <h2>Screenshots and walkthrough</h2><p class="lede">Captured from the running application with <code>webContents.capturePage()</code>. Every picture is a synthetic test pattern.</p>
 ${video ? `<figure><video controls muted playsinline src="${video}"></video><figcaption>Silent walkthrough: session start, layouts 2 → 1 → 4, full screen, lock and unlock (captured at a few frames per second, so motion looks stepped).</figcaption></figure>` : ""}
 <div class="grid">${shots.map(([n, cap]) => { const src = png(n); return src ? `<figure><img src="${src}" alt="${esc(cap)}" loading="lazy"><figcaption>${esc(cap)}</figcaption></figure>` : ""; }).join("")}</div>
+${o["hosted-shots"] ? `<h3>On hosted runners</h3><div class="grid">${o["hosted-shots"].split(",").map((spec) => { const [label, dir] = spec.split("="); return [["02-grid-4x1080p-dark", "four 1080p cameras"], ["09-unsupported-and-empty-dark", "H.265 and empty positions"]].map(([n, cap]) => { const src = png(n, dir); return src ? `<figure><img src="${src}" alt="${esc(`${label}: ${cap}`)}" loading="lazy"><figcaption>${esc(`${label}: ${cap}`)}</figcaption></figure>` : ""; }).join(""); }).join("")}</div>` : ""}
 
 <h2>Platform acceptance</h2>
 <table>${t(["Platform", "Build", "Unit tests", "Smoke", "Measured", "Notes"], true)}
-${t(["Linux x86-64 container", "Yes", "PASS", "PASS", "Full matrix, engines, codecs, faults, 25-min stability", "No GPU, Chromium OS sandbox off, Xvfb"])}
-${t(["Windows 11 / hosted Windows x64", "—", "NOT EXECUTED", "NOT EXECUTED", "NOT EXECUTED", "No repository, so no runner; SL-A01b"])}
-${t(["macOS Apple Silicon (hosted or M3)", "—", "NOT EXECUTED", "NOT EXECUTED", "NOT EXECUTED", "Same"])}</table>
-<h3>Targets</h3><table>${t(["Target", "Result", "Evidence"], true)}${accept.map(([a, r, e]) => t([esc(a), `<span class="${tone[r]}">${r}</span>`, e])).join("")}</table>
+${t(["Linux x86-64 container", "Yes", "PASS", "PASS", "Full matrix, engines, codecs, faults, painter, 25-min stability", "No GPU, Chromium OS sandbox off, Xvfb"])}
+${t(["Hosted Windows Server 2025 x64", "Yes", "PASS", "PASS", "Full matrix, engines, codecs, faults, painter, 15- and 60-min stability, GPU telemetry", "Hyper-V video, no GPU. Not Windows 11, not an iGPU"])}
+${t(["Hosted macOS 15, virtual M1", "Yes", "PASS", "PASS", "Same", "3 vCPU, 7 GiB, paravirtual Metal. Not the M3"])}
+${t(["Hosted Ubuntu 24.04 x64", "Yes", "PASS", "PASS", "Same", "No GPU, Chromium OS sandbox active"])}
+${t(["Physical Windows 11 iGPU PC and Apple M3 8 GB", "—", "NOT EXECUTED", "NOT EXECUTED", "NOT EXECUTED", "SL-A01b"])}</table>
+<h3>Targets</h3><table>${t(["Target", "Container", "Windows (hosted)", "macOS (hosted)", "Linux (hosted)"], true)}${accept.map(([a, ...cells]) => t([esc(a), ...cells.map(cell)])).join("")}</table>
 
-<h2>Performance</h2>
+${hostedSections({ H, esc, t, bars, line })}
+
+<h2>Container performance</h2>
 ${bars("Source-to-render latency p95, retina, H.264 High", mtx.map(([l, k]) => [l, cfg(k).latencyP95]), "ms", { limit: 500 })}
 ${bars("Live CPU (whole process tree, % of one core)", mtx.map(([l, k]) => [l, cfg(k).treeCpu]), "%", { color: "#2b5c9e" })}
 ${bars("Lab CPU for the same runs (generators, encoders, MediaMTX; excluded from Live)", mtx.map(([l, k]) => [l, cfg(k).labCpu]), "%", { color: "#9a9a94" })}
@@ -144,13 +154,13 @@ ${bars("Live memory (PSS, whole tree)", mtx.map(([l, k]) => [l, cfg(k).treeMemMi
 ${mtx.map(([l, k]) => { const c = cfg(k); return t([l, c.reps, `${c.deliveredFpsMin} / ${c.sourceFps}`, `${c.droppedPctMax}%`, `${c.latencyP50} / ${c.latencyP95} ms`, `${c.intervalP95} ms`, `${c.treeCpu}%`, `${c.treeMemMiB} MiB`, `${c.rendererMemMiB} MiB`, `${c.workersCpu}% · ${c.workersMemMiB} MiB`, `${c.firstFrameMs} ms`]); }).join("")}</table>
 <p>About 450 MiB of the renderer's PSS is shared memory allocated as soon as decoding starts on this software path, even with one 720p camera (JS heap 17 MiB). Whether the hardware path behaves differently is the main memory question for SL-A01b.</p>
 
-<h2>Engine comparison</h2>
+<h2>Container engine comparison</h2>
 ${bars("Latency p95 by engine", engines.flatMap(([l, k]) => [[`retina ${l}`, cfg(`enginecore-retina-${k}-h264-high`).latencyP95, "#0b6e62"], [`FFmpeg ${l}`, cfg(`enginecore-ffmpeg-${k}-h264-high`).latencyP95, "#8a5a00"]]), "ms")}
 <table>${t(["Configuration", "Engine", "Latency p50 / p95", "Worker CPU", "Worker memory", "Live CPU"], true)}
 ${engines.flatMap(([l, k]) => ["retina", "ffmpeg"].map((e) => { const c = cfg(`enginecore-${e}-${k}-h264-high`); return t([l, e === "retina" ? "retina" : "FFmpeg CLI remux", `${c.latencyP50} / ${c.latencyP95} ms`, `${c.workersCpu}%`, `${c.workersMemMiB} MiB`, `${c.treeCpu}%`]); })).join("")}</table>
 <p><strong>Selected: retina.</strong> About 80 ms lower latency at every load, first frame about 1.1 s sooner on average (median 1147 versus 2300 ms over randomised GOP phases), 2 to 4 MiB instead of 24 to 61 MiB per camera, one process, and credentials without command-line exposure. B-frame streams added about 160 ms on both engines. H.265 Main and Main 10 were ingested by both engines but cannot be decoded without hardware here; the tile shows H.264 guidance. MJPEG was not executed (lab interop).</p>
 
-<h2>Stability and recovery</h2>
+<h2>Container stability and recovery</h2>
 ${stab ? line(`Live tree memory over ${stab.minutes} minutes, 4 × ${stab.preset}`, stab.windows.map((w) => [w.minute, w.appTreeMemMiB]), "MiB PSS") + line("Worst-tile latency p95 per minute", stab.windows.map((w) => [w.minute, w.latencyP95Max]), "ms", "#0b6e62") : ""}
 <table>${t(["Scenario", "Result"], true)}
 ${t(["Source stopped 5 s", `Recovered ${fault.interrupt5s.recoveryAfterSourceMs} ms after it returned; other tile kept playing`])}
@@ -178,17 +188,26 @@ ${t(["FFmpeg child and shared pages mis-accounted", "Children counted, Linux PSS
 ${t(["Worker crash waited the full 5 s backoff (6.07 s)", "Backoff resets on success (2.07 s); regression test failed before"])}
 ${t(["WebGL fallback reported as WebGL", "Painter in use reported"])}
 ${t(["Narrow window scrollbar and clipped dots", "Automatic icon rail"])}
+${t(["Hosted: Electron 45 runtime not downloaded by <code>npm ci</code>", "Explicit install step in setup and CI"])}
+${t(["Hosted: bench messages over stdout lost on Windows", "Private named pipe or Unix socket (D-L18)"])}
+${t(["Hosted: smoke failed on non-root Linux (worker environment unreadable)", "Unreadable non-dumpable worker accepted as the stronger outcome"])}
+${t(["Hosted: retina H.265 key frames without VPS/SPS/PPS, so no H.265 frame decoded on macOS", "Parameter sets prepended; Rust regression test"])}
+${t(["Hosted: one short stall froze a tile for up to a GOP", "Host in-flight 24 frames, decoder backlog 12 (D-L17)"])}
+${t(["Hosted: the bench's synchronous PowerShell call caused the Windows drops it measured", "Asynchronous child lookup"])}
+${t(["Hosted: generator and renderer clocks drifted on macOS", "Latency on the wall clock"])}
+${t(["Hosted: the WebGL comparison always used Canvas 2D (painter requested before the session; canvas reused after a 2D context)", "Painter written into the saved workspace; fresh canvas per painter; smoke check of the painter in use"])}
 ${t(["Synthetic labels wrapped onto the next row", "Clipped to the frame"])}</table>
 
 <h2>Remaining limitations and hardware-dependent gates</h2><ul>
-<li>No GitHub repository, issues, PR or CI yet: delivered as a Git bundle with a bootstrap script.</li>
-<li>Windows 11 and M3: frame delivery, latency, memory (600 MiB M3 figure), hardware decoding with telemetry, H.265, WebGL painter, 60-minute and 24-hour runs.</li>
-<li>Physical cameras, ONVIF, USB capture, glass-to-glass latency, firewall enforcement, packaging and signing.</li>
-<li>Edge integration is proposed architecture only.</li></ul>
+<li>Physical Windows 11 with Intel integrated graphics and the Apple M3 8 GB: 4 × 1080p targets with hardware decoding, OS decode telemetry, the 600 MiB M3 figure, H.265 on Windows, 24-hour run.</li>
+<li>Hosted runner hardware varies between jobs (Windows ran on AMD EPYC 9V45 and on the slower EPYC 7763); single hosted runs are indicative, not qualification.</li>
+<li>macOS 4 × 1080p frame pacing (interval p95 93 ms) needs profiling on the M3.</li>
+<li>Physical cameras, ONVIF, USB capture, MJPEG, glass-to-glass latency, firewall enforcement, packaging and signing.</li>
+<li>Edge integration is proposed architecture only. Owner decisions D1 to D18 remain open.</li></ul>
 
 <h2>Recommended next assignment</h2>
-<p><strong>SL-A01b · physical Windows 11 and Apple M3 qualification</strong>, starting with one bounded hosted dispatch for Windows and macOS once the repository exists. Acceptance: every target PASS or FAIL on both machines, hardware decoding shown by OS telemetry, H.265 policy decided, renderer memory risk resolved or confirmed, 60-minute stability, raw records preserved on <code>evidence/sl-a01b</code>.</p>
-<p class="lede">Generated from ${S.recordCount} measurement records by <code>bench/report.mjs</code>.</p>
+<p><strong>SL-A01b · physical Windows 11 and Apple M3 qualification</strong> (issue #4). Acceptance: every target PASS or FAIL on both machines, hardware decoding shown by OS telemetry, H.265 policy decided, the M3 memory figure measured as footprint, 60-minute stability, raw records preserved on <code>evidence/sl-a01b</code>.</p>
+<p class="lede">Generated by <code>bench/report.mjs</code> from ${S.recordCount} container records and ${Object.values(H).reduce((a, h) => a + (h.S.recordCount || 0), 0)} hosted records plus the hosted painter and endurance records.</p>
 </main></body></html>`;
 fs.writeFileSync(o.out, html);
 console.log(`wrote ${o.out} (${(html.length / 1024).toFixed(0)} KiB)`);

@@ -15,7 +15,7 @@ Live camera viewing on the same computer as SentriFace Edge. Fully local. Nothin
 - Administrators manage the camera list. The layout and cameras restore when the session starts.
 - Light and dark appearance using SentriFace Edge's design system.
 
-Measured on a Linux engineering container (no GPU): 4 × 1080p at 25 fps with no dropped frames, 80 ms source-to-render latency at p95, lock in under 33 ms, recovery within 2 s after a camera returns. Windows, macOS and hardware decoding are still to be measured. Details: [PERFORMANCE](docs/PERFORMANCE.md).
+Measured with synthetic cameras on GitHub-hosted Windows, macOS (virtual M1) and Linux runners and on a Linux engineering container: up to four 720p feeds at full frame rate with source-to-render latency p95 under 100 ms on every platform, lock in under 35 ms, recovery within 6 s after a camera returns, and no process left after quitting. Four 1080p feeds are at the limit of the small hosted machines (Windows passes in four of five runs; macOS plays unevenly; Linux drops half the frames). Physical Windows 11 and Apple M3 hardware and hardware decoding are still to be measured. Details: [PERFORMANCE](docs/PERFORMANCE.md).
 
 ## Try it
 
@@ -47,7 +47,7 @@ Facial identification, biometric processing and recognition overlays are out of 
 
 ## Status and next step
 
-See [PROJECT_STATE](docs/PROJECT_STATE.md). Next: create the private GitHub repository from the delivered bundle, run the hosted Windows and macOS qualification once, then SL-A01b on a physical Windows 11 PC and the Apple M3 ([procedure](docs/HARDWARE_QUALIFICATION.md)).
+See [PROJECT_STATE](docs/PROJECT_STATE.md). SL-A01a is complete, with its FAIL and PARTIAL targets recorded. Next: SL-A01b on a physical Windows 11 PC and the Apple M3 ([procedure](docs/HARDWARE_QUALIFICATION.md)).
 
 ## Licence
 
