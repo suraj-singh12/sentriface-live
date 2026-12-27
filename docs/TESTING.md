@@ -12,7 +12,7 @@
 | Qualification kit unit tests | included in the Node unit tests (`tests/unit/qualify.test.mjs`, `mjpeg.test.mjs`) | ZIP writer and modes, sanitizer, acceptance rules, profiles, finalize, interrupted-run recovery, missing worker, failing step, second instance, MJPEG packetization, stamp-miss accounting |
 | Qualification console end-to-end | `electron tests/e2e/console-harness.cjs OUT tour` (or `cancel`) | Real console window: menu, compatibility check, profiles, results, clean-up, camera experiment with Chromium's fake camera (starts only on Start, no microphone, released on lock, console page itself refused); `cancel` starts a quick run, stops it and checks the partial report |
 | Measurements | `node bench/run.mjs --suite …` | See below |
-| Hosted CI | PRs into and pushes to `integration/standalone-live` | Unit tests and the smoke test on `windows-latest`, `macos-15` and `ubuntu-24.04` |
+| Hosted CI | PRs into and pushes to `integration/standalone-live` | Unit tests, the smoke test and the qualification console end-to-end test (fake camera) on `windows-latest`, `macos-15` and `ubuntu-24.04` |
 | Hosted measurement | Push to `bench/<name>` (all platforms, full suites), `bench/<name>-windows-…` (Windows only), `bench/…-diag…` (smoke suite only), `bench/…-compare…` (painter comparison only), `bench/…-campaign…` (SL-A01b preparation: kit build and self-test on macOS and Windows, targeted suites, Windows 60-minute stability), `bench/…-endurance…` (60-minute 4 × 1080p stability only) | Artifacts for 30 days; copy accepted results to an `evidence/*` branch |
 
 `./run.sh test` and `.\run.ps1 test` run all three test layers. On Linux without a display use `xvfb-run -a`.
