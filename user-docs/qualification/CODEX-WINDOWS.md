@@ -5,7 +5,7 @@ For the dedicated Windows x64 PC reached through Chrome Remote Desktop, with Cod
 ## Before (the owner, once)
 
 1. Copy `SentriFace-Live-Qualification-Kit-Windows-x64.zip` **and** its `.sha256` file to `C:\SentriFace-Kit\` on the PC (Chrome Remote Desktop file transfer works).
-2. Optional, your choice: if the PC locks the screen after a few minutes, set the screen lock and screen saver to a longer time for these 27 hours (Settings → Personalisation → Lock screen → Screen saver). The kit never changes these settings. A lock is recorded and marks the stage BLOCKED; it is not bypassed.
+2. Optional, your choice: if the PC locks the screen after a few minutes, set the screen lock and screen saver to a longer time for the whole run (about 26 hours) (Settings → Personalisation → Lock screen → Screen saver). The kit never changes these settings. A lock is recorded and marks the stage BLOCKED; it is not bypassed.
 3. Keep the PC plugged in. You may leave the remote-desktop session connected or disconnect it; a disconnection that locks the PC is recorded the same way.
 
 ## The one command for the agent (PowerShell)
