@@ -1,0 +1,4 @@
+SentriFace Live Windows Complete: running
+Stage 3 of 8: Quick qualification (early safety check)
+Started 2026-12-27T19:12:59.107Z; estimated finish 2026-12-28T21:06:47.357Z
+

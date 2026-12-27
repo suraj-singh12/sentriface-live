@@ -9,8 +9,9 @@ Append-only. Each folder records its revision, environment, commands and limitat
 | [sl-a01b-prep/final-kit-r2/](sl-a01b-prep/final-kit-r2/README.md) | Kits at `9793bd8` (superseded by final-kit-r3), verified on hosted macOS and Windows |
 | [sl-a01b-prep/unattended/](sl-a01b-prep/unattended/README.md) | Unattended qualification at `d232bce`: PR CI, the failed Windows launcher rehearsal (open defect), container rehearsal |
 | [sl-a01b-prep/m3-owner-2026-12-27/](sl-a01b-prep/m3-owner-2026-12-27/README.md) | Owner M3 Quick, Full and One-hour results at `9793bd8`: sanitized textual records (retrieved from the private repository) and their analysis. Mixed-workload evidence |
-| [sl-a01b-prep/final-kit-r3/](sl-a01b-prep/final-kit-r3/README.md) | **Delivered kits** at `279561e` (Windows Complete and Mac Essential), the Windows launcher fix verified on the hosted runner, failed runs preserved |
+| [sl-a01b-prep/final-kit-r3/](sl-a01b-prep/final-kit-r3/README.md) | Kits at `279561e` (superseded by final-kit-r4), Windows Complete and Mac Essential, the Windows launcher fix verified on the hosted runner, failed runs preserved |
 | [sl-a01b-prep/windows-agent-2026-12-27/](sl-a01b-prep/windows-agent-2026-12-27/README.md) | Physical Windows PC (AMD Ryzen 5 5600H), Quick at `9793bd8` by the Windows qualification agent: every tested target PASS. Retrieved from the private draft and verified |
+| [sl-a01b-prep/final-kit-r4/](sl-a01b-prep/final-kit-r4/README.md) | **Delivered kits** at `daf4ed0` after the Linux audit fixes (L1, L2), verified on the hosted Windows runner (run 52156719991) including the Windows agent's exact download and command. Handoff record: `records/live-windows-ready.json` in the private repository, branch `handoff/agent-transfers` |
 | Branch `evidence/sl-a01a` | SL-A01a hosted and container measurements |
 
 Private material (owner M3 records, large payload manifests) is in `suraj-singh12/sentriface-research-assets`:

@@ -1,0 +1,203 @@
+{
+ "kind": "sentriface-live-campaign",
+ "schema": 1,
+ "preset": "windows-complete",
+ "title": "Windows Complete",
+ "status": "stopped",
+ "rehearsal": false,
+ "revision": "daf4ed08a3e9410e876f1b81e81ff6b1c5a25b5c",
+ "startedAt": "2026-12-27T19:12:59.107Z",
+ "stages": [
+  {
+   "id": "check",
+   "kind": "check",
+   "label": "Environment and compatibility check",
+   "estimateS": 60,
+   "status": "completed",
+   "startedAt": "2026-12-27T19:12:59.140Z",
+   "detail": [
+    "Graphics and video decoding: Chromium video decoding: disabled_software; WebGL: unavailable_software"
+   ],
+   "result": "PASS",
+   "finishedAt": "2026-12-27T19:13:02.348Z"
+  },
+  {
+   "id": "integrity",
+   "kind": "integrity",
+   "label": "Integrity and dependency verification",
+   "estimateS": 30,
+   "status": "completed",
+   "startedAt": "2026-12-27T19:13:02.350Z",
+   "detail": [
+    "kit revision daf4ed08a3e9410e876f1b81e81ff6b1c5a25b5c",
+    "Electron 45.8.2",
+    "laboratory pins: ffmpeg, mediamtx"
+   ],
+   "result": "PASS",
+   "finishedAt": "2026-12-27T19:13:02.355Z"
+  },
+  {
+   "id": "quick",
+   "kind": "profile",
+   "profile": "quick",
+   "label": "Quick qualification (early safety check)",
+   "safety": true,
+   "estimateS": 330,
+   "status": "interrupted",
+   "startedAt": "2026-12-27T19:13:02.357Z",
+   "attempts": 1,
+   "sessions": [
+    "C:\\SentriFace-Kit\\SentriFace-Live-Qualification-Kit-Windows-x64\\results\\2026-12-27T19-13-02-quick"
+   ],
+   "cancelReason": "stop requested",
+   "systemEvents": [],
+   "verdict": "PARTIAL",
+   "sessionStatus": "cancelled",
+   "zips": [
+    "C:\\SentriFace-Kit\\SentriFace-Live-Qualification-Kit-Windows-x64\\results\\SentriFace-Live-results-2026-12-27T19-13-02-quick.zip"
+   ],
+   "result": "INTERRUPTED",
+   "finishedAt": "2026-12-27T19:13:21.228Z"
+  },
+  {
+   "id": "full",
+   "kind": "profile",
+   "profile": "full",
+   "webgl": true,
+   "label": "Full performance matrix: renderers, H.264, H.265, MJPEG, hardware decoding, grid and full screen, substreams, faults and recovery",
+   "estimateS": 2350,
+   "status": "not run",
+   "result": "NOT TESTED",
+   "note": "not run: stop requested"
+  },
+  {
+   "id": "hour",
+   "kind": "profile",
+   "profile": "hour",
+   "label": "One-hour stability",
+   "estimateS": 3780,
+   "status": "not run",
+   "result": "NOT TESTED",
+   "note": "not run: stop requested"
+  },
+  {
+   "id": "gate",
+   "kind": "gate",
+   "label": "Safety review before the 24-hour test",
+   "estimateS": 5,
+   "status": "not run",
+   "result": "NOT TESTED",
+   "note": "not run: stop requested"
+  },
+  {
+   "id": "day",
+   "kind": "profile",
+   "profile": "day",
+   "label": "24-hour endurance",
+   "needsGate": true,
+   "estimateS": 86700,
+   "status": "not run",
+   "result": "NOT TESTED",
+   "note": "not run: stop requested"
+  },
+  {
+   "id": "final",
+   "kind": "final",
+   "label": "Clean-up, consolidated report and verification",
+   "estimateS": 60,
+   "status": "completed",
+   "startedAt": "2026-12-27T19:13:21.230Z",
+   "result": "PASS",
+   "finishedAt": "2026-12-27T19:13:21.916Z",
+   "detail": [
+    "14 checksums verified"
+   ]
+  }
+ ],
+ "estimateS": 93315,
+ "estimatedFinish": "2026-12-27T19:14:21.230Z",
+ "updatedAt": "2026-12-27T19:13:21.918Z",
+ "computer": {
+  "platform": "win32",
+  "arch": "x64",
+  "osRelease": "10.0.26100",
+  "cpuModel": "AMD EPYC 7763 64-Core Processor",
+  "cores": 4,
+  "memGiB": 16,
+  "diskFreeGiB": 26.1,
+  "node": "24.24.0",
+  "onBattery": null,
+  "gpu": {
+   "featureStatus": {
+    "2d_canvas": "unavailable_software",
+    "direct_rendering_display_compositor": "disabled_off_ok",
+    "gpu_compositing": "disabled_software",
+    "multiple_raster_threads": "enabled_on",
+    "opengl": "disabled_off",
+    "rasterization": "disabled_software",
+    "raw_draw": "disabled_off_ok",
+    "skia_graphite": "disabled_off",
+    "trees_in_viz": "disabled_off",
+    "video_decode": "disabled_software",
+    "video_encode": "disabled_software",
+    "webgl": "unavailable_software",
+    "webgpu": "unavailable_software",
+    "webnn": "unavailable_software"
+   },
+   "gpu": [
+    {
+     "vendorId": 5140,
+     "deviceId": 140,
+     "active": false,
+     "driverVendor": null,
+     "driverVersion": "10.0.26100.33648"
+    },
+    {
+     "vendorId": 5140,
+     "deviceId": 140,
+     "active": false,
+     "driverVendor": null,
+     "driverVersion": "10.0.26100.33648"
+    }
+   ],
+   "decoders": {
+    "H.264 High 1080p": {
+     "no-preference": true,
+     "prefer-hardware": false,
+     "prefer-software": true
+    },
+    "H.265 Main": {
+     "no-preference": false,
+     "prefer-hardware": false,
+     "prefer-software": false
+    },
+    "H.265 Main 10": {
+     "no-preference": false,
+     "prefer-hardware": false,
+     "prefer-software": false
+    },
+    "VP9": {
+     "no-preference": true,
+     "prefer-hardware": false,
+     "prefer-software": true
+    },
+    "AV1": {
+     "no-preference": true,
+     "prefer-hardware": false,
+     "prefer-software": true
+    }
+   }
+  }
+ },
+ "stopRequested": "stop requested",
+ "verdict": "PARTIAL",
+ "zip": "C:\\SentriFace-Kit\\SentriFace-Live-Qualification-Kit-Windows-x64\\results\\SentriFace-Live-Windows-Complete-2026-12-27T19-12-59.zip",
+ "verification": {
+  "ok": true,
+  "files": 15,
+  "checked": 14,
+  "zipChecksum": "matches",
+  "problems": []
+ },
+ "finishedAt": "2026-12-27T19:13:21.918Z"
+}

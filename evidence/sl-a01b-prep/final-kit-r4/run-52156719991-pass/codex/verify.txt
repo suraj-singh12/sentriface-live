@@ -1,0 +1,1 @@
+OK: 15 files, 14 checksums verified, ZIP checksum matches; campaign:windows-complete stopped PARTIAL at daf4ed08a3e9410e876f1b81e81ff6b1c5a25b5c

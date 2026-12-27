@@ -1,0 +1,3 @@
+damaged kit ZIP refused before extraction
+left over 0
+exact command: checksum, extraction, fresh setup, detached start, stages check=PASS integrity=PASS, stop during quick, status stopped, ZIP verified

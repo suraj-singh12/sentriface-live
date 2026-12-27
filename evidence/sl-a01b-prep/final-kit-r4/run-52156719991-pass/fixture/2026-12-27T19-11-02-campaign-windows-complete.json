@@ -1,0 +1,169 @@
+{
+ "kind": "sentriface-live-campaign",
+ "schema": 1,
+ "preset": "windows-complete",
+ "title": "Windows Complete",
+ "status": "completed",
+ "rehearsal": false,
+ "revision": "daf4ed08a3e9410e876f1b81e81ff6b1c5a25b5c",
+ "startedAt": "2026-12-27T19:11:02.273Z",
+ "stages": [
+  {
+   "id": "check",
+   "kind": "check",
+   "label": "Environment and compatibility check",
+   "estimateS": 60,
+   "status": "completed",
+   "startedAt": "2026-12-27T19:11:02.284Z",
+   "detail": [],
+   "result": "PASS",
+   "finishedAt": "2026-12-27T19:11:02.289Z"
+  },
+  {
+   "id": "integrity",
+   "kind": "integrity",
+   "label": "Integrity and dependency verification",
+   "estimateS": 30,
+   "status": "completed",
+   "startedAt": "2026-12-27T19:11:02.290Z",
+   "detail": [
+    "kit revision daf4ed08a3e9410e876f1b81e81ff6b1c5a25b5c",
+    "Electron 45.8.2",
+    "laboratory pins: ffmpeg, mediamtx"
+   ],
+   "result": "PASS",
+   "finishedAt": "2026-12-27T19:11:02.294Z"
+  },
+  {
+   "id": "quick",
+   "kind": "profile",
+   "profile": "quick",
+   "label": "Quick qualification (early safety check)",
+   "safety": true,
+   "estimateS": 330,
+   "status": "completed",
+   "startedAt": "2026-12-27T19:11:02.295Z",
+   "attempts": 1,
+   "sessions": [
+    "<kit>\\results\\2026-12-27T19-11-02-quick"
+   ],
+   "cancelReason": null,
+   "systemEvents": [],
+   "verdict": "PARTIAL",
+   "sessionStatus": "completed",
+   "zips": [
+    "<kit>\\results\\SentriFace-Live-results-2026-12-27T19-11-02-quick.zip"
+   ],
+   "result": "PARTIAL",
+   "finishedAt": "2026-12-27T19:11:03.268Z"
+  },
+  {
+   "id": "full",
+   "kind": "profile",
+   "profile": "full",
+   "webgl": true,
+   "label": "Full performance matrix: renderers, H.264, H.265, MJPEG, hardware decoding, grid and full screen, substreams, faults and recovery",
+   "estimateS": 2350,
+   "status": "completed",
+   "startedAt": "2026-12-27T19:11:03.269Z",
+   "attempts": 1,
+   "sessions": [
+    "<kit>\\results\\2026-12-27T19-11-03-full"
+   ],
+   "cancelReason": null,
+   "systemEvents": [],
+   "verdict": "PARTIAL",
+   "sessionStatus": "completed",
+   "zips": [
+    "<kit>\\results\\SentriFace-Live-results-2026-12-27T19-11-03-full.zip"
+   ],
+   "result": "PARTIAL",
+   "finishedAt": "2026-12-27T19:11:06.790Z"
+  },
+  {
+   "id": "hour",
+   "kind": "profile",
+   "profile": "hour",
+   "label": "One-hour stability",
+   "estimateS": 3780,
+   "status": "completed",
+   "startedAt": "2026-12-27T19:11:06.791Z",
+   "attempts": 1,
+   "sessions": [
+    "<kit>\\results\\2026-12-27T19-11-06-hour"
+   ],
+   "cancelReason": null,
+   "systemEvents": [],
+   "verdict": "PARTIAL",
+   "sessionStatus": "completed",
+   "zips": [
+    "<kit>\\results\\SentriFace-Live-results-2026-12-27T19-11-06-hour.zip"
+   ],
+   "result": "PARTIAL",
+   "finishedAt": "2026-12-27T19:11:07.850Z"
+  },
+  {
+   "id": "gate",
+   "kind": "gate",
+   "label": "Safety review before the 24-hour test",
+   "estimateS": 5,
+   "status": "completed",
+   "startedAt": "2026-12-27T19:11:07.851Z",
+   "result": "BLOCKED",
+   "detail": [
+    "the computer slept or locked during the one-hour test; fix the power or lock settings first"
+   ],
+   "finishedAt": "2026-12-27T19:11:07.852Z"
+  },
+  {
+   "id": "day",
+   "kind": "profile",
+   "profile": "day",
+   "label": "24-hour endurance",
+   "needsGate": true,
+   "estimateS": 86700,
+   "status": "not run",
+   "result": "NOT TESTED",
+   "note": "not run: the computer slept or locked during the one-hour test; fix the power or lock settings first"
+  },
+  {
+   "id": "final",
+   "kind": "final",
+   "label": "Clean-up, consolidated report and verification",
+   "estimateS": 60,
+   "status": "completed",
+   "startedAt": "2026-12-27T19:11:07.853Z",
+   "result": "PASS",
+   "finishedAt": "2026-12-27T19:11:08.422Z",
+   "detail": [
+    "68 checksums verified"
+   ]
+  }
+ ],
+ "estimateS": 93315,
+ "estimatedFinish": "2026-12-27T19:12:07.853Z",
+ "updatedAt": "2026-12-27T19:11:08.423Z",
+ "computer": {
+  "platform": "win32",
+  "arch": "x64",
+  "osRelease": "10.0.26100",
+  "cpuModel": "AMD EPYC 7763 64-Core Processor",
+  "cores": 4,
+  "memGiB": 16,
+  "diskFreeGiB": 145.4,
+  "node": "24.24.0",
+  "onBattery": null,
+  "gpu": null
+ },
+ "hourTreeGrowthMiBPerHour": 0,
+ "verdict": "PARTIAL",
+ "zip": "<kit>\\results\\SentriFace-Live-Windows-Complete-2026-12-27T19-11-02.zip",
+ "verification": {
+  "ok": true,
+  "files": 69,
+  "checked": 68,
+  "zipChecksum": "matches",
+  "problems": []
+ },
+ "finishedAt": "2026-12-27T19:11:08.423Z"
+}

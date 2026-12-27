@@ -1,0 +1,5 @@
+artifact 17994413213
+retrieved with: gh run download
+SentriFace-Live-Qualification-Kit-Windows-x64.zip
+SentriFace-Live-Qualification-Kit-Windows-x64.zip.sha256
+74b33bfc5705e1816e4cca0943afabcc22fd16dab618fd2ca8665f967f1580d6 */c/SentriFace-Kit/SentriFace-Live-Qualification-Kit-Windows-x64.zip

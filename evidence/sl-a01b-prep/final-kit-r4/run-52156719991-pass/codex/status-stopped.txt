@@ -1,0 +1,5 @@
+SentriFace Live Windows Complete: stopped
+Stage 8 of 8
+Started 2026-12-27T19:12:59.107Z; estimated finish 2026-12-27T19:14:21.230Z
+Results ZIP: SentriFace-Live-Windows-Complete-2026-12-27T19-12-59.zip (verified)
+

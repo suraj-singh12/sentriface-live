@@ -1,0 +1,3 @@
+PROBLEM: 0 files, 0 checksums verified, ZIP checksum DOES NOT MATCH; undefined undefined undefined at undefined
+  the ZIP does not match its .sha256 file
+  invalid distance too far back

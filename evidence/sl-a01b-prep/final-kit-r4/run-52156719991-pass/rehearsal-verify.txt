@@ -1,0 +1,1 @@
+OK: 106 files, 105 checksums verified, ZIP checksum matches; campaign:windows-complete completed REHEARSAL at daf4ed08a3e9410e876f1b81e81ff6b1c5a25b5c

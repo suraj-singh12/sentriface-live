@@ -1,0 +1,1 @@
+Started in its own window. Progress: Run-Full-Qualification.cmd --status
