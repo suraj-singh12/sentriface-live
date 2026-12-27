@@ -1,0 +1,173 @@
+// Unattended qualification (campaign) with compressed durations: the real engine
+// and orchestrator, with the bench replaced by tests/fixtures/fake-bench.mjs.
+// Covers the whole sequence, retries, measured failures, the endurance gate,
+// cancellation, interruption and resume, low storage, reuse and the final ZIP.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { spawn, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const ENGINE = path.join(ROOT, "qualify", "engine.mjs");
+const FAKE = path.join(ROOT, "tests", "fixtures", "fake-bench.mjs");
+
+function env(results, extra = {}) {
+  return { ...process.env, SFL_RESULTS_DIR: results, SFL_QUALIFY_NO_GPU_PROBE: "1", SFL_BENCH_SCRIPT: FAKE, SFL_CAMPAIGN_ANY_PLATFORM: "1", SFL_CAMPAIGN_RETRY_DELAY_MS: "10",
+    SFL_FAKE_BENCH_COUNTER: path.join(results, "counter"), SFL_QUALIFY_GUARD_MS: "200", ...extra };
+}
+function campaign(results, args, extra = {}) {
+  return spawnSync(process.execPath, [ENGINE, "campaign", ...args], { cwd: ROOT, encoding: "utf8", timeout: 240_000, env: env(results, extra) });
+}
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), "sfl-campaign-"));
+const state = (results) => {
+  const d = fs.readdirSync(results).find((x) => x.includes("-campaign-"));
+  return JSON.parse(fs.readFileSync(path.join(results, d, "campaign.json"), "utf8"));
+};
+const stage = (c, id) => c.stages.find((s) => s.id === id);
+const finalZip = (results) => fs.readdirSync(results).find((x) => /^SentriFace-Live-(Windows-Complete|Mac-Essential)-.*\.zip$/.test(x));
+
+test("Windows Complete runs every stage in order and ends with one verified ZIP", async () => {
+  const results = tmp();
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = state(results);
+  assert.deepEqual(c.stages.map((s) => s.status), Array(8).fill("completed"));
+  assert.equal(stage(c, "gate").result, "PASS");
+  assert.ok(stage(c, "day").sessions.length === 1, "the 24-hour stage ran after the gate");
+  assert.ok(c.verification.ok);
+  assert.match(r.stdout, /Stage 7 of 8: 24-hour endurance/);
+  assert.match(r.stdout, /estimated finish/);
+  const zip = finalZip(results);
+  const v = spawnSync(process.execPath, [ENGINE, "verify", "--zip", path.join(results, zip)], { encoding: "utf8" });
+  assert.equal(v.status, 0, v.stdout);
+  const { readZip } = await import("../../qualify/zip.mjs");
+  const names = readZip(fs.readFileSync(path.join(results, zip))).map((e) => e.name.split("/").slice(1).join("/"));
+  for (const f of ["dashboard.html", "results.json", "environment.json", "acceptance-matrix.csv", "SHA256SUMS", "stages/quick/report.html", "stages/full/results.json", "stages/hour/stability.csv", "stages/day/system.jsonl"]) assert.ok(names.includes(f), f);
+  const html = fs.readFileSync(path.join(results, fs.readdirSync(results).find((x) => x.includes("-campaign-")), "export", "dashboard.html"), "utf8");
+  for (const s of ["Stage-by-stage matrix", "Renderer comparison", "Hardware decoder evidence", "Camera capacity and recommendation", "Not verified by this run", "Revision and configuration"]) assert.match(html, new RegExp(s));
+  assert.doesNotMatch(html, new RegExp(os.userInfo().username === "root" ? "\\/root\\/" : os.userInfo().username), "no personal paths");
+});
+
+test("a stage that stops before measuring is retried once; a measured failure is never retried", () => {
+  const results = tmp();
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: "quick=fail-transient-once,matrix=fail-measured" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = state(results);
+  assert.equal(stage(c, "quick").attempts, 2);
+  assert.match(r.stdout, /Retrying quick once/);
+  assert.equal(stage(c, "full").attempts, 1, "no retry until pass");
+  assert.equal(stage(c, "full").result, "FAIL");
+  assert.equal(c.verdict, "FAIL");
+  assert.equal(stage(c, "hour").status, "completed", "independent stages still run after a measured failure");
+});
+
+test("the 24-hour stage runs only when the earlier stages show it is reasonable", () => {
+  const results = tmp();
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: "stability=interrupt" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = state(results);
+  assert.equal(stage(c, "gate").result, "BLOCKED");
+  assert.match(stage(c, "gate").detail.join(" "), /slept or locked/);
+  assert.equal(stage(c, "day").status, "not run");
+  assert.equal(stage(c, "day").result, "NOT TESTED");
+  assert.notEqual(c.verdict, "PASS", "an interrupted endurance stage never becomes a pass");
+  assert.ok(c.verification.ok);
+});
+
+test("stop from another window: the stage keeps what it measured, later stages are not run, the ZIP is still made", async () => {
+  const results = tmp();
+  const child = spawn(process.execPath, [ENGINE, "campaign", "--preset", "windows-complete", "--yes"], { cwd: ROOT, env: env(results, { SFL_FAKE_BENCH: "matrix=hang" }), stdio: ["ignore", "pipe", "pipe"] });
+  let out = "";
+  child.stdout.on("data", (d) => { out += d; });
+  for (let i = 0; i < 300 && !/Stage 4 of 8/.test(out); i++) await new Promise((r) => setTimeout(r, 100));
+  await new Promise((r) => setTimeout(r, 800));
+  const stop = campaign(results, ["--stop"]);
+  assert.equal(stop.status, 0);
+  const code = await new Promise((r) => child.on("exit", r));
+  assert.equal(code, 0, out);
+  const c = state(results);
+  assert.equal(c.status, "stopped");
+  assert.equal(stage(c, "full").result, "INTERRUPTED");
+  assert.equal(stage(c, "hour").status, "not run");
+  assert.equal(stage(c, "final").result, "PASS");
+  assert.ok(c.verification.ok);
+  assert.ok(finalZip(results));
+});
+
+test("after a crash or power loss the next start continues where it stopped", async () => {
+  const results = tmp();
+  const child = spawn(process.execPath, [ENGINE, "campaign", "--preset", "windows-complete", "--yes"], { cwd: ROOT, env: env(results, { SFL_FAKE_BENCH: "matrix=hang" }), stdio: ["ignore", "pipe", "pipe"] });
+  let out = "";
+  child.stdout.on("data", (d) => { out += d; });
+  for (let i = 0; i < 300 && !/Stage 4 of 8/.test(out); i++) await new Promise((r) => setTimeout(r, 100));
+  await new Promise((r) => setTimeout(r, 800));
+  child.kill("SIGKILL");
+  await new Promise((r) => child.on("exit", r));
+  // The fake bench left behind by the killed engine.
+  spawnSync("pkill", ["-f", "fake-bench.mjs"]);
+  const status = campaign(results, ["--status"]);
+  assert.match(status.stdout, /interrupted/);
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /Continuing the Windows Complete run/);
+  const c = state(results);
+  assert.equal(c.resumes, 1);
+  assert.equal(stage(c, "quick").attempts, 1, "a finished stage is not repeated");
+  assert.equal(stage(c, "full").interruptions, 1);
+  assert.equal(stage(c, "full").sessions.length, 2, "the interrupted stage's partial results are kept and it ran again");
+  assert.equal(stage(c, "day").status, "completed");
+  assert.ok(c.verification.ok);
+});
+
+test("low storage stops safely and still delivers a verified ZIP", () => {
+  const results = tmp();
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: "quick=hang", SFL_QUALIFY_SIMULATE_FREE_MIB: "100" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = state(results);
+  assert.equal(stage(c, "quick").cancelReason, "storage low");
+  assert.equal(stage(c, "full").status, "not run");
+  assert.equal(c.status, "stopped");
+  assert.ok(c.verification.ok);
+});
+
+test("Mac Essential stays within 20 minutes of active testing and reuses verified earlier results", async () => {
+  const { presetEstimate, PRESETS } = await import("../../qualify/campaign.mjs");
+  assert.ok(presetEstimate("mac-essential") <= PRESETS["mac-essential"].maxActiveS, `${presetEstimate("mac-essential")} s`);
+  assert.ok(!PRESETS["mac-essential"].stages.some((s) => s.profile === "hour" || s.profile === "day"), "no endurance stage");
+  const results = tmp();
+  // An earlier quick result in the kit's results folder.
+  const q = spawnSync(process.execPath, [ENGINE, "run", "--profile", "quick"], { cwd: ROOT, encoding: "utf8", env: env(results) });
+  assert.equal(q.status, 0, q.stdout + q.stderr);
+  const r = campaign(results, ["--preset", "mac-essential", "--yes"]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = state(results);
+  assert.equal(c.reused.length, 1);
+  assert.equal(c.reused[0].profile, "quick");
+  assert.match(r.stdout, /Reusing earlier verified results: quick/);
+  const { readZip } = await import("../../qualify/zip.mjs");
+  const names = readZip(fs.readFileSync(path.join(results, finalZip(results)))).map((e) => e.name);
+  assert.ok(names.some((n) => n.includes("/reused/SentriFace-Live-results-")), "reused ZIP included unchanged");
+});
+
+test("without --yes and without a terminal the plan is shown and nothing starts", () => {
+  const results = tmp();
+  const r = campaign(results, ["--preset", "windows-complete"]);
+  assert.equal(r.status, 2);
+  assert.match(r.stdout, /Windows Complete/);
+  assert.match(r.stdout, /24-hour endurance/);
+  assert.ok(!fs.readdirSync(results).some((x) => x.includes("-campaign-")));
+});
+
+test("transient-failure detection only counts steps that produced no measurement", async () => {
+  const { transientFailures } = await import("../../qualify/campaign.mjs");
+  const d = tmp();
+  fs.mkdirSync(path.join(d, "raw", "a"), { recursive: true });
+  fs.mkdirSync(path.join(d, "raw", "b"), { recursive: true });
+  fs.writeFileSync(path.join(d, "raw", "a", "suite-error-x.json"), "{}");
+  fs.writeFileSync(path.join(d, "raw", "b", "matrix-1x720p25-r1.json"), "{}");
+  fs.writeFileSync(path.join(d, "session.json"), JSON.stringify({ steps: [{ id: "a", status: "failed" }, { id: "b", status: "failed" }, { id: "c", status: "failed" }, { id: "d", status: "completed" }] }));
+  assert.deepEqual(transientFailures(d), ["a", "c"]);
+});

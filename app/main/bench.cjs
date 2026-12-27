@@ -4,7 +4,7 @@
 // socket) named in SFL_BENCH_PIPE; this process connects to it. One JSON
 // command per line in, "SFLBENCH " lines out. No TCP. Not present in normal use.
 // Electron's stdout is not reliable on Windows, which is why stdio is not used.
-const { app } = require('electron');
+const { app, powerMonitor, screen } = require('electron');
 const fs = require('node:fs');
 const path = require('node:path');
 const readline = require('node:readline');
@@ -62,6 +62,28 @@ function create(host, mode) {
     notes.push({ kind, at: at(), ...data });
     if (notes.length > 2000) notes.shift();
   }
+
+  // Events that can invalidate a measurement window: sleep, screen lock, display
+  // changes (a remote-desktop connection usually adds, removes or resizes a display),
+  // power source changes, graphics process loss and graphics feature changes.
+  // Counts, sizes and reasons only; no window titles, names or contents.
+  const hostEvents = [];
+  const hostEvent = (kind, data = {}) => { hostEvents.push({ kind, wall: Date.now(), ...data }); if (hostEvents.length > 1000) hostEvents.shift(); };
+  for (const name of ['suspend', 'resume', 'lock-screen', 'unlock-screen', 'on-ac', 'on-battery', 'thermal-state-change', 'speed-limit-change']) {
+    try { powerMonitor.on(name, (e) => hostEvent(name, e && typeof e === 'object' ? { state: e.state ?? e.limit ?? null } : {})); } catch { /* not on this platform */ }
+  }
+  const displays = () => screen.getAllDisplays().map((d) => ({ w: d.size.width, h: d.size.height, scale: d.scaleFactor, hz: d.displayFrequency ?? null }));
+  app.whenReady().then(() => {
+    hostEvent('displays', { displays: displays() });
+    for (const name of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(name, () => hostEvent(name, { displays: displays() }));
+  });
+  let gpuStatus = null;
+  app.on('gpu-info-update', () => {
+    const next = JSON.stringify(app.getGPUFeatureStatus());
+    if (gpuStatus !== null && next !== gpuStatus) hostEvent('gpu-feature-change', { featureStatus: JSON.parse(next) });
+    gpuStatus = next;
+  });
+  app.on('child-process-gone', (_e, d) => hostEvent('child-process-gone', { type: d.type, reason: d.reason }));
 
   function status(s) {
     transitions.push({ id: s.id, state: s.state, reason: s.reason, wall: Date.now() });
@@ -262,6 +284,7 @@ function create(host, mode) {
     'idle-state': () => renderer('idle-state'),
     statuses: () => Object.fromEntries([...host.sessions].map(([id, s]) => [id, s.snapshot()])),
     session: () => host.session,
+    events: ({ since = 0 }) => hostEvents.filter((e) => e.wall >= since),
     transitions: ({ since = 0 }) => transitions.filter((t) => t.wall >= since),
     async collect({ seconds }) {
       collecting = { tiles: [], samples: [] };

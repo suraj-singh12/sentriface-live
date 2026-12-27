@@ -34,6 +34,17 @@ export const PROFILES = {
       { id: "stability", label: "Four 1080p cameras for 60 minutes", args: ["--suite", "stability", "--stability-minutes", "60"], estimateS: 3780, telemetry: true },
     ],
   },
+  // Used by the Mac Essential preset only (not a menu item): eight minutes of four
+  // 1080p cameras with whole-computer load recorded, to compare with a one-hour run
+  // that was taken while other applications were in use. Not an endurance test.
+  soak: {
+    title: "Eight-minute controlled check",
+    summary: "Four 1080p cameras for eight minutes with the computer otherwise idle, recording whole-computer load.",
+    hidden: true,
+    steps: [
+      { id: "stability", label: "Four 1080p cameras for 8 minutes", args: ["--suite", "stability", "--stability-minutes", "8"], estimateS: 570 },
+    ],
+  },
   day: {
     title: "Extended 24-hour stability test",
     summary: "Four 1080p cameras for 24 hours. Keep the computer on mains power and prevent sleep.",

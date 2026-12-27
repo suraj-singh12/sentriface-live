@@ -18,9 +18,13 @@ export function summariseTiles(reports, seconds, sourceFps) {
   const byCam = new Map();
   for (const r of reports) {
     for (const t of r.tiles || []) {
-      const cur = byCam.get(t.cameraId) || { first: t, firstAt: r.at, last: t, lastAt: r.at, latency: [], workerToPaint: [], intervals: [] };
+      // Monotonic renderer time when present (the wall clock can be adjusted mid-run);
+      // a renderer reload restarts it, so a backwards step falls back to wall time.
+      const cur = byCam.get(t.cameraId) || { first: t, firstAt: r.at, firstMono: r.mono ?? null, last: t, lastAt: r.at, lastMono: r.mono ?? null, latency: [], workerToPaint: [], intervals: [] };
+      if (cur.firstMono !== null && (r.mono == null || r.mono < cur.lastMono)) cur.firstMono = null;
       cur.last = t;
       cur.lastAt = r.at;
+      cur.lastMono = r.mono ?? null;
       cur.latency.push(...t.latency);
       cur.workerToPaint.push(...t.workerToPaint);
       cur.intervals.push(...t.intervals);
@@ -30,13 +34,21 @@ export function summariseTiles(reports, seconds, sourceFps) {
   const out = {};
   for (const [id, c] of byCam) {
     // Rate over the time actually spanned by the first and last report of the window.
-    const spanS = Math.max(0.001, (c.lastAt - c.firstAt) / 1000);
+    const monotonic = c.firstMono !== null && c.lastMono !== null;
+    const spanS = Math.max(0.001, (monotonic ? c.lastMono - c.firstMono : c.lastAt - c.firstAt) / 1000);
     const presented = c.last.presented - c.first.presented;
     const gaps = c.last.gaps - c.first.gaps;
     const delivered = presented / spanS;
+    // How far the source's own frame counter advanced on screen during the window.
+    // Above the source rate means the window started behind and caught up (a backlog
+    // shown faster than real time), not that more frames existed than were sent.
+    const advance = c.first.sourceFrame != null && c.last.sourceFrame != null ? c.last.sourceFrame - c.first.sourceFrame : null;
+    const sourceAdvance = advance !== null && advance >= 0 && advance < 10_000_000 ? advance : null;
     out[id] = {
       codec: c.last.codec, engine: c.last.engine, painter: c.last.painter, requestedPainter: c.last.requestedPainter ?? null, size: c.last.size,
-      deliveredFps: round(delivered), sourceFps, windowSeconds: round(spanS), deliveredRatio: round(delivered / sourceFps, 3),
+      deliveredFps: round(delivered), sourceFps, windowSeconds: round(spanS), deliveredRatio: round(delivered / sourceFps, 3), clock: monotonic ? "monotonic" : "wall",
+      sourceAdvanceFps: sourceAdvance === null ? null : round(sourceAdvance / spanS, 2), shownOfSource: sourceAdvance ? round(Math.min(presented, sourceAdvance) / sourceAdvance, 3) : null,
+      catchUpFrames: sourceAdvance === null ? null : Math.max(0, Math.round(sourceAdvance - sourceFps * spanS)),
       droppedPct: round((100 * gaps) / Math.max(1, presented + gaps), 2), gaps, duplicates: c.last.duplicates - c.first.duplicates,
       received: c.last.received - c.first.received, decodeErrors: c.last.decodeErrors, droppedQueue: c.last.droppedQueue - c.first.droppedQueue, stampMisses: c.last.stampMisses - c.first.stampMisses,
       latencyP50: pct(c.latency, 50), latencyP95: pct(c.latency, 95), latencyP99: pct(c.latency, 99), latencySamples: c.latency.length,
@@ -116,4 +128,31 @@ export function summariseProcesses(samples, labSamples = []) {
     gpuUtilizationPct: gpuUtil.length ? round(mean(gpuUtil)) : null,
     lab: labSamples.length ? summary(lab) : null,
   };
+}
+
+// Classify the minutes of an endurance run that missed or exceeded a target, from
+// what was measured in the same minute. Labels are explanations supported by the
+// data, never a verdict: the acceptance figures are computed elsewhere, unchanged.
+//   interrupted  sleep, lock, display or graphics event inside the minute
+//   source-behind the synthetic laboratory itself produced < 95% of its frames
+//   loss         < 95% of the source frames reached the screen
+//   late         the frames all arrived, but later than real time (shown in a burst)
+//   catch-up     above the source rate because a backlog was shown (source counter)
+export function minuteDiagnostics(windows, fps) {
+  const minFps = 0.95 * fps;
+  const intervalLimit = (1.5 * 1000) / fps;
+  const classify = (w) => {
+    if ((w.events || []).some((e) => /suspend|lock|display|gpu|child-process-gone|battery/.test(e))) return "interrupted";
+    if (w.generatorFpsMin != null && w.generatorFpsMin < minFps) return "source-behind";
+    if (w.minShownOfSource != null && w.minShownOfSource < 0.95) return "loss";
+    if (w.minShownOfSource != null) return "late";
+    return "unexplained";
+  };
+  const pick = (test) => windows.filter(test).map((w) => ({ minute: w.minute, cause: classify(w) }));
+  const count = (list) => list.reduce((a, x) => ({ ...a, [x.cause]: (a[x.cause] || 0) + 1 }), {});
+  const below = pick((w) => w.minDeliveredFps != null && w.minDeliveredFps < minFps);
+  const interval = pick((w) => w.intervalP95Max != null && w.intervalP95Max > intervalLimit);
+  const above = windows.filter((w) => w.deliveredFpsMean != null && w.deliveredFpsMean > fps * 1.005)
+    .map((w) => ({ minute: w.minute, cause: w.catchUpFrames > 0 ? "catch-up" : w.catchUpFrames === 0 ? "unexplained" : "not measured" }));
+  return { belowMinimumMinutes: below, belowMinimumCauses: count(below), intervalOverMinutes: interval, intervalOverCauses: count(interval), aboveSourceMinutes: above, aboveSourceCauses: count(above) };
 }

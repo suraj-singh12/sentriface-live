@@ -21,6 +21,7 @@ const el = (tag, attrs = {}, ...children) => {
 
 const state = { info: null, view: 'home', run: null, demo: false, camera: false };
 const MENU = [
+  ['all', 'Run all qualification tests', null],
   ['check', 'Check computer compatibility', '1 min'],
   ['demo', 'Open Live demonstration', 'as long as you like'],
   ['quick', 'Quick qualification', null],
@@ -37,7 +38,7 @@ function renderMenu() {
   menu.replaceChildren(...MENU.map(([id, title, d], i) => {
     // While a test runs only its own page and the results stay available.
     const locked = Boolean(state.run && !state.run.done) && id !== state.run.profile && id !== 'results';
-    const est = d ?? state.info?.profiles?.[id]?.estimate ?? '';
+    const est = d ?? (id === 'all' ? state.info?.campaign?.estimate : state.info?.profiles?.[id]?.estimate) ?? '';
     return el('button', { type: 'button', 'aria-current': state.view === id ? 'page' : null, disabled: locked ? true : null, onclick: () => show(id) },
       el('span', { class: 'n', 'aria-hidden': 'true' }, i + 1), el('span', { class: 't' }, title), el('span', { class: 'd' }, est));
   }));
@@ -56,6 +57,7 @@ function show(view) {
   if (view === 'home') { document.getElementById('main').replaceChildren(document.getElementById('tpl-home').content.cloneNode(true)); return; }
   if (view === 'check') return viewCheck();
   if (view === 'demo') return viewDemo();
+  if (view === 'all') return state.run && state.run.profile === 'all' && !state.run.done ? viewRun() : viewAll();
   if (['quick', 'full', 'hour', 'day'].includes(view)) return state.run && state.run.profile === view && !state.run.done ? viewRun() : viewProfile(view);
   if (view === 'camera') return viewCamera();
   if (view === 'results') return viewResults();
@@ -91,6 +93,17 @@ const WHAT = {
   day: ['Four 1080p cameras for 24 hours', 'Memory growth, stalls, restarts and clean shutdown', 'Run overnight on mains power'],
 };
 
+// One instruction runs every stage in order and ends with one results ZIP.
+function viewAll() {
+  const c = state.info?.campaign;
+  if (!c) { page(el('h1', {}, 'Run all qualification tests'), el('div', { class: 'notice warn' }, 'There is no complete qualification for this computer. It is available on Windows x64 and on Apple Silicon Macs.')); return; }
+  page(el('h1', {}, `Run all qualification tests · ${c.title}`), el('p', { class: 'lede' }, c.summary),
+    el('div', { class: 'kv' }, el('div', {}, el('b', {}, 'Estimated duration'), c.estimate), el('div', {}, el('b', {}, 'Estimated finish'), new Date(Date.now() + c.estimateS * 1000).toLocaleString()), el('div', {}, el('b', {}, 'Results'), 'one dashboard and one ZIP to share')),
+    el('h2', {}, 'Stages, one after another'), el('ol', {}, c.stages.map((st) => el('li', {}, `${st.label} (about ${fmtMin(st.estimateS)})`))),
+    el('div', { class: 'notice' }, 'After you press Start nothing else is needed. Keep the computer on mains power. The screen may lock as usual: if it does, the affected stage is marked and the others continue. If the computer restarts, open the kit and start this again: it continues where it stopped. Your own camera is never used.'),
+    el('div', { class: 'actions' }, el('button', { class: 'btn primary', type: 'button', onclick: () => start('all', false) }, 'Start all tests')));
+}
+
 function viewProfile(profile) {
   const p = state.info?.profiles?.[profile] || { title: profile, summary: '', estimate: '' };
   const webgl = el('input', { type: 'checkbox', id: 'webgl' });
@@ -107,7 +120,8 @@ function viewProfile(profile) {
 async function start(profile, webgl) {
   const r = await q.run(profile, webgl);
   if (!r.ok) { page(el('h1', {}, 'Cannot start'), el('div', { class: 'notice warn' }, r.reason === 'busy' ? 'Another test or the demonstration is running. Wait for it or use Stop and clean up.' : 'Unknown test.')); return; }
-  state.run = { profile, startedAt: Date.now(), steps: [], stepIndex: 0, now: 'Preparing…', estimateS: state.info?.profiles?.[profile]?.estimateS || 600, done: null, minute: null };
+  const campaign = profile === 'all';
+  state.run = { profile, campaign, startedAt: Date.now(), steps: campaign ? state.info.campaign.stages : [], stepIndex: 0, now: 'Preparing…', estimateS: campaign ? state.info.campaign.estimateS : state.info?.profiles?.[profile]?.estimateS || 600, done: null, minute: null };
   renderMenu();
   viewRun();
 }
@@ -122,7 +136,7 @@ function viewRun() {
   const elapsed = (Date.now() - r.startedAt) / 1000;
   const fraction = r.minute ? r.minute.minute / r.minute.of : Math.min(0.97, elapsed / r.estimateS);
   const left = Math.max(0, r.estimateS - elapsed);
-  page(el('h1', {}, state.info?.profiles?.[r.profile]?.title || 'Test'),
+  page(el('h1', {}, r.campaign ? `Run all qualification tests · ${state.info.campaign.title}` : state.info?.profiles?.[r.profile]?.title || 'Test'),
     el('div', { class: 'notice warn' }, 'Testing. Please do not use the computer. SentriFace Live windows open and close by themselves.'),
     el('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.round(fraction * 100)) }, el('i', { style: `width:${Math.round(fraction * 100)}%` })),
     el('p', { class: 'now' }, `${r.now} · about ${fmtMin(left)} left`),
@@ -133,7 +147,7 @@ function viewRun() {
 
 function viewDone() {
   const d = state.run.done;
-  page(el('h1', {}, state.info?.profiles?.[state.run.profile]?.title || 'Test'),
+  page(el('h1', {}, state.run.campaign ? `Run all qualification tests · ${state.info.campaign.title}` : state.info?.profiles?.[state.run.profile]?.title || 'Test'),
     el('p', {}, el('span', { class: `badge ${d.verdict || 'NONE'}` }, d.verdict || '—'), ' ', d.status === 'completed' ? 'The test has finished.' : `The test ended early (${d.status}). Everything measured so far is in the report.`),
     el('div', { class: 'actions' },
       d.report ? el('button', { class: 'btn primary', type: 'button', onclick: () => q.open(d.report) }, 'Open the report') : null,
@@ -177,6 +191,18 @@ q.onEvent((e) => {
   if (e.type === 'demo-exit') { state.demo = false; if (state.view === 'demo') viewDemo(); return; }
   if (e.type === 'camera-state') { state.camera = e.active; if (state.view === 'camera') viewCamera(); return; }
   if (!r) return;
+  if (r.campaign) {
+    // Stages drive the progress; each stage's own steps only name what is running now.
+    if (e.type === 'stage') { r.stepIndex = e.index; r.now = e.label; r.minute = null; r.estimateS = (Date.now() - r.startedAt) / 1000 + e.remainingS; }
+    else if (e.type === 'step') r.now = `${r.steps[r.stepIndex - 1]?.label || ''}: ${e.label}`;
+    else if (e.type === 'bench' && e.event?.type === 'minute') r.now = `${r.steps[r.stepIndex - 1]?.label || ''}: minute ${e.event.minute} of ${e.event.of}`;
+    else if (e.type === 'message') r.now = e.text;
+    else if (e.type === 'campaign-done') { r.done = { status: e.status, verdict: e.verdict, zip: e.zip, report: e.report }; renderMenu(); }
+    else if (e.type === 'error') { r.done = { status: `error: ${e.message}`, verdict: null }; renderMenu(); }
+    else if (e.type === 'engine-exit' && !r.done) { r.done = { status: 'stopped', verdict: null }; renderMenu(); }
+    if (state.view === r.profile) viewRun();
+    return;
+  }
   if (e.type === 'session') { r.steps = e.steps; r.estimateS = e.estimateS; r.now = 'Checking this computer…'; }
   else if (e.type === 'step') { r.stepIndex = e.index; r.now = e.label; r.minute = null; }
   else if (e.type === 'bench' && e.event?.type === 'scenario') r.now = `${r.steps[r.stepIndex - 1]?.label || ''}: ${e.event.name}`;

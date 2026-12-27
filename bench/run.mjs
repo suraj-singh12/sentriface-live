@@ -9,7 +9,7 @@ import { parseArgs } from "node:util";
 import { Lab, PRESETS, sleep } from "../lab/labctl.mjs";
 import { AppDriver, quitAllApps, survivingProcesses, survivorCommands, tempDataDir } from "./driver.mjs";
 import { labSampler } from "./procs.mjs";
-import { mean, median, pct, round, summariseProcesses, summariseTiles } from "./stats.mjs";
+import { mean, median, minuteDiagnostics, pct, round, summariseProcesses, summariseTiles } from "./stats.mjs";
 import { ROOT } from "../scripts/paths.mjs";
 import { createRequire } from "node:module";
 const { summariseIoClients } = createRequire(import.meta.url)("../app/main/ioclients.cjs");
@@ -41,6 +41,9 @@ export function progress(event) {
 fs.mkdirSync(opt.out, { recursive: true });
 const SHOTS = path.join(opt.out, "screenshots");
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
+const finite = (v) => v.filter((x) => Number.isFinite(x));
+const maxOf = (v) => (finite(v).length ? Math.max(...finite(v)) : null);
+const minOf = (v) => (finite(v).length ? Math.min(...finite(v)) : null);
 const results = [];
 const environment = {
   platform: process.platform, arch: process.arch, release: os.release(), cpus: os.cpus().length, cpuModel: os.cpus()[0]?.model,
@@ -128,7 +131,7 @@ async function pipelineCounters(app, lab) {
   const out = {};
   for (const [id, st] of Object.entries(statuses)) {
     const gen = lab.cameras.get(id)?.events.filter((e) => e.event === "stats").at(-1) || null;
-    out[id] = { host: st.counters, worker: st.workerStats, generator: gen && { frames: gen.frames, lagMaxMs: gen.lagMaxMs, blocked: gen.blocked } };
+    out[id] = { host: st.counters, worker: st.workerStats, generator: gen && { frames: gen.frames, lagMaxMs: gen.lagMaxMs, blocked: gen.blocked, at: gen.receivedAt ?? null } };
   }
   return out;
 }
@@ -143,6 +146,8 @@ function counterDelta(before, after) {
       hostDroppedBackpressure: d(a.host?.droppedBackpressure, b.host?.droppedBackpressure), hostDroppedPaused: d(a.host?.droppedPaused, b.host?.droppedPaused),
       workerFramesIn: d(a.worker?.framesIn, b.worker?.framesIn), workerDropped: d(a.worker?.dropped, b.worker?.dropped),
       generatorFrames: d(a.generator?.frames, b.generator?.frames), generatorLagMaxMs: a.generator?.lagMaxMs ?? null, generatorBlocked: d(a.generator?.blocked, b.generator?.blocked),
+      // The generator reports every 5 s, so its rate is taken between its own reports.
+      generatorFps: a.generator?.at && b.generator?.at && a.generator.at > b.generator.at ? Math.round((1000 * (a.generator.frames - b.generator.frames) / (a.generator.at - b.generator.at)) * 100) / 100 : null,
     };
   }
   return out;
@@ -162,7 +167,13 @@ async function collect(app, lab, seconds, fps) {
   const gpuPids = [...new Set(c.samples.flatMap((x) => x.metrics.filter((m) => m.type === "GPU").map((m) => m.pid)))];
   const ioc = c.samples.map((x) => x.ioClients).filter(Boolean);
   const ioClients = ioc.length ? summariseIoClients(ioc) : null;
-  return { tiles: summariseTiles(c.tiles, seconds, fps), pipeline, processes: summariseProcesses(c.samples, labSamples), rawSamples: c.samples.length, ioBytes: ioDelta(c.samples), window: { from, to }, appPids, gpuPids, ioClients };
+  // Renderer JavaScript heap (separates script-side retention from native and GPU memory).
+  const heaps = c.tiles.map((t) => t.heap?.used).filter((v) => Number.isFinite(v));
+  const rendererHeapMiB = heaps.length ? round(heaps.reduce((a, b) => a + b, 0) / heaps.length / 1048576) : null;
+  // Sleep, lock, display, power and graphics events inside this window (none expected).
+  let hostEvents = [];
+  try { const e = await app.send("events", { since: from }); hostEvents = Array.isArray(e) ? e.filter((x) => x.wall <= to + 1000) : []; } catch { /* older host */ }
+  return { tiles: summariseTiles(c.tiles, seconds, fps), pipeline, rendererHeapMiB, hostEvents, processes: summariseProcesses(c.samples, labSamples), rawSamples: c.samples.length, ioBytes: ioDelta(c.samples), window: { from, to }, appPids, gpuPids, ioClients };
 }
 
 function ioDelta(samples) {
@@ -480,7 +491,15 @@ async function suiteStability() {
         workersPrivateMiB: w.processes.workersPrivateMiB, workersHeapLiveMiB: w.processes.workersHeapLiveMiB, appTreeWorkingSetMiB: w.processes.appTreeWorkingSetMiB,
         memoryBasis: w.processes.memoryBasis, intervalP95Max: Math.max(...tiles.map((t) => t.intervalP95 ?? 0)), intervalMax: Math.max(...tiles.map((t) => t.intervalMax ?? 0)),
         stallsOver2s: tiles.reduce((a, t) => a + (t.stallsOver2s || 0), 0), minDeliveredFps: Math.min(...tiles.map((t) => t.deliveredFps ?? 0)),
-        latencyP99Max: Math.max(...tiles.map((t) => t.latencyP99 ?? 0)) });
+        latencyP99Max: Math.max(...tiles.map((t) => t.latencyP99 ?? 0)),
+        // Diagnostics (SL-A01b physical review): when the minute was measured, how far the
+        // source advanced on screen (catch-up), how much of the source was shown, the lab's
+        // own pacing, renderer heap and any event that invalidates the minute.
+        at: new Date(w.window.from).toISOString(), seconds: round((w.window.to - w.window.from) / 1000),
+        sourceAdvanceFpsMax: maxOf(tiles.map((t) => t.sourceAdvanceFps)), catchUpFrames: tiles.reduce((a, t) => a + (t.catchUpFrames || 0), 0),
+        minShownOfSource: minOf(tiles.map((t) => t.shownOfSource)), generatorLagMaxMs: maxOf(Object.values(w.pipeline || {}).map((p) => p.generatorLagMaxMs)),
+        generatorFpsMin: minOf(Object.values(w.pipeline || {}).map((p) => p.generatorFps)),
+        rendererHeapMiB: w.rendererHeapMiB, events: (w.hostEvents || []).filter((e) => e.kind !== "displays").map((e) => e.kind) });
       log(`stability minute ${m + 1}/${minutes}`, JSON.stringify(windows.at(-1)));
       progress({ type: "minute", minute: m + 1, of: minutes, window: windows.at(-1) });
       // Keep what has been measured if a later window fails or the job is stopped.
@@ -502,7 +521,8 @@ async function suiteStability() {
     };
     const diagnostics = { workerGrowthAfterWarmup: after("workersMemMiB"), workerPrivateGrowth: growth("workersPrivateMiB"), workerPrivateGrowthAfterWarmup: after("workersPrivateMiB"),
       workerHeapGrowth: growth("workersHeapLiveMiB"), workerHeapGrowthAfterWarmup: after("workersHeapLiveMiB"),
-      stallsOver2s: windows.reduce((a, w) => a + (w.stallsOver2s || 0), 0), minutesWithoutVideo: windows.filter((w) => !w.minDeliveredFps).length };
+      stallsOver2s: windows.reduce((a, w) => a + (w.stallsOver2s || 0), 0), minutesWithoutVideo: windows.filter((w) => !w.minDeliveredFps).length,
+      ...minuteDiagnostics(windows, fps) };
     save(`stability-4x${preset}-${minutes}min`, { ok: true, preset, minutes, windows, diagnostics, workerGrowth: growth("workersMemMiB"), treeGrowth: growth("appTreeMemMiB"), restarts: Object.fromEntries(Object.entries(statuses).map(([id, s]) => [id, s.counters.restarts])), end });
   });
 }

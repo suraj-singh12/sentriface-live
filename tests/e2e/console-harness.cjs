@@ -39,9 +39,17 @@ app.whenReady().then(async () => {
   await new Promise((r) => (win.webContents.isLoading() ? win.webContents.once('did-finish-load', r) : r()));
   await sleep(1200);
   try {
-    ok('menu lists the nine steps', (await js(win, 'document.querySelectorAll("#menu button").length')) === 9);
+    ok('menu lists the ten steps, starting with Run all qualification tests', (await js(win, 'document.querySelectorAll("#menu button").length')) === 10
+      && (await js(win, 'document.querySelector("#menu button").innerText')).includes('Run all qualification tests'));
     await shot(win, 'console-01-home');
     if (scenario === 'tour') {
+      await click(win, 'Run all qualification tests');
+      if (process.platform === 'linux') ok('Run all explains it is for Windows and Mac', await waitText(win, 'no complete qualification for this computer', 5000));
+      else {
+        ok('Run all shows the stages, duration and estimated finish', await waitText(win, 'Estimated finish', 5000) && (await text(win)).includes(process.platform === 'win32' ? '24-hour endurance' : 'Eight-minute controlled check'));
+        ok('Run all offers one Start button', await js(win, '[...document.querySelectorAll("main button")].some((b) => b.textContent === "Start all tests")'));
+      }
+      await shot(win, 'console-00-run-all');
       await click(win, 'Check computer compatibility');
       ok('compatibility check completes', await waitText(win, 'Details', 60000));
       const gpuLine = await js(win, '[...document.querySelectorAll(".checks li")].map((li) => li.innerText).find((t) => t.includes("Graphics")) || ""');

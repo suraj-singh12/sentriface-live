@@ -189,11 +189,22 @@ export function evaluate(records, { platform, arch, cpuModel = "", profile = "qu
 
   // Sleep or a screen lock during a test makes the measurements around it unreliable
   // (SentriFace Live hides video when the computer locks).
-  const breaks = (powerEvents || []).filter((e) => e.kind === "suspend" || e.kind === "lock-screen");
-  const what = (e) => (e.kind === "suspend" ? "slept" : "locked");
+  // Events come from the console (power events) and from SentriFace Live itself while it
+  // measures (sleep, lock, display and graphics changes recorded in each window).
+  const recorded = [];
+  for (const r of records) {
+    for (const w of [r.grid, r.fullscreen, ...(r.windows || [])]) {
+      for (const e of w?.hostEvents || []) recorded.push({ kind: e.kind, at: new Date(e.wall).toISOString() });
+      for (const k of w?.events || []) if (!w.hostEvents) recorded.push({ kind: k, at: w.at || r.at });
+    }
+  }
+  const breaks = [...(powerEvents || []), ...recorded].filter((e) => e.kind === "suspend" || e.kind === "lock-screen" || e.kind === "suspend-gap");
+  const changes = recorded.filter((e) => /^display-|gpu-feature-change|child-process-gone/.test(e.kind));
+  const what = (e) => (e.kind === "lock-screen" ? "locked" : "slept");
   checks.push(check("uninterrupted", "The computer stayed awake and unlocked for the whole test", breaks.length ? "BLOCKED" : "PASS",
     breaks.length ? `${what(breaks[0])} at ${String(breaks[0].at).slice(11, 19)} UTC${breaks.length > 1 ? ` (${breaks.length} interruptions)` : ""}` : "no sleep or lock recorded", "none",
-    breaks.length ? "Measurements around the interruption are not reliable. Run the test again with sleep and the screen lock turned off." : ""));
+    [breaks.length ? "Measurements around the interruption are not reliable. Run the test again with sleep and the screen lock turned off." : "",
+      changes.length ? `Also recorded: ${[...new Set(changes.map((e) => e.kind))].join(", ")} (for example a remote-desktop connection or a graphics reset); see the timeline.` : ""].filter(Boolean).join(" ")));
 
   // Overall verdict. A FAIL anywhere fails. Otherwise every mandatory check must be
   // conclusive: missing or inconclusive mandatory evidence can never give a PASS.

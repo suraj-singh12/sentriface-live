@@ -1,8 +1,11 @@
 # SentriFace Live qualification kit setup and launch for Windows.
-#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\kit\bootstrap.ps1 -Action test|start|setup
+#   powershell -NoProfile -ExecutionPolicy Bypass -File scripts\kit\bootstrap.ps1 -Action test|start|setup|full [--yes|--status|--stop]
 # Works in a standard (non-administrator) account. Nothing is installed outside
 # this folder; every download is pinned and checked against its SHA-256.
-param([ValidateSet("test", "start", "setup")][string]$Action = "test")
+# -Extra carries the launcher's own options (for example "--yes") as one string, so
+# PowerShell never tries to bind them as its own parameters.
+param([ValidateSet("test", "start", "setup", "full")][string]$Action = "test", [string]$Extra = "")
+$Rest = @($Extra -split "\s+" | Where-Object { $_ -match '^--(yes|status|stop|new|plan|rehearsal)$' })
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 $Root = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
@@ -17,7 +20,8 @@ $env:npm_config_update_notifier = "false"; $env:npm_config_fund = "false"; $env:
 function Say($text) { Write-Host ""; Write-Host $text -ForegroundColor Cyan }
 function Fail($text) {
   Write-Host ""; Write-Host $text -ForegroundColor Red
-  Read-Host "Press Enter to close this window" | Out-Null
+  # Unattended runs (--yes) never wait for a key press.
+  if ($env:SFL_UNATTENDED -ne "1") { Read-Host "Press Enter to close this window" | Out-Null }
   exit 1
 }
 function Sha256($path) { (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLowerInvariant() }
@@ -108,4 +112,5 @@ switch ($Action) {
   "setup" { Say "Setup complete." }
   "test" { Say "Opening the SentriFace Live qualification console. You can minimise this window."; & $Electron (Join-Path $Root "qualify\console\main.cjs") }
   "start" { Say "Opening SentriFace Live with four synthetic cameras. Close its window to finish."; & $Node (Join-Path $Root "qualify\engine.mjs") demo }
+  "full" { & $Node (Join-Path $Root "qualify\engine.mjs") campaign --preset auto @Rest; exit $LASTEXITCODE }
 }

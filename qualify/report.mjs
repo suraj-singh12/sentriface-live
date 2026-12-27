@@ -4,19 +4,35 @@ import fs from "node:fs";
 import path from "node:path";
 import { LIMITS, recordMetrics } from "./acceptance.mjs";
 
-const esc = (v) => String(v ?? "—").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const TONE = { PASS: "pass", FAIL: "fail", PARTIAL: "part", UNSUPPORTED: "uns", "NOT TESTED": "nt", BLOCKED: "blk" };
-const badge = (s) => `<span class="b ${TONE[s] || "nt"}">${esc(s)}</span>`;
-const t = (cells, head = false) => `<tr>${cells.map((c) => (head ? `<th>${c}</th>` : `<td>${c}</td>`)).join("")}</tr>`;
+export const STYLE = `
+:root{--ink:#1c1c1a;--muted:#5c5c57;--line:#e2e2de;--bg:#f5f5f4;--surface:#fff;--accent:#0a5f55;--soft:#e3f1ee}
+@media (prefers-color-scheme:dark){:root{--ink:#ecece8;--muted:#a8a8a2;--line:#33332f;--bg:#161615;--surface:#1f1f1d;--accent:#5cc2b2;--soft:#1d302c}svg text{fill:#ecece8!important}th{background:#262624!important}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 -apple-system,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+main{max-width:1060px;margin:0 auto;padding:26px 18px 70px}h1{font-size:25px;margin:0 0 4px;color:var(--accent)}h2{font-size:19px;margin:34px 0 10px;padding-top:14px;border-top:1px solid var(--line)}h3{font-size:16px;margin:20px 0 8px}
+.lede{color:var(--muted);margin:0 0 14px}.verdict{display:flex;gap:14px;align-items:center;background:var(--soft);border:1px solid #9fd8cc;border-radius:12px;padding:14px 16px;margin:14px 0}
+.verdict .b{font-size:18px;padding:6px 12px}.banner{border-radius:10px;padding:10px 14px;font-size:13.5px;background:#fbf0d9;border:1px solid #e9cf96;color:#3d2f0b}
+table{width:100%;border-collapse:collapse;background:var(--surface);font-size:13.5px;margin:8px 0 16px;display:block;overflow-x:auto}th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}th{background:#f3f1ec;white-space:nowrap}
+.b{display:inline-block;border-radius:999px;padding:2px 9px;font-weight:650;font-size:12.5px;white-space:nowrap}.pass{background:#e1f3e6;color:#1f6b38}.fail{background:#fbe3e0;color:#a12117}.part{background:#fbefd6;color:#7d5200}.uns{background:#e8e6f6;color:#463b8f}.nt{background:#ececea;color:#4a4a46}.blk{background:#fde7d4;color:#8a3d00}
+figure{margin:12px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}figure svg,figure img{width:100%;height:auto;display:block;border-radius:6px}figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.facts div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px}.facts b{display:block;font-size:12px;color:var(--muted);font-weight:600}
+svg text{font:12px -apple-system,"Segoe UI",system-ui,sans-serif;fill:#1c1c1a}svg .v{fill:#5c5c57}svg .m{fill:#8a5a00;font-style:italic}svg .t{font-size:11px;fill:#5c5c57}.legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted);margin-top:6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+ol,ul{padding-left:20px}td small{color:var(--muted)}
+@media (max-width:640px){table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}table.stack tr:first-child{display:none}table.stack tr{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;padding:4px 0;background:var(--surface)}table.stack td{border:0;padding:4px 10px}table.stack td::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--muted);font-weight:600}}code{font:12.5px ui-monospace,Menlo,Consolas,monospace}@media (max-width:640px){body{font-size:14px}main{padding:14px 10px 50px}h1{font-size:21px}.verdict{flex-direction:column;align-items:flex-start}}@media print{figure,table{break-inside:avoid}}
+`;
+
+export const esc = (v) => String(v ?? "—").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const TONE = { PASS: "pass", FAIL: "fail", PARTIAL: "part", UNSUPPORTED: "uns", "NOT TESTED": "nt", BLOCKED: "blk", INTERRUPTED: "blk", REHEARSAL: "uns" };
+export const badge = (s) => `<span class="b ${TONE[s] || "nt"}">${esc(s)}</span>`;
+export const t = (cells, head = false) => `<tr>${cells.map((c) => (head ? `<th>${c}</th>` : `<td>${c}</td>`)).join("")}</tr>`;
 // A table that becomes labelled cards on narrow screens.
-function stack(head, rows) {
+export function stack(head, rows) {
   const plain = head.map((h) => String(h).replace(/<[^>]+>/g, ""));
   return `<table class="stack">${t(head, true)}${rows.map((cells) => `<tr>${cells.map((c, i) => `<td data-l="${esc(plain[i])}">${c}</td>`).join("")}</tr>`).join("")}</table>`;
 }
 const parts = (c) => [["delivery", c.delivery], ["smoothness", c.interval], ["latency", c.latency]].filter(([, s]) => s !== "PASS").map(([n, s]) => `${n} ${s}`).join(", ");
 const fmt = (v, unit = "") => (v === null || v === undefined || Number.isNaN(v) ? "—" : `${v}${unit}`);
 
-function bars(title, rows, unit, { limit = null, limitLabel = "target", max = null, color = "#0b6e62" } = {}) {
+export function bars(title, rows, unit, { limit = null, limitLabel = "target", max = null, color = "#0b6e62" } = {}) {
   if (!rows.length) return "";
   const w = 640; const rowH = 26; const left = 150; const h = rows.length * rowH + 40;
   const top = (max ?? Math.max(...rows.map((r) => r[1] ?? 0), limit ?? 0) * 1.12) || 1;
@@ -32,7 +48,7 @@ function bars(title, rows, unit, { limit = null, limitLabel = "target", max = nu
   return `<figure>${g}</svg><figcaption>${esc(title)}</figcaption></figure>`;
 }
 
-function line(title, series, unit) {
+export function line(title, series, unit) {
   const pts = series.flatMap((s) => s.points.map((p) => p[1])).filter(Number.isFinite);
   if (pts.length < 2) return "";
   const w = 640; const h = 210; const l = 54; const b = 30;
@@ -101,21 +117,7 @@ export function renderReport({ results, records, screenshotsDir }) {
 
   return `<!doctype html><html lang="en-US"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
-<title>SentriFace Live qualification report · ${esc(results.title)}</title><style>
-:root{--ink:#1c1c1a;--muted:#5c5c57;--line:#e2e2de;--bg:#f5f5f4;--surface:#fff;--accent:#0a5f55;--soft:#e3f1ee}
-@media (prefers-color-scheme:dark){:root{--ink:#ecece8;--muted:#a8a8a2;--line:#33332f;--bg:#161615;--surface:#1f1f1d;--accent:#5cc2b2;--soft:#1d302c}svg text{fill:#ecece8!important}th{background:#262624!important}}
-*{box-sizing:border-box}body{margin:0;font:15px/1.55 -apple-system,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
-main{max-width:1060px;margin:0 auto;padding:26px 18px 70px}h1{font-size:25px;margin:0 0 4px;color:var(--accent)}h2{font-size:19px;margin:34px 0 10px;padding-top:14px;border-top:1px solid var(--line)}h3{font-size:16px;margin:20px 0 8px}
-.lede{color:var(--muted);margin:0 0 14px}.verdict{display:flex;gap:14px;align-items:center;background:var(--soft);border:1px solid #9fd8cc;border-radius:12px;padding:14px 16px;margin:14px 0}
-.verdict .b{font-size:18px;padding:6px 12px}.banner{border-radius:10px;padding:10px 14px;font-size:13.5px;background:#fbf0d9;border:1px solid #e9cf96;color:#3d2f0b}
-table{width:100%;border-collapse:collapse;background:var(--surface);font-size:13.5px;margin:8px 0 16px;display:block;overflow-x:auto}th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}th{background:#f3f1ec;white-space:nowrap}
-.b{display:inline-block;border-radius:999px;padding:2px 9px;font-weight:650;font-size:12.5px;white-space:nowrap}.pass{background:#e1f3e6;color:#1f6b38}.fail{background:#fbe3e0;color:#a12117}.part{background:#fbefd6;color:#7d5200}.uns{background:#e8e6f6;color:#463b8f}.nt{background:#ececea;color:#4a4a46}.blk{background:#fde7d4;color:#8a3d00}
-figure{margin:12px 0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}figure svg,figure img{width:100%;height:auto;display:block;border-radius:6px}figcaption{font-size:13px;color:var(--muted);margin-top:6px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}.facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}.facts div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px}.facts b{display:block;font-size:12px;color:var(--muted);font-weight:600}
-svg text{font:12px -apple-system,"Segoe UI",system-ui,sans-serif;fill:#1c1c1a}svg .v{fill:#5c5c57}svg .m{fill:#8a5a00;font-style:italic}svg .t{font-size:11px;fill:#5c5c57}.legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted);margin-top:6px}.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
-ol,ul{padding-left:20px}td small{color:var(--muted)}
-@media (max-width:640px){table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}table.stack tr:first-child{display:none}table.stack tr{border:1px solid var(--line);border-radius:10px;margin:0 0 10px;padding:4px 0;background:var(--surface)}table.stack td{border:0;padding:4px 10px}table.stack td::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--muted);font-weight:600}}code{font:12.5px ui-monospace,Menlo,Consolas,monospace}@media (max-width:640px){body{font-size:14px}main{padding:14px 10px 50px}h1{font-size:21px}.verdict{flex-direction:column;align-items:flex-start}}@media print{figure,table{break-inside:avoid}}
-</style></head><body><main>
+<title>SentriFace Live qualification report · ${esc(results.title)}</title><style>${STYLE}</style></head><body><main>
 <h1>SentriFace Live qualification report</h1>
 <p class="lede">${esc(results.title)} · ${esc((results.startedAt || "").slice(0, 16).replace("T", " "))} UTC${durationMin !== null ? ` · ${durationMin} min` : ""} · revision <code>${esc(String(results.revision).slice(0, 12))}</code></p>
 ${statusNote}
@@ -176,7 +178,10 @@ ${line("Worker memory, four cameras", [{ name: "acceptance basis", color: "#0b6e
 ${line("SentriFace Live memory", [{ name: "all processes", color: "#8a5a00", points: w.map((x) => [x.minute, x.appTreeMemMiB]) }], "MiB")}
 ${line("Delivered frame rate (mean of cameras)", [{ name: "fps", color: "#0b6e62", points: w.map((x) => [x.minute, x.deliveredFpsMean]) }], "fps")}
 ${line("Latency p95 (worst camera)", [{ name: "ms", color: "#2b5c9e", points: w.map((x) => [x.minute, x.latencyP95Max]) }], "ms")}
+${line("Renderer memory and script heap", [{ name: "renderer process", color: "#6a4c93", points: w.map((x) => [x.minute, x.rendererMemMiB]) }, { name: "script heap", color: "#9a9a94", points: w.map((x) => [x.minute, x.rendererHeapMiB]) }], "MiB")}
+${results.systemMinutes?.length ? line("Other load on this computer (everything except SentriFace Live and the laboratory, including the system's display work)", [{ name: "% of one core", color: "#b3261e", points: results.systemMinutes.map((x) => [x.minute, x.externalCpuCorePct]) }], "% of one core") : ""}
 </div>
+${stab.diagnostics?.belowMinimumCauses ? `<p class="lede">Minutes outside a target, with the explanation the measurements of that minute support: below minimum delivery ${esc(JSON.stringify(stab.diagnostics.belowMinimumCauses))}; frame interval over the limit ${esc(JSON.stringify(stab.diagnostics.intervalOverCauses))}; above the source rate ${esc(JSON.stringify(stab.diagnostics.aboveSourceCauses))}. "late" means every source frame reached the screen but later than real time; "catch-up" means that backlog was then shown faster than real time; "source-behind" means the synthetic laboratory itself fell behind. These labels explain; they do not change any target.</p>` : ""}
 <table>${t(["Measure", "Value"], true)}
 ${t(["Worker memory growth (target basis)", esc(stab.workerGrowth ? `${stab.workerGrowth.firstMiB?.toFixed?.(1)} → ${stab.workerGrowth.lastMiB?.toFixed?.(1)} MiB (${stab.workerGrowth.growthPct}%)` : "—")])}
 ${t(["After warm-up (minutes 10–12 against the last three)", esc(stab.diagnostics?.workerGrowthAfterWarmup ? `${stab.diagnostics.workerGrowthAfterWarmup.growthPct}%` : "—")])}

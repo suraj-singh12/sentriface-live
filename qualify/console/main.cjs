@@ -74,9 +74,14 @@ function profiles() {
 function registerIpc() {
   handle('q:info', async () => {
     const p = await profiles();
-    const list = Object.fromEntries(Object.entries(p.PROFILES).map(([k, v]) => [k, { title: v.title, summary: v.summary, estimate: p.formatDuration(p.estimateSeconds(k)), estimateS: p.estimateSeconds(k),
+    const list = Object.fromEntries(Object.entries(p.PROFILES).filter(([, v]) => !v.hidden).map(([k, v]) => [k, { title: v.title, summary: v.summary, estimate: p.formatDuration(p.estimateSeconds(k)), estimateS: p.estimateSeconds(k),
       webglEstimate: v.optional?.webgl ? p.formatDuration(v.optional.webgl.estimateS) : null }]));
-    return { platform: process.platform, arch: process.arch, profiles: list, running: Boolean(runProc), demo: Boolean(demoProc), electron: process.versions.electron };
+    // The unattended preset for this computer (Windows Complete or Mac Essential).
+    const c = await import(require('node:url').pathToFileURL(path.join(ROOT, 'qualify', 'campaign.mjs')).href);
+    const name = c.resolvePreset('auto');
+    const campaign = name ? { preset: name, title: c.PRESETS[name].title, summary: c.PRESETS[name].summary, estimateS: c.presetEstimate(name), estimate: p.formatDuration(c.presetEstimate(name)),
+      stages: c.PRESETS[name].stages.map((st) => ({ label: st.label, estimateS: c.stageEstimate(st) })) } : null;
+    return { platform: process.platform, arch: process.arch, profiles: list, campaign, running: Boolean(runProc), demo: Boolean(demoProc), electron: process.versions.electron };
   });
   handle('q:check', async () => {
     const { events } = await engine(['check']).done;
@@ -84,12 +89,14 @@ function registerIpc() {
   });
   handle('q:run', async (arg) => {
     if (runProc || demoProc) return { ok: false, reason: 'busy' };
-    const profile = ['quick', 'full', 'hour', 'day'].includes(arg?.profile) ? arg.profile : null;
+    const profile = ['quick', 'full', 'hour', 'day', 'all'].includes(arg?.profile) ? arg.profile : null;
     if (!profile) return { ok: false, reason: 'profile' };
-    const args = ['run', '--profile', profile];
+    const args = profile === 'all' ? ['campaign', '--preset', 'auto', '--yes'] : ['run', '--profile', profile];
     if (arg.webgl === true && profile === 'full') args.push('--webgl');
-    // Keep the display awake for the length of the test; released afterwards.
-    blocker = powerSaveBlocker.start('prevent-display-sleep');
+    // Keep the computer from sleeping for the length of the test; released afterwards.
+    // The display may still turn off and the screen may still lock as the computer's
+    // settings say: a lock is recorded in the results, never bypassed.
+    blocker = powerSaveBlocker.start('prevent-app-suspension');
     const r = engine(args, { onEvent: send, stdinPipe: true });
     runProc = r.child;
     r.done.then(({ code }) => {

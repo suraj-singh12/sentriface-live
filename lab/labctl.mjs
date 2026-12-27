@@ -205,7 +205,7 @@ export class Lab {
       let i;
       while ((i = buf.indexOf("\n")) >= 0) {
         const line = buf.slice(0, i); buf = buf.slice(i + 1);
-        try { cam.events.push(JSON.parse(line)); } catch { /* ignore */ }
+        try { cam.events.push({ ...JSON.parse(line), receivedAt: Date.now() }); } catch { /* ignore */ }
       }
     });
     proc.stderr.on("data", (c) => this.log(`[gen ${id}] ${c.toString().trim()}`));

@@ -53,7 +53,8 @@ const quick = path.join(ROOT, "user-docs", "qualification", "QUICK-START.html");
 if (fs.existsSync(quick)) entries.push({ name: `${top}/QUICK-START.html`, data: fs.readFileSync(quick) });
 entries.push({ name: `${top}/READ-ME-FIRST.txt`, data: Buffer.from([
   "SentriFace Live qualification kit", "",
-  windows ? "Windows 11: double-click Test-SentriFace-Live.cmd. If Windows asks, choose Run (or More info, then Run anyway)." : "macOS: right-click (or Control-click) Test-SentriFace-Live.command, choose Open, then Open again. Later you can double-click it.",
+  windows ? "Everything, unattended (about 27 hours, one results ZIP at the end): double-click Run-Full-Qualification.cmd and press Enter. If Windows asks, choose Run (or More info, then Run anyway)." : "Everything for this Mac, unattended (about 20 minutes, one results ZIP at the end): right-click Run-Full-Qualification.command, choose Open, then Open again, and press Return.",
+  windows ? "Individual tests: double-click Test-SentriFace-Live.cmd for the testing menu." : "Individual tests: right-click (or Control-click) Test-SentriFace-Live.command, choose Open, then Open again. Later you can double-click it.",
   "The first start downloads about 650 MB of pinned components into this folder (once). Nothing is installed elsewhere and no administrator password is needed.",
   "Open QUICK-START.html for the one-page guide, or user-docs/qualification/ for the full guides.",
   `Revision ${revision}.`, "",

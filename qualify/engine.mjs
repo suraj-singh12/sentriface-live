@@ -18,6 +18,7 @@ import { PROFILES, estimateSeconds, formatDuration, stepsFor } from "./profiles.
 import { renderReport } from "./report.mjs";
 import { sanitizeJson, sanitizer } from "./sanitize.mjs";
 import { listFiles, readZip, zipDirectory } from "./zip.mjs";
+import { attributeMinutes, readSystemFile, startSystemMonitor } from "./sysmon.mjs";
 import { electronCommand } from "../scripts/electron-cmd.mjs";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -33,6 +34,8 @@ export function emit(event) {
   else if (event.type === "bench" && event.event?.type === "scenario") console.log(`  · ${event.event.name}`);
   else if (event.type === "bench" && event.event?.type === "minute") console.log(`  · minute ${event.event.minute} of ${event.event.of}`);
   else if (event.type === "message") console.log(event.text);
+  else if (event.type === "stage") console.log(`\n=== Stage ${event.index} of ${event.of}: ${event.label} ===\n    about ${formatDuration(event.estimateS)} for this stage; about ${formatDuration(event.remainingS)} left in total (estimated finish ${new Date(event.finish).toLocaleString()})`);
+  else if (event.type === "campaign-done") console.log(`\n==== ${event.status === "completed" ? "Finished" : `Ended (${event.status})`}. Verdict: ${event.verdict}\nResults ZIP to share: ${event.zip}\nVerified: ${event.verified ? "yes" : "NO"}`);
   else if (event.type === "done") console.log(`\n${event.status === "completed" ? "Finished" : `Stopped (${event.status})`}. Verdict: ${event.verdict}\nReport: ${event.report}\nResults ZIP: ${event.zip}`);
 }
 
@@ -233,7 +236,7 @@ function childEnv(extra = {}) {
 }
 
 let current = null;
-export async function run(profile, { webgl = false, simulate = null } = {}) {
+export async function run(profile, { webgl = false, simulate = null, only = null, rehearsal = false, stayAwake = null, stopOnPressure = null, label = null, onSession = null } = {}) {
   if (!PROFILES[profile]) throw new Error(`Unknown profile ${profile}`);
   fs.mkdirSync(RESULTS, { recursive: true });
   const lock = readLock();
@@ -244,13 +247,20 @@ export async function run(profile, { webgl = false, simulate = null } = {}) {
   fs.mkdirSync(path.join(dir, "raw"), { recursive: true });
   fs.mkdirSync(path.join(dir, "logs"), { recursive: true });
   fs.writeFileSync(LOCK, JSON.stringify({ pid: process.pid, profile, session: dir, startedAt: Date.now() }));
-  const steps = stepsFor(profile, { webgl });
+  onSession?.(dir);
+  const steps = stepsFor(profile, { webgl }).filter((st) => !only || only.includes(st.id)).map((st) => (rehearsal ? rehearsalStep(st) : st));
+  const endurance = profile === "hour" || profile === "day";
   const session = { kind: "sentriface-live-owner-qualification", schema: 1, profile, title: PROFILES[profile].title, status: "running", reviewed: false,
-    revision: revision(), startedAt: new Date().toISOString(), estimateS: estimateSeconds(profile, { webgl }), options: { webgl }, steps: steps.map((s) => ({ id: s.id, label: s.label, estimateS: s.estimateS, status: "pending" })) };
+    revision: revision(), startedAt: new Date().toISOString(), estimateS: steps.reduce((a, st) => a + st.estimateS, 0), options: { webgl, only, rehearsal, label }, steps: steps.map((s) => ({ id: s.id, label: s.label, estimateS: s.estimateS, status: "pending" })) };
+  if (label) session.title = `${session.title} · ${label}`;
   const save = () => fs.writeFileSync(path.join(dir, "session.json"), JSON.stringify(session, null, 1));
   save();
   emit({ type: "session", dir, profile, title: session.title, estimateS: session.estimateS, steps: session.steps });
   current = { dir, session, child: null, cancelled: false };
+  // Whole-computer load, sleep gaps and remote-session changes for the whole run.
+  const monitor = startSystemMonitor({ file: path.join(dir, "raw", "system.jsonl"), watchDir: RESULTS, onEvent: (e) => systemEvent(e) });
+  const awake = (stayAwake ?? endurance) ? holdAwake() : null;
+  const guard = startGuards(monitor, { stopOnPressure: stopOnPressure ?? endurance });
   emit({ type: "message", text: "Checking this computer…" });
   const computer = await checkComputer({ gpu: true });
   fs.writeFileSync(path.join(dir, "raw", "computer.json"), JSON.stringify(computer, null, 1));
@@ -275,6 +285,9 @@ export async function run(profile, { webgl = false, simulate = null } = {}) {
   }
   if (session.status === "running") session.status = session.steps.some((s) => s.status === "failed") ? "completed with errors" : "completed";
   session.finishedAt = new Date().toISOString();
+  guard.stop();
+  monitor.stop();
+  awake?.stop();
   save();
   await cleanup({ quiet: true });
   const result = finalize(dir);
@@ -286,13 +299,16 @@ export async function run(profile, { webgl = false, simulate = null } = {}) {
 
 function runStep(step, out, simulate) {
   return new Promise((resolve) => {
-    const args = [path.join(ROOT, "bench", "run.mjs"), ...step.args, "--out", out, "--progress"];
+    // SFL_BENCH_SCRIPT is test-only: compressed-duration orchestration tests replace the
+    // bench with a fixture that writes synthetic records in seconds.
+    const bench = process.env.SFL_BENCH_SCRIPT ? path.resolve(process.env.SFL_BENCH_SCRIPT) : path.join(ROOT, "bench", "run.mjs");
+    const args = [bench, ...step.args, "--out", out, "--progress"];
     if (simulate === "fail-step" && step === stepsFor(current.session.profile)[0]) args.push("--suite", "does-not-exist");
     // Test-only: a step that waits for cancellation the way the bench does.
     const slow = simulate === "slow-step" ? ["-e", "process.stdin.on('data', (d) => { if (String(d).includes('cancel')) process.exit(130); }); setTimeout(() => process.exit(0), 60000);"] : null;
     const child = spawn(process.execPath, slow || args, { cwd: ROOT, env: childEnv(step.env), stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     current.child = child;
-    const logFile = fs.createWriteStream(path.join(current.dir, "logs", `${step.id}.log`));
+    const logFile = rotatingLog(path.join(current.dir, "logs", `${step.id}.log`));
     let telemetry = null;
     if (step.telemetry && process.platform === "win32") {
       // Runs for the whole step (it writes its file after every few samples) and is stopped with it.
@@ -322,12 +338,90 @@ function runStep(step, out, simulate) {
   });
 }
 
+// A step log never grows without bound (24-hour runs): past the limit the current
+// part becomes <name>.1 (replacing an older one) and writing continues.
+export function rotatingLog(file, limit = 20 << 20) {
+  let size = 0;
+  let fd = fs.openSync(file, "w");
+  return {
+    write(chunk) {
+      if (fd === null) return;
+      size += chunk.length;
+      if (size > limit) {
+        fs.closeSync(fd);
+        try { fs.renameSync(file, `${file}.1`); } catch { /* keep writing */ }
+        fd = fs.openSync(file, "w");
+        size = chunk.length;
+      }
+      try { fs.writeSync(fd, chunk); } catch { /* storage full: the guard stops the run */ }
+    },
+    end() { if (fd !== null) { fs.closeSync(fd); fd = null; } },
+  };
+}
+
+// Shorter steps for an orchestration rehearsal (CI): never qualification evidence.
+export function rehearsalStep(step) {
+  const args = [...step.args];
+  const set = (flag, value) => { const i = args.indexOf(flag); if (i >= 0) args[i + 1] = value; };
+  set("--reps", "1");
+  set("--stability-minutes", step.id === "stability" && step.estimateS > 20_000 ? "3" : "2");
+  if (!args.includes("--quick")) args.push("--quick");
+  return { ...step, args, estimateS: Math.min(step.estimateS, step.id === "stability" ? 240 : 120) };
+}
+
+// Ask the operating system not to sleep while a long test runs. Temporary: the
+// request ends with this process. The display may still turn off and the screen
+// may still lock as the computer's settings say; a lock is recorded, never bypassed.
+export function holdAwake() {
+  let child = null;
+  try {
+    if (process.platform === "darwin") child = spawn("/usr/bin/caffeinate", ["-i", "-w", String(process.pid)], { stdio: "ignore" });
+    else if (process.platform === "win32") child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path.join(ROOT, "scripts", "windows-stay-awake.ps1"), "-ParentPid", String(process.pid)], { stdio: "ignore", windowsHide: true });
+    child?.on("error", () => { child = null; });
+  } catch { child = null; }
+  return { active: () => Boolean(child), stop() { if (child && child.exitCode === null) { try { child.kill(); } catch { /* gone */ } } } };
+}
+
+export const GUARD = { minDiskMiB: 500, lowMemoryPct: 3, pressureSamples: 3 };
+// Storage and memory safeguards during a run. Low storage always stops the run
+// safely (the results must still fit). Sustained critical memory pressure is
+// recorded, and stops endurance runs, which would otherwise measure a computer in distress.
+function startGuards(monitor, { stopOnPressure }) {
+  let pressure = 0;
+  const timer = setInterval(() => {
+    const s = monitor.latest();
+    if (!s || !current) return;
+    const disk = process.env.SFL_QUALIFY_SIMULATE_FREE_MIB ? Number(process.env.SFL_QUALIFY_SIMULATE_FREE_MIB) : s.diskFreeMiB;
+    if (Number.isFinite(disk) && disk < GUARD.minDiskMiB && !current.cancelled) {
+      monitor.event("storage-low", { freeMiB: disk });
+      emit({ type: "message", text: `Free storage is down to ${disk} MB. Stopping safely so the results still fit.` });
+      cancel("storage low");
+    }
+    const critical = (Number.isFinite(s.availableMiB) && s.totalMiB && (100 * s.availableMiB) / s.totalMiB < GUARD.lowMemoryPct) || s.memoryPressure === 4;
+    pressure = critical ? pressure + 1 : 0;
+    if (pressure === GUARD.pressureSamples) {
+      monitor.event("memory-pressure-critical", { availableMiB: s.availableMiB ?? null });
+      if (stopOnPressure && !current.cancelled) { emit({ type: "message", text: "The computer is critically short of memory. Stopping this long test safely; what was measured is kept." }); cancel("memory pressure"); }
+    }
+  }, Number(process.env.SFL_QUALIFY_GUARD_MS) || 15_000);
+  timer.unref?.();
+  return { stop: () => clearInterval(timer) };
+}
+
+function systemEvent(e) {
+  if (!current) return;
+  const s = current.session;
+  s.systemEvents = [...(s.systemEvents || []), { kind: e.kind, at: new Date(e.wall).toISOString(), ...(e.gapS ? { gapS: e.gapS } : {}) }].slice(-500);
+  if (e.kind === "suspend-gap") powerEvent("suspend-gap");
+  else { try { fs.writeFileSync(path.join(current.dir, "session.json"), JSON.stringify(s, null, 1)); } catch { /* next save */ } }
+}
+
 export function powerEvent(kind) {
   if (!current) return;
   const s = current.session;
   s.powerEvents = [...(s.powerEvents || []), { kind, at: new Date().toISOString() }];
   try { fs.writeFileSync(path.join(current.dir, "session.json"), JSON.stringify(s, null, 1)); } catch { /* next save writes it */ }
-  emit({ type: "message", text: kind === "suspend" ? "The computer went to sleep during the test; this is recorded in the report." : `Power event: ${kind}` });
+  emit({ type: "message", text: kind === "suspend" || kind === "suspend-gap" ? "The computer went to sleep during the test; this is recorded in the report." : `Power event: ${kind}` });
 }
 
 export function cancel(reason = "requested") {
@@ -345,7 +439,7 @@ export function cancel(reason = "requested") {
 
 // ---------------------------------------------------------------- results
 
-function readRecords(rawDir) {
+export function readRecords(rawDir) {
   const records = [];
   const telemetry = { files: 0, available: null, decodeSamples: 0, decodeActive: false, decodePeakPct: 0, adapters: [], samples: [] };
   const walk = (d) => {
@@ -359,8 +453,16 @@ function readRecords(rawDir) {
         telemetry.files += 1;
         telemetry.available = telemetry.available || v.available;
         telemetry.adapters = v.adapters || telemetry.adapters;
-        for (const s of v.samples || []) {
-          telemetry.decodeSamples += 1;
+        // Format 2 keeps only active samples, appended to a JSON-lines file next to it.
+        let samples = v.samples || [];
+        if (v.format === 2) {
+          telemetry.decodeSamples += Number(v.samplesTotal) || 0;
+          const side = path.join(d, String(v.samplesFile || "").replace(/[\\/]/g, ""));
+          samples = [];
+          if (v.samplesFile && fs.existsSync(side)) for (const line of fs.readFileSync(side, "utf8").split(/\r?\n/)) { try { if (line.trim()) samples.push(JSON.parse(line.replace(/^\uFEFF/, ""))); } catch { /* partial line */ } }
+        }
+        for (const s of samples) {
+          if (v.format !== 2) telemetry.decodeSamples += 1;
           if (s.value > 0) { telemetry.decodeActive = true; telemetry.decodePeakPct = Math.max(telemetry.decodePeakPct, s.value); }
           const m = /pid_(\d+)_/i.exec(String(s.instance || ""));
           telemetry.samples.push({ at: Date.parse(s.time), pid: m ? Number(m[1]) : null, value: s.value });
@@ -375,6 +477,22 @@ function readRecords(rawDir) {
 function csv(rows, columns) {
   const cell = (v) => (v === null || v === undefined ? "" : /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
   return [columns.join(","), ...rows.map((r) => columns.map((c) => cell(r[c])).join(","))].join("\n") + "\n";
+}
+
+// Aggregate figures for the whole run (from qualify/sysmon.mjs samples).
+export function summariseSystem(samples) {
+  const s = samples.filter((x) => x.type === "sample");
+  if (!s.length) return null;
+  const v = (k) => s.map((x) => x[k]).filter(Number.isFinite);
+  const mean = (k) => (v(k).length ? Math.round((10 * v(k).reduce((a, b) => a + b, 0)) / v(k).length) / 10 : null);
+  const min = (k) => (v(k).length ? Math.min(...v(k)) : null);
+  const max = (k) => (v(k).length ? Math.max(...v(k)) : null);
+  const growth = (k) => (v(k).length >= 2 ? v(k).at(-1) - v(k)[0] : null);
+  return { samples: s.length, from: new Date(s[0].wall).toISOString(), to: new Date(s.at(-1).wall).toISOString(), cores: s[0].cores, totalMiB: s[0].totalMiB,
+    cpuPctMean: mean("cpuPct"), cpuPctMax: max("cpuPct"), availableMiBMin: min("availableMiB"), availableMiBMean: mean("availableMiB"), memoryPressureMax: max("memoryPressure"),
+    swapUsedMiBMax: max("swapUsedMiB"), swapOuts: growth("swapouts"), pagesInPerSecMax: max("pagesInPerSec"), gpuPctMean: mean("gpuPct"), gpuPctMax: max("gpuPct"), diskFreeMiBMin: min("diskFreeMiB"),
+    remoteSession: s.some((x) => x.remoteSession === true) || null, remoteDesktopHost: s.some((x) => x.remoteDesktopHost === true) || null,
+    events: samples.filter((x) => x.type === "event").map((x) => ({ kind: x.kind, at: new Date(x.wall).toISOString() })) };
 }
 
 export function finalize(dir) {
@@ -392,7 +510,10 @@ export function finalize(dir) {
   fs.rmSync(exp, { recursive: true, force: true });
   fs.mkdirSync(path.join(exp, "records"), { recursive: true });
   fs.mkdirSync(path.join(exp, "logs"), { recursive: true });
-  const results = sanitizeJson({ ...session, computer: { facts, checks: computer.items }, telemetry: telemetrySummary, evaluation, recordCount: records.length,
+  const systemSamples = readSystemFile(path.join(dir, "raw", "system.jsonl"));
+  const stabRec = records.filter((r) => r.name?.startsWith("stability-") && r.windows?.length).sort((a, b) => b.windows.length - a.windows.length)[0];
+  const systemMinutes = stabRec ? attributeMinutes(stabRec.windows, systemSamples) : [];
+  const results = sanitizeJson({ ...session, computer: { facts, checks: computer.items }, telemetry: telemetrySummary, evaluation, recordCount: records.length, system: summariseSystem(systemSamples), systemMinutes,
     notes: ["Synthetic streams only. Source-to-render latency is not glass-to-glass latency.", "Owner results: not reviewed engineering evidence until an engineer accepts them."] }, clean);
   fs.writeFileSync(path.join(exp, "results.json"), JSON.stringify(results, null, 1));
   const metricCols = ["key", "cams", "preset", "runs", "overall", "delivery", "interval", "latency", "deliveredFps", "deliveredRatio", "droppedPct", "intervalP50", "intervalP95", "intervalP99", "intervalLimit",
@@ -402,10 +523,15 @@ export function finalize(dir) {
   fs.writeFileSync(path.join(exp, "scenarios.csv"), csv(scen, ["step", "name", "cams", "preset", "codec", "labMode", "presentation", "substream", "deliveredFps", "deliveredRatio", "droppedPct", "intervalP50", "intervalP95", "intervalP99",
     "latencyP50", "latencyP95", "latencyP99", "stampMissPct", "firstFrameMs", "treeMemMiB", "memoryBasis", "workersMemMiB", "workersPrivateMiB", "rendererMemMiB", "treeCpu", "labCpu", "gpuUtilizationPct", "lockMs", "shutdownMs", "survivors", "decoderPreference"]));
   const stab = records.find((r) => r.name?.startsWith("stability-") && r.windows);
-  if (stab) fs.writeFileSync(path.join(exp, "stability.csv"), csv(stab.windows, Object.keys(stab.windows[0] || { minute: 0 })));
+  if (stab) {
+    const cols = [...new Set(stab.windows.flatMap((w) => Object.keys(w)))];
+    fs.writeFileSync(path.join(exp, "stability.csv"), csv(stab.windows.map((w) => ({ ...w, events: (w.events || []).join(" ") })), cols));
+  }
+  if (systemMinutes.length) fs.writeFileSync(path.join(exp, "stability-system.csv"), csv(systemMinutes, Object.keys(systemMinutes[0])));
+  if (systemSamples.length) fs.writeFileSync(path.join(exp, "system.jsonl"), clean(systemSamples.map((x) => JSON.stringify(x)).join("\n") + "\n"));
   // Decoder telemetry files (instance names, utilisation and times only).
   for (const step of fs.existsSync(path.join(dir, "raw")) ? fs.readdirSync(path.join(dir, "raw")) : []) {
-    if (step.endsWith("windows-gpu-telemetry.json")) fs.writeFileSync(path.join(exp, "records", step), clean(fs.readFileSync(path.join(dir, "raw", step), "utf8")));
+    if (step.endsWith("windows-gpu-telemetry.json") || step.endsWith("windows-gpu-telemetry.json.samples.jsonl")) fs.writeFileSync(path.join(exp, "records", step), clean(fs.readFileSync(path.join(dir, "raw", step), "utf8")));
   }
   for (const r of records) {
     const rel = `${r.step}-${r.name}.json`.replace(/[^\w.-]/g, "_");
@@ -521,17 +647,48 @@ export function verifyResultsZip(file) {
 
 // ---------------------------------------------------------------- CLI
 
+async function campaignCommand(campaign, values) {
+  if (values.status) {
+    const s = campaign.campaignStatus();
+    if (JSON_OUT) emit({ type: "campaign-status", status: s });
+    else if (!s) console.log("No qualification run has been started in this kit.");
+    else console.log(`${fs.readFileSync(path.join(s.dir, "status.txt"), "utf8")}${s.interrupted ? "It is not running now (interrupted). Start it again to continue where it stopped.\n" : ""}`);
+    process.exit(0);
+  }
+  if (values.stop) {
+    campaign.stopCampaign("stop requested");
+    console.log("Asked the running qualification to stop safely. It finishes its report and results ZIP first; check with --status.");
+    process.exit(0);
+  }
+  const preset = campaign.resolvePreset(values.preset);
+  if (!preset) { console.error(`Unknown preset ${values.preset}. Use windows-complete, mac-essential or auto.`); process.exit(2); }
+  if (values.plan || !values.yes) {
+    console.log(campaign.describePlan(preset, { rehearsal: values.rehearsal }));
+    if (values.plan) process.exit(0);
+    if (!process.stdin.isTTY) { console.error("\nAdd --yes to start without a prompt."); process.exit(2); }
+    process.stdout.write("\nPress Enter to start, or close this window to cancel. ");
+    await new Promise((r) => process.stdin.once("data", r));
+    process.stdin.pause();
+  }
+  const c = await campaign.runCampaign({ preset, rehearsal: values.rehearsal, startNew: values.new });
+  process.exit(c.verification?.ok ? 0 : 1);
+}
+
 async function main() {
   const [command = "check", ...rest] = process.argv.slice(2);
   const { values } = parseArgs({ args: rest, options: { json: { type: "boolean", default: false }, profile: { type: "string", default: "quick" }, webgl: { type: "boolean", default: false },
-    session: { type: "string" }, simulate: { type: "string" }, zip: { type: "string" } } });
+    session: { type: "string" }, simulate: { type: "string" }, zip: { type: "string" }, preset: { type: "string", default: "auto" }, yes: { type: "boolean", default: false },
+    new: { type: "boolean", default: false }, status: { type: "boolean", default: false }, stop: { type: "boolean", default: false }, rehearsal: { type: "boolean", default: false },
+    plan: { type: "boolean", default: false }, detach: { type: "boolean", default: false } } });
   JSON_OUT = values.json;
-  for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { if (!cancel(sig)) process.exit(130); });
+  let campaign = null;
+  if (command === "campaign") campaign = await import("./campaign.mjs");
+  for (const sig of ["SIGINT", "SIGTERM"]) process.on(sig, () => { if (campaign?.stopCampaign(sig)) return; if (!cancel(sig)) process.exit(130); });
   if (JSON_OUT && !process.stdin.isTTY) {
     process.stdin.setEncoding("utf8");
     process.stdin.on("data", (d) => {
       for (const line of String(d).split("\n")) {
-        if (line.includes("cancel")) cancel("requested");
+        if (line.includes("cancel")) { if (!campaign?.stopCampaign("requested")) cancel("requested"); }
         // The console reports sleep and wake; the measurements around them are not reliable.
         const m = /^power (suspend|resume|lock-screen|unlock-screen)$/.exec(line.trim());
         if (m) powerEvent(m[1]);
@@ -539,7 +696,10 @@ async function main() {
     });
     // The console closed or crashed: stop safely instead of running on unattended.
     // (Other commands get no input at all, so their stdin ends at once and is ignored.)
-    process.stdin.on("end", () => { if (command === "run" && !cancel("console closed")) process.exit(130); });
+    process.stdin.on("end", () => {
+      if (command === "campaign" && campaign && !values.status && !values.stop && !values.plan) { campaign.stopCampaign("console closed"); return; }
+      if (command === "run" && !cancel("console closed")) process.exit(130);
+    });
   }
   if (command === "check") {
     const r = await checkComputer();
@@ -561,6 +721,8 @@ async function main() {
     if (JSON_OUT) emit({ type: "verify", ...r });
     else console.log(`${r.ok ? "OK" : "PROBLEM"}: ${r.files ?? 0} files, ${r.checked ?? 0} checksums verified, ZIP checksum ${r.zipChecksum}; ${r.profile} ${r.status} ${r.verdict} at ${r.revision}${r.problems.length ? `\n  ${r.problems.join("\n  ")}` : ""}`);
     process.exit(r.ok ? 0 : 1);
+  } else if (command === "campaign") {
+    await campaignCommand(campaign, values);
   } else if (command === "cleanup") {
     const r = await cleanup();
     if (JSON_OUT) emit({ type: "cleanup", ...r });
@@ -568,7 +730,7 @@ async function main() {
     await demo();
     process.exit(0);
   } else {
-    console.error("Usage: node qualify/engine.mjs check | run --profile quick|full|hour|day | finalize --session DIR | verify --zip FILE | list | cleanup | demo");
+    console.error("Usage: node qualify/engine.mjs check | run --profile quick|full|hour|day | campaign --preset windows-complete|mac-essential|auto [--yes] [--new] [--status] [--stop] | finalize --session DIR | verify --zip FILE | list | cleanup | demo");
     process.exit(2);
   }
 }

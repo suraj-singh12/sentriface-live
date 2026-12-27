@@ -14,7 +14,7 @@ export function registerTile(cameraId, decoder) {
 export function unregisterTile(cameraId, decoder) {
   if (tiles.get(cameraId) !== decoder) return;
   // Report the final counters of a tile that is going away.
-  if (enabled) live.benchReport('tiles', { at: Date.now(), tiles: [decoder.takeStats()], final: true }).catch(() => {});
+  if (enabled) live.benchReport('tiles', { at: Date.now(), mono: performance.now(), tiles: [decoder.takeStats()], final: true }).catch(() => {});
   tiles.delete(cameraId);
 }
 
@@ -42,7 +42,8 @@ export function startBench() {
   if (timer) return;
   enabled = true;
   timer = setInterval(() => {
-    const payload = { at: Date.now(), tiles: [...tiles.values()].map((d) => d.takeStats()), heap: performance.memory ? { used: performance.memory.usedJSHeapSize } : null };
+    // mono: monotonic time for rates; the wall clock can be adjusted during a run.
+    const payload = { at: Date.now(), mono: performance.now(), tiles: [...tiles.values()].map((d) => d.takeStats()), heap: performance.memory ? { used: performance.memory.usedJSHeapSize } : null };
     live.benchReport('tiles', payload).catch(() => {});
   }, 1000);
   window.addEventListener('sfl-bench', async (event) => {

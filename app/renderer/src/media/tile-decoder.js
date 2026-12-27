@@ -5,6 +5,7 @@
 // dropped until the next key frame. Nothing is stored.
 import { readStamp, stampGeometry, unwrapWallMs } from '../../../../shared/stamp.js';
 import { WebGLPainter, createPainter } from './painters.js';
+import { StampBuffers } from './stamp-buffer.js';
 
 // Absorb short stalls: each overflow forces a wait for the next key frame (up to
 // one GOP of frozen video), so the bound is set by latency, not by a tiny count.
@@ -80,6 +81,7 @@ export class TileDecoder {
     this.firstPresentedAt = null;
     this.openedAt = now();
     this.pendingAcks = 0;
+    this.stampBuffers = new StampBuffers();
   }
 
   freshStats() {
@@ -295,13 +297,14 @@ export class TileDecoder {
       if (format && /^(I420|I420A|I422|I444|NV12)/.test(format)) {
         const high = /P1[02]$/.test(format);
         const rect = { x: 0, y: 0, width: w, height: rh };
-        const buf = new Uint8Array(frame.allocationSize({ rect }));
-        const layout = await frame.copyTo(buf, { rect });
+        const buf = this.stampBuffers.take(frame.allocationSize({ rect }));
+        let layout;
+        try { layout = await frame.copyTo(buf, { rect }); } catch (error) { this.stampBuffers.give(buf); throw error; }
         const { offset, stride } = layout[0];
         const sample = high
           ? (x, y) => ((buf[offset + y * stride + x * 2] | (buf[offset + y * stride + x * 2 + 1] << 8)) >> 2)
           : (x, y) => buf[offset + y * stride + x];
-        read = readStamp((x, y) => (sample(x, y) - 16) * 255 / 219, w, h, this.stats.missReasons);
+        try { read = readStamp((x, y) => (sample(x, y) - 16) * 255 / 219, w, h, this.stats.missReasons); } finally { this.stampBuffers.give(buf); }
         paths.copy += 1;
       } else {
         read = this.sampleViaCanvas(frame, w, h, rh);
@@ -349,7 +352,7 @@ export class TileDecoder {
     return {
       cameraId: this.cameraId, codec: this.config?.codec ?? null, kind: this.config?.kind ?? null, engine: this.config?.engine ?? null,
       painter: this.painterKind, requestedPainter: this.requestedPainter, preference: this.preference, presented: s.presented, received: s.received, decodeErrors: s.decodeErrors, droppedQueue: s.droppedQueue,
-      droppedWaitingKey: s.droppedWaitingKey, gaps: s.gaps, duplicates: s.duplicates, stampMisses: s.stampMisses, stampReads: s.stampReads, stampPaths: { ...s.stampPaths, format: { ...s.stampPaths.format } }, missReasons: { ...s.missReasons }, frameInfo: s.frameInfo, superseded: s.superseded,
+      droppedWaitingKey: s.droppedWaitingKey, gaps: s.gaps, duplicates: s.duplicates, stampMisses: s.stampMisses, stampReads: s.stampReads, stampPaths: { ...s.stampPaths, format: { ...s.stampPaths.format } }, missReasons: { ...s.missReasons }, frameInfo: s.frameInfo, superseded: s.superseded, sourceFrame: this.lastFrameCounter,
       presentation: this.presentation, revives: this.revives, decoderState: this.decoder?.state ?? null, visibility: typeof document !== 'undefined' ? document.visibilityState : null, openFrames: s.openFrames,
       maxOpenFrames: s.maxOpenFrames, decodeQueueSize: this.decoder?.decodeQueueSize ?? 0, size: this.lastSize,
       latency: s.latency.drain().map((v) => Math.round(v * 10) / 10), workerToPaint: s.workerToPaint.drain().map((v) => Math.round(v * 10) / 10),

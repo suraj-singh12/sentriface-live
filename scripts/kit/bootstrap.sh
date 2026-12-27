@@ -3,12 +3,14 @@
 #   scripts/kit/bootstrap.sh test     set up if needed, then open the qualification console
 #   scripts/kit/bootstrap.sh start    set up if needed, then open the Live demonstration
 #   scripts/kit/bootstrap.sh setup    set up only
+#   scripts/kit/bootstrap.sh full [--yes|--status|--stop]   set up if needed, then run all qualification tests
 # No administrator rights, no Homebrew, nothing installed outside this folder.
 # Every download is pinned and checked against its published SHA-256.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 ACTION="${1:-test}"
+shift || true
 KIT="$ROOT/.kit"
 mkdir -p "$KIT/dl" "$KIT/cache"
 # Caches stay in this folder too.
@@ -107,5 +109,6 @@ case "$ACTION" in
   setup) say "Setup complete." ;;
   test) say "Opening the SentriFace Live qualification console. You can minimise this window."; exec "$ELECTRON" ${SFL_ELECTRON_FLAGS:-} qualify/console/main.cjs ;;
   start) say "Opening SentriFace Live with four synthetic cameras. Close its window to finish."; exec "$NODE_BIN" qualify/engine.mjs demo ;;
+  full) exec "$NODE_BIN" qualify/engine.mjs campaign --preset auto "$@" ;;
   *) fail "Unknown action $ACTION" ;;
 esac
