@@ -424,6 +424,7 @@ jobs:
           "5.1 started directly by PowerShell 7: Get-FileHash " + (powershell.exe -NoProfile -Command $probe) | Out-File $o -Append
           "5.1 through cmd after set PSModulePath= (the launcher fix): Get-FileHash " + (cmd /c "set PSModulePath=&& powershell.exe -NoProfile -Command `"$probe`"") | Out-File $o -Append
           Get-Content $o
+          exit 0
       - name: Kit setup through Windows PowerShell 5.1 from PowerShell 7, PowerShell 7 and CMD
         if: runner.os == 'Windows'
         shell: pwsh
@@ -447,6 +448,8 @@ jobs:
           $bad = $LASTEXITCODE; Move-Item -Force "$w.bak" $w
           if ($bad -eq 0) { "Damaged binary NOT detected" | Tee-Object $log -Append; exit 1 }
           "Damaged binary detected by the checksum check: OK (exit $bad)" | Tee-Object $log -Append
+          # The expected failure above leaves $LASTEXITCODE at 1; this step succeeded.
+          exit 0
       - name: Direct CMD launch of Run-Full-Qualification.cmd
         if: runner.os == 'Windows'
         shell: cmd
@@ -509,6 +512,7 @@ jobs:
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/fixture-results" | Out-Null
           Get-ChildItem results -Force | Where-Object { $before -notcontains $_.Name } | Move-Item -Destination "$env:RUNNER_TEMP/fixture-results"
           Copy-Item "$env:RUNNER_TEMP/fixture-results/SentriFace-Live-Windows-Complete-*.zip*" $out
+          exit 0
       - name: Detached unattended run with the real bench, as an agent starts it (rehearsal, shortened stages, not evidence)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -531,6 +535,7 @@ jobs:
           & $env:KNODE qualify/engine.mjs verify --zip $zip.FullName 2>&1 | Tee-Object "$env:GITHUB_WORKSPACE/verify/rehearsal-verify.txt"
           if ($LASTEXITCODE -ne 0) { exit 1 }
           "stages: " + (($done.stages | ForEach-Object { "$($_.id)=$($_.result)" }) -join ", ") | Tee-Object "$env:GITHUB_WORKSPACE/verify/rehearsal-summary.txt"
+          exit 0
       - name: Sanitized export and clean-up
         if: always()
         shell: bash
