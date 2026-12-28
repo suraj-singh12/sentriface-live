@@ -54,6 +54,8 @@ mindmap
         Retries judged with the first attempt
         H.265 variants one by one
         Run verdict from the combined evaluation
+        Follow-ups R1b, R2b, R3b (D-L50)
+        Corrected kits 80b5372, hosted PASS
     Evidence
       evidence/sl-a01a
       evidence/sl-a01b-prep, history audit

@@ -29,7 +29,7 @@ Owner sessions from the qualification kit stay in the kit's `results/` folder an
 
 ### Reviewing a returned Windows Complete or Mac Essential ZIP (D-L48)
 
-Kits built before PR #15 (including the delivered `daf4ed0`) judge the run with the earlier rules. Apply D-L48 by hand before accepting the result:
+Kits from `80b5372` on (the delivered kit, D-L50) apply D-L48 themselves: take the verdict from `results.json` → `evaluation.verdict` after step 1. Only a ZIP from an earlier kit (for example `daf4ed0`) needs D-L48 applied by hand before accepting the result:
 
 1. Verify the ZIP (`node qualify/engine.mjs verify --zip FILE`) and its `.sha256`.
 2. Take the run verdict from `results.json` → `evaluation.combined.verdict`, not `evaluation.verdict`: FAIL if any stage in `stages` is FAIL; at best PARTIAL if any stage is INTERRUPTED, BLOCKED or NOT TESTED (R3).

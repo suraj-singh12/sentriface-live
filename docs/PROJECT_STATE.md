@@ -4,6 +4,26 @@
 
 This is the live tracker. It follows the [Live Project Tracker Standard](SOP.md#live-project-tracker-standard-adopted-from-sentriface-edge). Add new dated entries above older ones and keep the older ones.
 
+## Live tracker · 28 December 2026 · corrected kits at 80b5372 built, verified and preserved
+
+**Verdict.** The corrected Windows Complete and Mac Essential kits at `80b5372` (PR #15) passed the hosted final-kit verification on both platforms without a correction round, are preserved privately and read back, and the Windows handoff record is READY for them. The fully successful synthetic run now reaches PASS on the packaged Windows kit. No physical test was run.
+
+**Ledger**
+- **Independent review of R1–R3** (clean-context reviewer): the fixes met their definitions; four related defects were found, reproduced and fixed (D-L50): R1b gate and safety check after a retry, R1b cancelled first attempt, R3b stage interrupted on resume, R2b planned or non-streaming hardware-only runs. Also R2b for planned MJPEG scenarios. Each has a test that fails on the earlier code. 105/105 unit tests, smoke test, console tour.
+- **Hosted final-kit run 52237168123** (`bench/sl-a01b-finalkit-r6-corrected`): Windows PASS (attempt 1); macOS not acquired on attempt 1, PASS on the one authorised acquisition retry.
+  - Windows packaged cases: fully successful synthetic run **PASS**; R1 FAIL; R1b gate BLOCKED, 24-hour stage NOT TESTED, FAIL; R2 H.265 Main 10 and MJPEG FAIL; lock → gate BLOCKED, PARTIAL; low storage stopped, quick INTERRUPTED; stop, crash and resume; damaged kit, binary and results ZIP refused; 0 processes left; no address in any ZIP.
+  - The durable download line ran byte for byte in Windows PowerShell 5.1 and 7; the one command ran under 5.1 from the downloaded artifact; detached rehearsal through all 8 stages.
+  - macOS: Mac Essential started in the background as the Mac agent will (PARTIAL by design), stop, crash and resume, damaged ZIP and worker refused; console tour, Quick, decoder observation, launcher rehearsal.
+- **Kits:** Windows Complete `b65f1b83cb3b74aa6da5a8bd50bf5ab13b99bcaf478678b3eca222df9c35c5fd` (1,435,130 bytes); Mac Essential `1bb967c549d8002617d11011211ba36c94febed73870701773f95c03303698fd` (1,553,506 bytes). 155 files each: 149 identical to the source at `80b5372`, 6 generated. The macOS binaries rebuilt byte for byte (same as `d232bce`).
+- **Preservation:** private `temp/sentriface-live/preservation-80b5372` `40ab562` (kits, raw artifacts, logs, metadata, correction records, prompts, `reproduce.sh`); a fresh clone passed `reproduce.sh`. `INVENTORY.md` `665caf7`, `MANIFEST-5.md` `0f131c3`, handoff record schema 3 `5c17e1e` (read back identical). Public: `evidence/sl-a01b-prep/final-kit-r5/` `f35cc2f`; updated offline report `report-2026-12-28-corrected-kits/` `d5c662e`. `daf4ed0` and its preservation branch unchanged.
+- **Documentation after the tested revision:** #16 changes documents only. PR #15's head is the tested revision `80b5372`.
+
+**Integration.** #11 (merge commit) → #14 → #15 → #16; #13 independent. #15 and #16 are based on the previous branch; retarget each to `integration/standalone-live` after the merge before it.
+
+**Next**
+- Owner: authorise the merges; decide when the Windows agent runs Windows Complete (prompt on the durable branch, `instructions/WINDOWS-CODEX-PROMPT.md`); optionally Mac Essential on the M3.
+- Engineering agent: retrieve the returned ZIP from its draft, verify it, accept it onto `evidence/sl-a01b`, update #4.
+
 ## Live tracker · 28 December 2026 · preservation, history audit, readiness audit, SL-A02 plan
 
 **Verdict.** Every expiring artifact is now preserved durably and read back; the Windows handoff record stays READY with a durable download. The historical audit found no broken evidence. The readiness audit found three qualification-tool defects that affect classification (R1–R3); they are fixed on PR #15 with regression tests, and the delivered kit is kept, with a review rule for its results. SL-A02 now has an integration plan (proposal). No physical test was run.

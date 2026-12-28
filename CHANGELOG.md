@@ -2,6 +2,20 @@
 
 Unreleased engineering history. There are no releases.
 
+## SL-A01b · corrected kits · 28 December 2026 (later)
+
+### Fixed (qualification tool only; D-L50)
+- After a retry, the endurance gate and the safety check ignored a crash measured in the first attempt (R1b).
+- A first attempt cancelled by the storage guard could be retried, lose its stop and read PARTIAL instead of INTERRUPTED (R1b).
+- A stage interrupted again on resume judged its superseded attempts, so an earlier attempt's failure could make the run FAIL (R3b).
+- A planned hardware-only run without a record, or one that did not stream, could be passed by the others (R2b); the same for planned MJPEG scenarios.
+
+### Added
+- Fixture bench modes for a fully successful synthetic run, Main 10 and MJPEG failures, orphans and per-suite once/twice failures; packaged verdict cases in the `final-kit` job; Mac Essential background start, stop, crash and resume on hosted macOS; a binary-safe PowerShell download line for the durable kit copy.
+
+### Delivered
+- Kits at `80b5372`: Windows Complete `b65f1b83…c5fd`, Mac Essential `1bb967c5…98fd` (run 52237168123). `daf4ed0` superseded and kept.
+
 ## SL-A01b · readiness audit · 28 December 2026
 
 ### Fixed (qualification tool only; D-L48)

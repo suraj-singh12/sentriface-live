@@ -56,9 +56,9 @@ Unchanged from SL-A01a. The overall verdict is PASS only when every mandatory ta
 
 Quick and Full: every measured target met, including memory (362.8 MiB) and 4 × 1080p smoothness. One hour: no lost frames, stall or crash; mixed workload, PARTIAL. Hardware decoding: PARTIAL by design. Open: the cause of the H.265 stamp misses. Details: [M3 analysis](https://github.com/suraj-singh12/sentriface-live/blob/evidence/sl-a01b-prep/evidence/sl-a01b-prep/m3-owner-2026-12-27/README.md).
 
-## Windows status (27 December 2026)
+## Windows status (28 December 2026)
 
-Physical Quick at `9793bd8` on an AMD Ryzen 5 5600H (Windows qualification agent): every tested target PASS; Full interrupted, so no Full result. Windows Complete kit at `daf4ed0` verified on a hosted runner, preserved durably (private branch `temp/sentriface-live/preservation-daf4ed0`) and named in the READY handoff record `records/live-windows-ready.json` (private). Physical Windows Complete: NOT EXECUTED. Review its ZIP with D-L48 ([SOP](SOP.md#reviewing-a-returned-windows-complete-or-mac-essential-zip-d-l48)).
+Physical Quick at `9793bd8` on an AMD Ryzen 5 5600H (Windows qualification agent): every tested target PASS; Full interrupted, so no Full result. Windows Complete kit at `80b5372` (corrected acceptance, D-L48 and D-L50) verified on hosted Windows and macOS (run 52237168123), preserved durably (private branch `temp/sentriface-live/preservation-80b5372`) and named in the READY handoff record `records/live-windows-ready.json` (private). Physical Windows Complete: NOT EXECUTED. Review: [SOP](SOP.md#reviewing-a-returned-windows-complete-or-mac-essential-zip-d-l48).
 
 ## Unattended run
 
