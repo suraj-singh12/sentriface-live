@@ -1,0 +1,4 @@
+PROBLEM: 30 files, 28 checksums verified, ZIP checksum DOES NOT MATCH; campaign:windows-complete stopped PARTIAL at 80b5372d078857d501a2202c9a7b5de61197b821
+  the ZIP does not match its .sha256 file
+  damaged entry SentriFace-Live-Windows-Complete-2026-12-28T06-16-08/stages/full/results.json
+  changed: stages/full/results.json

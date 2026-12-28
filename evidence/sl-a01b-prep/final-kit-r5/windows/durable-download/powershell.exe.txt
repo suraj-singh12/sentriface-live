@@ -1,0 +1,11 @@
+
+
+    Directory: <runner-temp>\durable-powershell.exe
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+-a----        12/28/2026   6:17 AM          34457 sentriface-icon-180.png                                              
+-a----        12/28/2026   6:17 AM           5883 sentriface-icon-64.png                                               
+
+

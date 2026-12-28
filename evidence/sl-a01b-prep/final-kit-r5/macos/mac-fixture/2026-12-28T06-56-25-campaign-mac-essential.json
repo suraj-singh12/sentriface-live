@@ -1,0 +1,245 @@
+{
+ "kind": "sentriface-live-campaign",
+ "schema": 1,
+ "preset": "mac-essential",
+ "title": "Mac Essential",
+ "status": "completed",
+ "rehearsal": false,
+ "revision": "80b5372d078857d501a2202c9a7b5de61197b821",
+ "startedAt": "2026-12-28T06:56:25.489Z",
+ "stages": [
+  {
+   "id": "check",
+   "kind": "check",
+   "label": "Environment and compatibility check",
+   "estimateS": 60,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:56:25.500Z",
+   "detail": [
+    "Memory: 7.0 GB installed, 1.0 GB free now"
+   ],
+   "result": "PASS",
+   "finishedAt": "2026-12-28T06:56:25.511Z"
+  },
+  {
+   "id": "integrity",
+   "kind": "integrity",
+   "label": "Integrity and dependency verification",
+   "estimateS": 30,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:56:25.511Z",
+   "detail": [
+    "kit revision 80b5372d078857d501a2202c9a7b5de61197b821",
+    "Electron 45.8.2",
+    "laboratory pins: ffmpeg, mediamtx"
+   ],
+   "result": "PASS",
+   "finishedAt": "2026-12-28T06:56:25.513Z"
+  },
+  {
+   "id": "quick",
+   "kind": "profile",
+   "profile": "quick",
+   "label": "Quick regression check (playback, lock, recovery, shutdown)",
+   "safety": true,
+   "estimateS": 330,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:56:25.513Z",
+   "attempts": 1,
+   "sessions": [
+    "<runner-temp>/mac-fixture-results/2026-12-28T06-56-25-quick"
+   ],
+   "cancelReason": null,
+   "systemEvents": [],
+   "verdict": "PARTIAL",
+   "judged": {
+    "delivery": "PASS",
+    "interval": "PASS",
+    "latency": "PASS",
+    "lock": "PASS",
+    "reconnect": "PASS",
+    "orphans": "PASS",
+    "shutdown": "PASS",
+    "worker-growth": "NOT TESTED",
+    "stalls": "NOT TESTED",
+    "long-growth": "NOT TESTED",
+    "m3-memory": "NOT TESTED",
+    "h265": "NOT TESTED",
+    "mjpeg": "NOT TESTED",
+    "hw-h264": "NOT TESTED",
+    "hw-h265": "NOT TESTED",
+    "uninterrupted": "PASS"
+   },
+   "effective": [
+    {
+     "i": 0,
+     "exclude": []
+    }
+   ],
+   "sessionStatus": "completed",
+   "zips": [
+    "<runner-temp>/mac-fixture-results/SentriFace-Live-results-2026-12-28T06-56-25-quick.zip"
+   ],
+   "result": "PARTIAL",
+   "finishedAt": "2026-12-28T06:56:25.831Z"
+  },
+  {
+   "id": "hardware",
+   "kind": "profile",
+   "profile": "full",
+   "only": [
+    "hardware"
+   ],
+   "label": "Hardware-only decoding with the macOS decoder observation",
+   "estimateS": 150,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:56:25.832Z",
+   "attempts": 1,
+   "sessions": [
+    "<runner-temp>/mac-fixture-results/2026-12-28T06-56-25-full"
+   ],
+   "cancelReason": null,
+   "systemEvents": [],
+   "verdict": "PARTIAL",
+   "judged": {
+    "delivery": "NOT TESTED",
+    "interval": "NOT TESTED",
+    "latency": "NOT TESTED",
+    "lock": "NOT TESTED",
+    "reconnect": "NOT TESTED",
+    "orphans": "PASS",
+    "shutdown": "PASS",
+    "worker-growth": "NOT TESTED",
+    "stalls": "NOT TESTED",
+    "long-growth": "NOT TESTED",
+    "m3-memory": "NOT TESTED",
+    "h265": "NOT TESTED",
+    "mjpeg": "NOT TESTED",
+    "hw-h264": "PARTIAL",
+    "hw-h265": "PARTIAL",
+    "uninterrupted": "PASS"
+   },
+   "effective": [
+    {
+     "i": 0,
+     "exclude": []
+    }
+   ],
+   "sessionStatus": "completed",
+   "zips": [
+    "<runner-temp>/mac-fixture-results/SentriFace-Live-results-2026-12-28T06-56-25-full.zip"
+   ],
+   "result": "PARTIAL",
+   "finishedAt": "2026-12-28T06:56:26.086Z"
+  },
+  {
+   "id": "soak",
+   "kind": "profile",
+   "profile": "soak",
+   "label": "Eight-minute controlled check with whole-computer load recorded (not an endurance test)",
+   "estimateS": 570,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:56:32.898Z",
+   "attempts": 2,
+   "sessions": [
+    "<runner-temp>/mac-fixture-results/2026-12-28T06-56-26-soak",
+    "<runner-temp>/mac-fixture-results/2026-12-28T06-56-32-soak"
+   ],
+   "interruptions": 1,
+   "note": "interrupted, run again",
+   "cancelReason": null,
+   "systemEvents": [],
+   "verdict": "PARTIAL",
+   "judged": {
+    "delivery": "NOT TESTED",
+    "interval": "NOT TESTED",
+    "latency": "NOT TESTED",
+    "lock": "NOT TESTED",
+    "reconnect": "NOT TESTED",
+    "orphans": "PASS",
+    "shutdown": "PASS",
+    "worker-growth": "PARTIAL",
+    "stalls": "PASS",
+    "long-growth": "NOT TESTED",
+    "m3-memory": "NOT TESTED",
+    "h265": "NOT TESTED",
+    "mjpeg": "NOT TESTED",
+    "hw-h264": "NOT TESTED",
+    "hw-h265": "NOT TESTED",
+    "uninterrupted": "NOT TESTED"
+   },
+   "effective": [
+    {
+     "i": 1,
+     "exclude": []
+    }
+   ],
+   "sessionStatus": "completed",
+   "zips": [
+    "<runner-temp>/mac-fixture-results/SentriFace-Live-results-2026-12-28T06-56-26-soak.zip",
+    "<runner-temp>/mac-fixture-results/SentriFace-Live-results-2026-12-28T06-56-32-soak.zip"
+   ],
+   "result": "PARTIAL",
+   "finishedAt": "2026-12-28T06:56:33.173Z"
+  },
+  {
+   "id": "final",
+   "kind": "final",
+   "label": "Clean-up, consolidated report and verification",
+   "estimateS": 30,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:56:33.173Z",
+   "result": "PASS",
+   "finishedAt": "2026-12-28T06:56:33.233Z",
+   "detail": [
+    "54 checksums verified"
+   ]
+  }
+ ],
+ "estimateS": 1170,
+ "reused": [
+  {
+   "file": "<runner-temp>/mac-fixture-results/SentriFace-Live-results-2026-12-28T06-56-20-quick.zip",
+   "name": "SentriFace-Live-results-2026-12-28T06-56-20-quick.zip",
+   "sha256": "0b7e9424b604c380d64da201f5e13144e01c917d664b8eecb4aab39c57bbcc78",
+   "profile": "quick",
+   "status": "completed",
+   "verdict": "PARTIAL",
+   "revision": "80b5372d078857d501a2202c9a7b5de61197b821"
+  },
+  {
+   "file": "<runner-temp>/mac-fixture-results/SentriFace-Live-results-2026-12-28T06-56-20-full.zip",
+   "name": "SentriFace-Live-results-2026-12-28T06-56-20-full.zip",
+   "sha256": "bf5cb5ffdbe1958e2475faf9ddd039cf60b4b2c90920dc5230c4e5425b3becf9",
+   "profile": "full",
+   "status": "completed",
+   "verdict": "PARTIAL",
+   "revision": "80b5372d078857d501a2202c9a7b5de61197b821"
+  }
+ ],
+ "estimatedFinish": "2026-12-28T06:57:03.173Z",
+ "updatedAt": "2026-12-28T06:56:33.233Z",
+ "computer": {
+  "platform": "darwin",
+  "arch": "arm64",
+  "osRelease": "24.6.0",
+  "cpuModel": "Apple M1 (Virtual)",
+  "cores": 3,
+  "memGiB": 7,
+  "diskFreeGiB": 43.1,
+  "node": "24.24.0",
+  "onBattery": false,
+  "gpu": null
+ },
+ "resumes": 1,
+ "verdict": "PARTIAL",
+ "zip": "<runner-temp>/mac-fixture-results/SentriFace-Live-Mac-Essential-2026-12-28T06-56-25.zip",
+ "verification": {
+  "ok": true,
+  "files": 55,
+  "checked": 54,
+  "zipChecksum": "matches",
+  "problems": []
+ },
+ "finishedAt": "2026-12-28T06:56:33.233Z"
+}

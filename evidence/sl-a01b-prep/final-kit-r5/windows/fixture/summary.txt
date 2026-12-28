@@ -1,0 +1,23 @@
+stop: status stopped, full INTERRUPTED, later stages not run,not run,not run, ZIP verified True
+resume: resumes 1, quick attempts 1, full sessions 2, 24-hour stage completed, ZIP verified True
+failure: transient quick failure retried once (2 attempts), measured full FAIL not retried, verdict FAIL, ZIP verified True
+interruption: lock in the one-hour stage, gate BLOCKED, 24-hour stage not run, verdict PARTIAL, ZIP verified True
+pass: every stage check=PASS,integrity=PASS,quick=PARTIAL,full=PARTIAL,hour=PARTIAL,gate=PASS,day=PARTIAL,final=PASS, verdict PASS, combined PASS, m3-memory NOT TESTED
+r1: full retried (2 attempts), full FAIL, verdict FAIL
+r1b: full FAIL after a retry, gate BLOCKED, 24-hour stage not run (NOT TESTED), verdict FAIL
+r2-h265: full FAIL, h265 FAIL, verdict FAIL
+r2-mjpeg: full FAIL, mjpeg FAIL, verdict FAIL
+storage: status stopped, quick INTERRUPTED, full not run, verdict PARTIAL
+damaged results ZIP rejected (exit 1)
+no address in any consolidated ZIP
+left over 0
+OK: 30 files, 29 checksums verified, ZIP checksum matches; campaign:windows-complete stopped PARTIAL at 80b5372d078857d501a2202c9a7b5de61197b821
+OK: 93 files, 92 checksums verified, ZIP checksum matches; campaign:windows-complete completed PASS at 80b5372d078857d501a2202c9a7b5de61197b821
+OK: 94 files, 93 checksums verified, ZIP checksum matches; campaign:windows-complete completed FAIL at 80b5372d078857d501a2202c9a7b5de61197b821
+OK: 74 files, 73 checksums verified, ZIP checksum matches; campaign:windows-complete completed PARTIAL at 80b5372d078857d501a2202c9a7b5de61197b821
+OK: 85 files, 84 checksums verified, ZIP checksum matches; campaign:windows-complete completed PASS at 80b5372d078857d501a2202c9a7b5de61197b821
+OK: 94 files, 93 checksums verified, ZIP checksum matches; campaign:windows-complete completed FAIL at 80b5372d078857d501a2202c9a7b5de61197b821
+OK: 83 files, 82 checksums verified, ZIP checksum matches; campaign:windows-complete completed FAIL at 80b5372d078857d501a2202c9a7b5de61197b821
+OK: 85 files, 84 checksums verified, ZIP checksum matches; campaign:windows-complete completed FAIL at 80b5372d078857d501a2202c9a7b5de61197b821
+OK: 85 files, 84 checksums verified, ZIP checksum matches; campaign:windows-complete completed FAIL at 80b5372d078857d501a2202c9a7b5de61197b821
+OK: 15 files, 14 checksums verified, ZIP checksum matches; campaign:windows-complete stopped PARTIAL at 80b5372d078857d501a2202c9a7b5de61197b821

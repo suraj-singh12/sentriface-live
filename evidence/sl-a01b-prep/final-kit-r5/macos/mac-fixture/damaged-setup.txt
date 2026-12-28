@@ -1,0 +1,2 @@
+
+[31mThe camera worker in this kit is damaged (checksum mismatch). Download the kit again.[0m

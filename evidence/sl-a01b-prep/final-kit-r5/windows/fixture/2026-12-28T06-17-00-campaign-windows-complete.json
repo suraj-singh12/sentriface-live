@@ -1,0 +1,298 @@
+{
+ "kind": "sentriface-live-campaign",
+ "schema": 1,
+ "preset": "windows-complete",
+ "title": "Windows Complete",
+ "status": "completed",
+ "rehearsal": false,
+ "revision": "80b5372d078857d501a2202c9a7b5de61197b821",
+ "startedAt": "2026-12-28T06:17:00.157Z",
+ "stages": [
+  {
+   "id": "check",
+   "kind": "check",
+   "label": "Environment and compatibility check",
+   "estimateS": 60,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:17:00.166Z",
+   "detail": [],
+   "result": "PASS",
+   "finishedAt": "2026-12-28T06:17:00.172Z"
+  },
+  {
+   "id": "integrity",
+   "kind": "integrity",
+   "label": "Integrity and dependency verification",
+   "estimateS": 30,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:17:00.173Z",
+   "detail": [
+    "kit revision 80b5372d078857d501a2202c9a7b5de61197b821",
+    "Electron 45.8.2",
+    "laboratory pins: ffmpeg, mediamtx"
+   ],
+   "result": "PASS",
+   "finishedAt": "2026-12-28T06:17:00.176Z"
+  },
+  {
+   "id": "quick",
+   "kind": "profile",
+   "profile": "quick",
+   "label": "Quick qualification (early safety check)",
+   "safety": true,
+   "estimateS": 330,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:17:00.177Z",
+   "attempts": 1,
+   "sessions": [
+    "<kit>\\results\\2026-12-28T06-17-00-quick"
+   ],
+   "cancelReason": null,
+   "systemEvents": [],
+   "verdict": "PARTIAL",
+   "judged": {
+    "delivery": "PASS",
+    "interval": "PASS",
+    "latency": "PASS",
+    "lock": "PASS",
+    "reconnect": "PASS",
+    "orphans": "PASS",
+    "shutdown": "PASS",
+    "worker-growth": "NOT TESTED",
+    "stalls": "NOT TESTED",
+    "long-growth": "NOT TESTED",
+    "m3-memory": "NOT TESTED",
+    "h265": "NOT TESTED",
+    "mjpeg": "NOT TESTED",
+    "hw-h264": "NOT TESTED",
+    "hw-h265": "NOT TESTED",
+    "uninterrupted": "PASS"
+   },
+   "effective": [
+    {
+     "i": 0,
+     "exclude": []
+    }
+   ],
+   "sessionStatus": "completed",
+   "zips": [
+    "<kit>\\results\\SentriFace-Live-results-2026-12-28T06-17-00-quick.zip"
+   ],
+   "result": "PARTIAL",
+   "finishedAt": "2026-12-28T06:17:01.017Z"
+  },
+  {
+   "id": "full",
+   "kind": "profile",
+   "profile": "full",
+   "webgl": true,
+   "label": "Full performance matrix: renderers, H.264, H.265, MJPEG, hardware decoding, grid and full screen, substreams, faults and recovery",
+   "estimateS": 2350,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:17:01.017Z",
+   "attempts": 2,
+   "sessions": [
+    "<kit>\\results\\2026-12-28T06-17-01-full",
+    "<kit>\\results\\2026-12-28T06-17-04-full"
+   ],
+   "retries": 1,
+   "cancelReason": null,
+   "systemEvents": [],
+   "verdict": "FAIL",
+   "judged": {
+    "delivery": "FAIL",
+    "interval": "FAIL",
+    "latency": "PASS",
+    "lock": "PASS",
+    "reconnect": "PASS",
+    "orphans": "PASS",
+    "shutdown": "PASS",
+    "worker-growth": "NOT TESTED",
+    "stalls": "NOT TESTED",
+    "long-growth": "NOT TESTED",
+    "m3-memory": "NOT TESTED",
+    "h265": "PASS",
+    "mjpeg": "PASS",
+    "hw-h264": "PASS",
+    "hw-h265": "PASS",
+    "uninterrupted": "PASS"
+   },
+   "evaluatedSteps": [
+    "matrix",
+    "codecs",
+    "mjpeg",
+    "hardware",
+    "faults",
+    "resilience",
+    "pacing",
+    "substream",
+    "replay",
+    "webgl"
+   ],
+   "effective": [
+    {
+     "i": 0,
+     "exclude": [
+      "codecs"
+     ]
+    },
+    {
+     "i": 1,
+     "exclude": []
+    }
+   ],
+   "sessionStatus": "completed",
+   "zips": [
+    "<kit>\\results\\SentriFace-Live-results-2026-12-28T06-17-01-full.zip",
+    "<kit>\\results\\SentriFace-Live-results-2026-12-28T06-17-04-full.zip"
+   ],
+   "result": "FAIL",
+   "finishedAt": "2026-12-28T06:17:05.461Z"
+  },
+  {
+   "id": "hour",
+   "kind": "profile",
+   "profile": "hour",
+   "label": "One-hour stability",
+   "estimateS": 3780,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:17:05.461Z",
+   "attempts": 1,
+   "sessions": [
+    "<kit>\\results\\2026-12-28T06-17-05-hour"
+   ],
+   "cancelReason": null,
+   "systemEvents": [],
+   "verdict": "PARTIAL",
+   "judged": {
+    "delivery": "NOT TESTED",
+    "interval": "NOT TESTED",
+    "latency": "NOT TESTED",
+    "lock": "NOT TESTED",
+    "reconnect": "NOT TESTED",
+    "orphans": "PASS",
+    "shutdown": "PASS",
+    "worker-growth": "PASS",
+    "stalls": "PASS",
+    "long-growth": "NOT TESTED",
+    "m3-memory": "NOT TESTED",
+    "h265": "NOT TESTED",
+    "mjpeg": "NOT TESTED",
+    "hw-h264": "NOT TESTED",
+    "hw-h265": "NOT TESTED",
+    "uninterrupted": "NOT TESTED"
+   },
+   "effective": [
+    {
+     "i": 0,
+     "exclude": []
+    }
+   ],
+   "sessionStatus": "completed",
+   "zips": [
+    "<kit>\\results\\SentriFace-Live-results-2026-12-28T06-17-05-hour.zip"
+   ],
+   "result": "PARTIAL",
+   "finishedAt": "2026-12-28T06:17:06.352Z"
+  },
+  {
+   "id": "gate",
+   "kind": "gate",
+   "label": "Safety review before the 24-hour test",
+   "estimateS": 5,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:17:06.352Z",
+   "result": "PASS",
+   "detail": [
+    "the earlier stages show no reason not to continue"
+   ],
+   "finishedAt": "2026-12-28T06:17:06.353Z"
+  },
+  {
+   "id": "day",
+   "kind": "profile",
+   "profile": "day",
+   "label": "24-hour endurance",
+   "needsGate": true,
+   "estimateS": 86700,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:17:06.354Z",
+   "attempts": 1,
+   "sessions": [
+    "<kit>\\results\\2026-12-28T06-17-06-day"
+   ],
+   "cancelReason": null,
+   "systemEvents": [],
+   "verdict": "PARTIAL",
+   "judged": {
+    "delivery": "NOT TESTED",
+    "interval": "NOT TESTED",
+    "latency": "NOT TESTED",
+    "lock": "NOT TESTED",
+    "reconnect": "NOT TESTED",
+    "orphans": "PASS",
+    "shutdown": "PASS",
+    "worker-growth": "PASS",
+    "stalls": "PASS",
+    "long-growth": "PASS",
+    "m3-memory": "NOT TESTED",
+    "h265": "NOT TESTED",
+    "mjpeg": "NOT TESTED",
+    "hw-h264": "NOT TESTED",
+    "hw-h265": "NOT TESTED",
+    "uninterrupted": "NOT TESTED"
+   },
+   "effective": [
+    {
+     "i": 0,
+     "exclude": []
+    }
+   ],
+   "sessionStatus": "completed",
+   "zips": [
+    "<kit>\\results\\SentriFace-Live-results-2026-12-28T06-17-06-day.zip"
+   ],
+   "result": "PARTIAL",
+   "finishedAt": "2026-12-28T06:17:07.379Z"
+  },
+  {
+   "id": "final",
+   "kind": "final",
+   "label": "Clean-up, consolidated report and verification",
+   "estimateS": 60,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:17:07.380Z",
+   "result": "PASS",
+   "finishedAt": "2026-12-28T06:17:07.918Z",
+   "detail": [
+    "93 checksums verified"
+   ]
+  }
+ ],
+ "estimateS": 93315,
+ "estimatedFinish": "2026-12-28T06:18:07.380Z",
+ "updatedAt": "2026-12-28T06:17:07.919Z",
+ "computer": {
+  "platform": "win32",
+  "arch": "x64",
+  "osRelease": "10.0.26100",
+  "cpuModel": "Intel(R) Xeon(R) 6973P-C",
+  "cores": 4,
+  "memGiB": 16,
+  "diskFreeGiB": 218.2,
+  "node": "24.24.0",
+  "onBattery": null,
+  "gpu": null
+ },
+ "hourTreeGrowthMiBPerHour": 0,
+ "verdict": "FAIL",
+ "zip": "<kit>\\results\\SentriFace-Live-Windows-Complete-2026-12-28T06-17-00.zip",
+ "verification": {
+  "ok": true,
+  "files": 94,
+  "checked": 93,
+  "zipChecksum": "matches",
+  "problems": []
+ },
+ "finishedAt": "2026-12-28T06:17:07.919Z"
+}

@@ -1,0 +1,68 @@
+Mac Essential: 6 stages, about 10 min left; estimated finish 12/28/2026, 7:00:31 AM.
+Reusing earlier verified results: quick (PARTIAL).
+
+=== Stage 1 of 6: Environment and compatibility check ===
+    about 1 min for this stage; about 10 min left in total (estimated finish 12/28/2026, 7:00:31 AM)
+Stage 1 of 6: Environment and compatibility check (about 1 min; about 10 min left in total)
+Environment and compatibility check: PASS
+
+=== Stage 2 of 6: Integrity and dependency verification ===
+    about 1 min for this stage; about 9 min left in total (estimated finish 12/28/2026, 6:59:32 AM)
+Stage 2 of 6: Integrity and dependency verification (about 1 min; about 9 min left in total)
+Integrity and dependency verification: PASS
+
+=== Stage 3 of 6: Quick regression check (playback, lock, recovery, shutdown) ===
+    about 2 min for this stage; about 9 min left in total (estimated finish 12/28/2026, 6:59:02 AM)
+Stage 3 of 6: Quick regression check (playback, lock, recovery, shutdown) (about 2 min; about 9 min left in total)
+Checking this computer…
+
+[1/1] Playback, lock and recovery (about 2 min)
+  · quick-1x720p25
+  · quick-2x720p25
+  · quick-4x720p25
+  · quick-1x1080p25
+  · quick-4x1080p25
+  · quick-recovery
+
+Finished. Verdict: PARTIAL
+Report: <kit>/results/2026-12-28T06-50-32-quick/export/report.html
+Results ZIP: <kit>/results/SentriFace-Live-results-2026-12-28T06-50-32-quick.zip
+Quick regression check (playback, lock, recovery, shutdown): PARTIAL
+
+=== Stage 4 of 6: Hardware-only decoding with the macOS decoder observation ===
+    about 2 min for this stage; about 7 min left in total (estimated finish 12/28/2026, 6:59:12 AM)
+Stage 4 of 6: Hardware-only decoding with the macOS decoder observation (about 2 min; about 7 min left in total)
+Checking this computer…
+
+[1/1] Hardware-preferred decoding (about 2 min)
+  · hw-1x1080p25-h264
+  · hw-4x1080p25-h264
+  · hw-1x720p25-h265
+
+Finished. Verdict: FAIL
+Report: <kit>/results/2026-12-28T06-52-42-full/export/report.html
+Results ZIP: <kit>/results/SentriFace-Live-results-2026-12-28T06-52-42-full.zip
+Hardware-only decoding with the macOS decoder observation: FAIL
+
+=== Stage 5 of 6: Eight-minute controlled check with whole-computer load recorded (not an endurance test) ===
+    about 4 min for this stage; about 5 min left in total (estimated finish 12/28/2026, 6:58:34 AM)
+Stage 5 of 6: Eight-minute controlled check with whole-computer load recorded (not an endurance test) (about 4 min; about 5 min left in total)
+Checking this computer…
+
+[1/1] Four 1080p cameras for 8 minutes (about 4 min)
+  · minute 1 of 2
+  · minute 2 of 2
+
+Finished. Verdict: PARTIAL
+Report: <kit>/results/2026-12-28T06-54-04-soak/export/report.html
+Results ZIP: <kit>/results/SentriFace-Live-results-2026-12-28T06-54-04-soak.zip
+Eight-minute controlled check with whole-computer load recorded (not an endurance test): PARTIAL
+
+=== Stage 6 of 6: Clean-up, consolidated report and verification ===
+    about 1 min for this stage; about 1 min left in total (estimated finish 12/28/2026, 6:56:44 AM)
+Stage 6 of 6: Clean-up, consolidated report and verification (about 1 min; about 1 min left in total)
+Clean-up, consolidated report and verification: PASS
+
+==== Finished. Verdict: REHEARSAL
+Results ZIP to share: <kit>/results/SentriFace-Live-Mac-Essential-2026-12-28T06-50-31.zip
+Verified: yes

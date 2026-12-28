@@ -1,0 +1,14 @@
+OK    Operating system: Windows x64, version 10.0.26100
+OK    Memory: 16.0 GB installed, 12.4 GB free now
+OK    Free storage: 218.2 GB free in this folder's drive
+OK    Processor: Intel(R) Xeon(R) 6973P-C, 4 cores
+OK    Node.js runtime: version 24.24.0
+OK    Electron runtime: installed in this folder
+OK    Camera worker: prebuilt camera worker from the kit, checksums verified
+OK    Memory probe: present
+OK    Application interface: built
+OK    Synthetic camera laboratory: FFmpeg and MediaMTX present (test-only, checksum-verified)
+OK    Other test running: none
+NOTE  Graphics and video decoding: Chromium video decoding: disabled_software; WebGL: unavailable_software
+      Video will be decoded in software, which limits how many 1080p cameras play smoothly.
+OK    Advertised decoders (not proof of use): H.264: software only; H.265: not supported; H.265 Main 10: not supported

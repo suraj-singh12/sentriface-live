@@ -1,0 +1,1 @@
+stages: check=PASS, integrity=PASS, quick=FAIL, full=FAIL, hour=PARTIAL, gate=PASS, day=PARTIAL, final=PASS

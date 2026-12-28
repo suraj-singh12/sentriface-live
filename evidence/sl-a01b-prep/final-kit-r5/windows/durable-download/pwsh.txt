@@ -1,0 +1,8 @@
+
+    Directory: <runner-temp>\durable-pwsh
+
+[32;1mMode   [0m[32;1m              LastWriteTime[0m[32;1m         Length[0m[32;1m Name[0m
+[32;1m----   [0m [32;1m             -------------[0m [32;1m        ------[0m [32;1m----[0m
+-a---          12/28/2026  6:17 AM          34457 sentriface-icon-180.png
+-a---          12/28/2026  6:17 AM           5883 sentriface-icon-64.png
+

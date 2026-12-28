@@ -1,0 +1,15 @@
+2026-12-28T06:19:41.199Z Windows Complete: 8 stages, about 32 min left; estimated finish 12/28/2026, 6:51:26 AM.
+2026-12-28T06:19:41.202Z Stage 1 of 8: Environment and compatibility check (about 1 min; about 32 min left in total)
+2026-12-28T06:19:41.605Z Environment and compatibility check: PASS
+2026-12-28T06:19:41.606Z Stage 2 of 8: Integrity and dependency verification (about 1 min; about 31 min left in total)
+2026-12-28T06:19:41.610Z Integrity and dependency verification: PASS
+2026-12-28T06:19:41.612Z Stage 3 of 8: Quick qualification (early safety check) (about 2 min; about 30 min left in total)
+2026-12-28T06:22:14.642Z Quick qualification (early safety check): FAIL
+2026-12-28T06:22:14.643Z Stage 4 of 8: Full performance matrix: renderers, H.264, H.265, MJPEG, hardware decoding, grid and full screen, substreams, faults and recovery (about 19 min; about 28 min left in total)
+2026-12-28T06:36:48.768Z Full performance matrix: renderers, H.264, H.265, MJPEG, hardware decoding, grid and full screen, substreams, faults and recovery: FAIL
+2026-12-28T06:36:48.769Z Stage 5 of 8: One-hour stability (about 4 min; about 9 min left in total)
+2026-12-28T06:39:32.776Z One-hour stability: PARTIAL
+2026-12-28T06:39:32.777Z Stage 6 of 8: Safety review before the 24-hour test (about 1 min; about 5 min left in total)
+2026-12-28T06:39:32.778Z Safety review before the 24-hour test: PASS
+2026-12-28T06:39:32.779Z Stage 7 of 8: 24-hour endurance (about 4 min; about 5 min left in total)
+2026-12-28T06:43:27.717Z 24-hour endurance: PARTIAL

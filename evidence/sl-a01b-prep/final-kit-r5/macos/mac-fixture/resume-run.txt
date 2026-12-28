@@ -1,0 +1,32 @@
+Continuing the Mac Essential run started 2026-12-28 06:56 UTC (it was interrupted).
+Mac Essential: 6 stages, about 10 min left; estimated finish 12/28/2026, 7:06:32 AM.
+Reusing earlier verified results: quick (PARTIAL), full (PARTIAL).
+
+=== Stage 5 of 6: Eight-minute controlled check with whole-computer load recorded (not an endurance test) ===
+    about 10 min for this stage; about 10 min left in total (estimated finish 12/28/2026, 7:06:32 AM)
+Stage 5 of 6: Eight-minute controlled check with whole-computer load recorded (not an endurance test) (about 10 min; about 10 min left in total)
+Checking this computer…
+
+[1/1] Four 1080p cameras for 8 minutes (about 10 min)
+  · minute 1 of 8
+  · minute 2 of 8
+  · minute 3 of 8
+  · minute 4 of 8
+  · minute 5 of 8
+  · minute 6 of 8
+  · minute 7 of 8
+  · minute 8 of 8
+
+Finished. Verdict: PARTIAL
+Report: <runner-temp>/mac-fixture-results/2026-12-28T06-56-32-soak/export/report.html
+Results ZIP: <runner-temp>/mac-fixture-results/SentriFace-Live-results-2026-12-28T06-56-32-soak.zip
+Eight-minute controlled check with whole-computer load recorded (not an endurance test): PARTIAL (interrupted, run again)
+
+=== Stage 6 of 6: Clean-up, consolidated report and verification ===
+    about 1 min for this stage; about 1 min left in total (estimated finish 12/28/2026, 6:57:03 AM)
+Stage 6 of 6: Clean-up, consolidated report and verification (about 1 min; about 1 min left in total)
+Clean-up, consolidated report and verification: PASS
+
+==== Finished. Verdict: PARTIAL
+Results ZIP to share: <runner-temp>/mac-fixture-results/SentriFace-Live-Mac-Essential-2026-12-28T06-56-25.zip
+Verified: yes

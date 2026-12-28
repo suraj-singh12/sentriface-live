@@ -1,0 +1,167 @@
+{
+ "kind": "sentriface-live-campaign",
+ "schema": 1,
+ "preset": "windows-complete",
+ "title": "Windows Complete",
+ "status": "stopped",
+ "rehearsal": false,
+ "revision": "80b5372d078857d501a2202c9a7b5de61197b821",
+ "startedAt": "2026-12-28T06:17:36.092Z",
+ "stages": [
+  {
+   "id": "check",
+   "kind": "check",
+   "label": "Environment and compatibility check",
+   "estimateS": 60,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:17:36.101Z",
+   "detail": [],
+   "result": "PASS",
+   "finishedAt": "2026-12-28T06:17:36.107Z"
+  },
+  {
+   "id": "integrity",
+   "kind": "integrity",
+   "label": "Integrity and dependency verification",
+   "estimateS": 30,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:17:36.107Z",
+   "detail": [
+    "kit revision 80b5372d078857d501a2202c9a7b5de61197b821",
+    "Electron 45.8.2",
+    "laboratory pins: ffmpeg, mediamtx"
+   ],
+   "result": "PASS",
+   "finishedAt": "2026-12-28T06:17:36.111Z"
+  },
+  {
+   "id": "quick",
+   "kind": "profile",
+   "profile": "quick",
+   "label": "Quick qualification (early safety check)",
+   "safety": true,
+   "estimateS": 330,
+   "status": "interrupted",
+   "startedAt": "2026-12-28T06:17:36.112Z",
+   "attempts": 1,
+   "sessions": [
+    "<kit>\\results\\2026-12-28T06-17-36-quick"
+   ],
+   "cancelReason": "storage low",
+   "systemEvents": [
+    "storage-low"
+   ],
+   "verdict": "PARTIAL",
+   "judged": {
+    "delivery": "PARTIAL",
+    "interval": "PARTIAL",
+    "latency": "PARTIAL",
+    "lock": "NOT TESTED",
+    "reconnect": "NOT TESTED",
+    "orphans": "NOT TESTED",
+    "shutdown": "NOT TESTED",
+    "worker-growth": "NOT TESTED",
+    "stalls": "NOT TESTED",
+    "long-growth": "NOT TESTED",
+    "m3-memory": "NOT TESTED",
+    "h265": "NOT TESTED",
+    "mjpeg": "NOT TESTED",
+    "hw-h264": "NOT TESTED",
+    "hw-h265": "NOT TESTED",
+    "uninterrupted": "NOT TESTED"
+   },
+   "effective": [
+    {
+     "i": 0,
+     "exclude": []
+    }
+   ],
+   "sessionStatus": "cancelled",
+   "zips": [
+    "<kit>\\results\\SentriFace-Live-results-2026-12-28T06-17-36-quick.zip"
+   ],
+   "result": "INTERRUPTED",
+   "finishedAt": "2026-12-28T06:17:36.779Z"
+  },
+  {
+   "id": "full",
+   "kind": "profile",
+   "profile": "full",
+   "webgl": true,
+   "label": "Full performance matrix: renderers, H.264, H.265, MJPEG, hardware decoding, grid and full screen, substreams, faults and recovery",
+   "estimateS": 2350,
+   "status": "not run",
+   "result": "NOT TESTED",
+   "note": "not run: free storage too low"
+  },
+  {
+   "id": "hour",
+   "kind": "profile",
+   "profile": "hour",
+   "label": "One-hour stability",
+   "estimateS": 3780,
+   "status": "not run",
+   "result": "NOT TESTED",
+   "note": "not run: free storage too low"
+  },
+  {
+   "id": "gate",
+   "kind": "gate",
+   "label": "Safety review before the 24-hour test",
+   "estimateS": 5,
+   "status": "not run",
+   "result": "NOT TESTED",
+   "note": "not run: free storage too low"
+  },
+  {
+   "id": "day",
+   "kind": "profile",
+   "profile": "day",
+   "label": "24-hour endurance",
+   "needsGate": true,
+   "estimateS": 86700,
+   "status": "not run",
+   "result": "NOT TESTED",
+   "note": "not run: free storage too low"
+  },
+  {
+   "id": "final",
+   "kind": "final",
+   "label": "Clean-up, consolidated report and verification",
+   "estimateS": 60,
+   "status": "completed",
+   "startedAt": "2026-12-28T06:17:36.780Z",
+   "result": "PASS",
+   "finishedAt": "2026-12-28T06:17:37.189Z",
+   "detail": [
+    "14 checksums verified"
+   ]
+  }
+ ],
+ "estimateS": 93315,
+ "estimatedFinish": "2026-12-28T06:18:36.780Z",
+ "updatedAt": "2026-12-28T06:17:37.189Z",
+ "computer": {
+  "platform": "win32",
+  "arch": "x64",
+  "osRelease": "10.0.26100",
+  "cpuModel": "Intel(R) Xeon(R) 6973P-C",
+  "cores": 4,
+  "memGiB": 16,
+  "diskFreeGiB": 218.2,
+  "node": "24.24.0",
+  "onBattery": null,
+  "gpu": null
+ },
+ "stopRequested": "free storage too low",
+ "verdict": "PARTIAL",
+ "zip": "<kit>\\results\\SentriFace-Live-Windows-Complete-2026-12-28T06-17-36.zip",
+ "verification": {
+  "ok": true,
+  "files": 15,
+  "checked": 14,
+  "zipChecksum": "matches",
+  "problems": []
+ },
+ "finishedAt": "2026-12-28T06:17:37.189Z"
+}

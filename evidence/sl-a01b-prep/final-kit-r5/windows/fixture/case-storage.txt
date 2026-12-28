@@ -1,0 +1,34 @@
+Windows Complete: 8 stages, about 25 h 55 min left; estimated finish 12/29/2026, 8:12:51 AM.
+
+=== Stage 1 of 8: Environment and compatibility check ===
+    about 1 min for this stage; about 25 h 55 min left in total (estimated finish 12/29/2026, 8:12:51 AM)
+Stage 1 of 8: Environment and compatibility check (about 1 min; about 25 h 55 min left in total)
+Environment and compatibility check: PASS
+
+=== Stage 2 of 8: Integrity and dependency verification ===
+    about 1 min for this stage; about 25 h 54 min left in total (estimated finish 12/29/2026, 8:11:51 AM)
+Stage 2 of 8: Integrity and dependency verification (about 1 min; about 25 h 54 min left in total)
+Integrity and dependency verification: PASS
+
+=== Stage 3 of 8: Quick qualification (early safety check) ===
+    about 6 min for this stage; about 25 h 54 min left in total (estimated finish 12/29/2026, 8:11:21 AM)
+Stage 3 of 8: Quick qualification (early safety check) (about 6 min; about 25 h 54 min left in total)
+Checking this computer…
+
+[1/1] Playback, lock and recovery (about 6 min)
+Free storage is down to 100 MB. Stopping safely so the results still fit.
+Stopping safely and keeping the results measured so far…
+
+Stopped (cancelled). Verdict: PARTIAL
+Report: <kit>\results\2026-12-28T06-17-36-quick\export\report.html
+Results ZIP: <kit>\results\SentriFace-Live-results-2026-12-28T06-17-36-quick.zip
+Quick qualification (early safety check): INTERRUPTED
+
+=== Stage 8 of 8: Clean-up, consolidated report and verification ===
+    about 1 min for this stage; about 1 min left in total (estimated finish 12/28/2026, 6:18:36 AM)
+Stage 8 of 8: Clean-up, consolidated report and verification (about 1 min; about 1 min left in total)
+Clean-up, consolidated report and verification: PASS
+
+==== Ended (stopped). Verdict: PARTIAL
+Results ZIP to share: <kit>\results\SentriFace-Live-Windows-Complete-2026-12-28T06-17-36.zip
+Verified: yes

@@ -1,0 +1,3 @@
+hw-1x1080p25-h264.json false null
+hw-1x720p25-h265.json true {"samples":10,"errors":0,"classes":{"RootDomainUserClient":10,"AppleVideoToolboxParavirtualizationUserClient":10,"AppleParavirtDeviceUserClient":20,"IOSurfaceRootUserClient":20},"decoderClasses":[],"otherDecoderProcesses":[]}
+hw-4x1080p25-h264.json false null

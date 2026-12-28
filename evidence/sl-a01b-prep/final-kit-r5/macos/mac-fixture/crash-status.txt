@@ -1,0 +1,5 @@
+SentriFace Live Mac Essential: running
+Stage 5 of 6: Eight-minute controlled check with whole-computer load recorded (not an endurance test)
+Started 2026-12-28T06:56:25.489Z; estimated finish 2026-12-28T07:06:26.087Z
+It is not running now (interrupted). Start it again to continue where it stopped.
+

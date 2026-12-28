@@ -1,0 +1,164 @@
+Windows Complete: 8 stages, about 25 h 55 min left; estimated finish 12/29/2026, 8:11:59 AM.
+
+=== Stage 1 of 8: Environment and compatibility check ===
+    about 1 min for this stage; about 25 h 55 min left in total (estimated finish 12/29/2026, 8:11:59 AM)
+Stage 1 of 8: Environment and compatibility check (about 1 min; about 25 h 55 min left in total)
+Environment and compatibility check: PASS
+
+=== Stage 2 of 8: Integrity and dependency verification ===
+    about 1 min for this stage; about 25 h 54 min left in total (estimated finish 12/29/2026, 8:10:59 AM)
+Stage 2 of 8: Integrity and dependency verification (about 1 min; about 25 h 54 min left in total)
+Integrity and dependency verification: PASS
+
+=== Stage 3 of 8: Quick qualification (early safety check) ===
+    about 6 min for this stage; about 25 h 54 min left in total (estimated finish 12/29/2026, 8:10:29 AM)
+Stage 3 of 8: Quick qualification (early safety check) (about 6 min; about 25 h 54 min left in total)
+Checking this computer…
+
+[1/1] Playback, lock and recovery (about 6 min)
+  · quick-1x720p25
+  · quick-2x720p25
+  · quick-4x720p25
+  · quick-1x1080p25
+  · quick-4x1080p25
+
+Finished. Verdict: PARTIAL
+Report: <kit>\results\2026-12-28T06-16-44-quick\export\report.html
+Results ZIP: <kit>\results\SentriFace-Live-results-2026-12-28T06-16-44-quick.zip
+Quick qualification (early safety check): PARTIAL
+
+=== Stage 4 of 8: Full performance matrix: renderers, H.264, H.265, MJPEG, hardware decoding, grid and full screen, substreams, faults and recovery ===
+    about 39 min for this stage; about 25 h 48 min left in total (estimated finish 12/29/2026, 8:04:59 AM)
+Stage 4 of 8: Full performance matrix: renderers, H.264, H.265, MJPEG, hardware decoding, grid and full screen, substreams, faults and recovery (about 39 min; about 25 h 48 min left in total)
+Checking this computer…
+
+[1/10] Camera matrix (1, 2 and 4 cameras, 720p and 1080p) (about 15 min)
+  · matrix-1x720p25-r1
+  · matrix-4x720p25-r1
+  · matrix-4x1080p25-r1
+  · matrix-2x720p25-r1
+  · matrix-1x1080p25-r1
+  · matrix-2x1080p25-r1
+  · matrix-1x720p30-r1
+  · matrix-4x720p15-r1
+  · matrix-2x1080p30-r1
+
+[2/10] H.265 Main and Main 10 (about 3 min)
+
+[3/10] MJPEG (about 1 min)
+  · mjpeg-1x720p25
+  · mjpeg-4x720p15
+
+[4/10] Hardware-preferred decoding (about 3 min)
+  · hw-1x1080p25-h264
+  · hw-4x1080p25-h264
+  · hw-1x720p25-h265
+
+[5/10] Faults, lock cycles and restarts (about 4 min)
+
+[6/10] Repeated and concurrent outages, camera removal, minimise (about 2 min)
+  · resilience-1x720p25
+
+[7/10] Frame pacing comparison (immediate and per-refresh painting) (about 3 min)
+  · pacing-1x720p25
+
+[8/10] Grid substream with full-screen main stream (about 3 min)
+  · substream-1x720p25
+
+[9/10] Four 1080p cameras from pre-encoded fixtures (light laboratory load) (about 2 min)
+  · capacity-1x720p25
+
+[10/10] WebGL painter comparison (optional) (about 4 min)
+  · renderer-2d-4x1080p25
+  · renderer-webgl-4x1080p25
+
+Finished. Verdict: PARTIAL
+Report: <kit>\results\2026-12-28T06-16-44-full\export\report.html
+Results ZIP: <kit>\results\SentriFace-Live-results-2026-12-28T06-16-44-full.zip
+Full performance matrix: renderers, H.264, H.265, MJPEG, hardware decoding, grid and full screen, substreams, faults and recovery: PARTIAL
+
+=== Stage 5 of 8: One-hour stability ===
+    about 1 h 3 min for this stage; about 25 h 9 min left in total (estimated finish 12/29/2026, 7:25:53 AM)
+Stage 5 of 8: One-hour stability (about 1 h 3 min; about 25 h 9 min left in total)
+Checking this computer…
+
+[1/1] Four 1080p cameras for 60 minutes (about 1 h 3 min)
+  · minute 1 of 60
+  · minute 2 of 60
+  · minute 3 of 60
+  · minute 4 of 60
+  · minute 5 of 60
+  · minute 6 of 60
+  · minute 7 of 60
+  · minute 8 of 60
+  · minute 9 of 60
+  · minute 10 of 60
+  · minute 11 of 60
+  · minute 12 of 60
+  · minute 13 of 60
+  · minute 14 of 60
+  · minute 15 of 60
+  · minute 16 of 60
+  · minute 17 of 60
+  · minute 18 of 60
+  · minute 19 of 60
+  · minute 20 of 60
+  · minute 21 of 60
+  · minute 22 of 60
+  · minute 23 of 60
+  · minute 24 of 60
+  · minute 25 of 60
+  · minute 26 of 60
+  · minute 27 of 60
+  · minute 28 of 60
+  · minute 29 of 60
+  · minute 30 of 60
+  · minute 31 of 60
+  · minute 32 of 60
+  · minute 33 of 60
+  · minute 34 of 60
+  · minute 35 of 60
+  · minute 36 of 60
+  · minute 37 of 60
+  · minute 38 of 60
+  · minute 39 of 60
+  · minute 40 of 60
+  · minute 41 of 60
+  · minute 42 of 60
+  · minute 43 of 60
+  · minute 44 of 60
+  · minute 45 of 60
+  · minute 46 of 60
+  · minute 47 of 60
+  · minute 48 of 60
+  · minute 49 of 60
+  · minute 50 of 60
+  · minute 51 of 60
+  · minute 52 of 60
+  · minute 53 of 60
+  · minute 54 of 60
+  · minute 55 of 60
+  · minute 56 of 60
+  · minute 57 of 60
+  · minute 58 of 60
+  · minute 59 of 60
+  · minute 60 of 60
+
+Finished. Verdict: PARTIAL
+Report: <kit>\results\2026-12-28T06-16-48-hour\export\report.html
+Results ZIP: <kit>\results\SentriFace-Live-results-2026-12-28T06-16-48-hour.zip
+One-hour stability: PARTIAL
+
+=== Stage 6 of 8: Safety review before the 24-hour test ===
+    about 1 min for this stage; about 24 h 6 min left in total (estimated finish 12/29/2026, 6:22:54 AM)
+Stage 6 of 8: Safety review before the 24-hour test (about 1 min; about 24 h 6 min left in total)
+Safety review before the 24-hour test: BLOCKED
+
+=== Stage 8 of 8: Clean-up, consolidated report and verification ===
+    about 1 min for this stage; about 1 min left in total (estimated finish 12/28/2026, 6:17:49 AM)
+Stage 8 of 8: Clean-up, consolidated report and verification (about 1 min; about 1 min left in total)
+Clean-up, consolidated report and verification: PASS
+
+==== Finished. Verdict: PARTIAL
+Results ZIP to share: <kit>\results\SentriFace-Live-Windows-Complete-2026-12-28T06-16-44.zip
+Verified: yes

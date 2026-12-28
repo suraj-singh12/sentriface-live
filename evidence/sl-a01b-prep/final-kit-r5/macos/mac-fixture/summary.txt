@@ -1,0 +1,9 @@
+complete: stages check=PASS,integrity=PASS,quick=PARTIAL,hardware=PARTIAL,soak=PARTIAL,final=PASS, verdict PARTIAL, ZIP verified
+stop: status stopped, soak INTERRUPTED, ZIP verified
+resume: resumes 1, quick attempts 1, soak sessions 2, ZIP verified
+damaged results ZIP rejected
+damaged camera worker refused by setup
+left over 0
+OK: 43 files, 42 checksums verified, ZIP checksum matches; campaign:mac-essential completed PARTIAL at 80b5372d078857d501a2202c9a7b5de61197b821
+OK: 44 files, 43 checksums verified, ZIP checksum matches; campaign:mac-essential stopped PARTIAL at 80b5372d078857d501a2202c9a7b5de61197b821
+OK: 55 files, 54 checksums verified, ZIP checksum matches; campaign:mac-essential completed PARTIAL at 80b5372d078857d501a2202c9a7b5de61197b821

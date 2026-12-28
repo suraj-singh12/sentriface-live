@@ -1,0 +1,1 @@
+Asked the running qualification to stop safely. It finishes its report and results ZIP first; check with --status.

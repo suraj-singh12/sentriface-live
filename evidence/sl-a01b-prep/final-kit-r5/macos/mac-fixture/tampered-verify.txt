@@ -1,0 +1,4 @@
+PROBLEM: 43 files, 41 checksums verified, ZIP checksum DOES NOT MATCH; campaign:mac-essential completed PARTIAL at 80b5372d078857d501a2202c9a7b5de61197b821
+  the ZIP does not match its .sha256 file
+  damaged entry SentriFace-Live-Mac-Essential-2026-12-28T06-56-17/dashboard.html
+  changed: dashboard.html
