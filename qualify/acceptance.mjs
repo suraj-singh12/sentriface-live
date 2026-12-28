@@ -110,6 +110,11 @@ export const EXPECTED_CONFIGS = {
   matrix: ["1x720p25", "4x720p25", "4x1080p25", "2x720p25", "1x1080p25", "2x1080p25", "1x720p30", "4x720p15", "2x1080p30"],
 };
 
+// The MJPEG step's scenarios (bench/run.mjs suiteMjpeg).
+const EXPECTED_MJPEG = ["mjpeg-1x720p25", "mjpeg-4x720p15"];
+// PASS becomes PARTIAL when something planned was not measured.
+const covered1 = (state, missing) => (missing && state === "PASS" ? "PARTIAL" : state);
+
 // Screen locks are reported only on macOS and Windows (Electron powerMonitor 'lock-screen').
 const LOCK_EVENTS = new Set(["darwin", "win32"]);
 
@@ -220,29 +225,42 @@ export function evaluate(records, { platform, arch, cpuModel = "", profile = "qu
     !isMac ? "Applies to the Apple M3 only." : four && four.memoryBasis !== "footprint" ? "Physical footprint was not available." : isMac && !isM3 ? `This Mac reports ${cpuModel}, not an M3.` : "Activity Monitor's Memory column, summed over every SentriFace Live process."));
 
   // Codecs.
-  const codecState = (rs) => {
-    if (!rs.length) return { state: "NOT TESTED", value: null };
+  // Each variant must either decode or show the guidance. A variant that did neither is a
+  // measured failure, and a planned variant without a record leaves the check incomplete:
+  // one decoded variant never passes the check for the other (readiness audit R2).
+  const codecState = (rs, expected) => {
+    if (!rs.length) return { state: expected.length ? "PARTIAL" : "NOT TESTED", value: expected.length ? "not measured" : null };
     const ok = rs.filter((r) => r.decoded && r.grid);
-    if (ok.length) {
-      const m = ok.map(recordMetrics);
-      const good = m.every((x) => x.deliveredRatio >= LIMITS.deliveredRatio);
-      return { state: good ? "PASS" : "PARTIAL", value: m.map((x) => `${x.name.replace(/^codec-/, "")}: ${x.deliveredFps} fps, p95 ${x.latencyP95} ms`).join("; ") };
-    }
-    const unsupported = rs.every((r) => r.state === "unsupported");
-    return { state: unsupported ? "UNSUPPORTED" : "FAIL", value: unsupported ? "This computer cannot decode it; the tile shows H.264 guidance" : rs.map((r) => `${r.name}: ${r.state} ${r.reason || ""}`).join("; ") };
+    const failed = rs.filter((r) => !(r.decoded && r.grid) && r.state !== "unsupported");
+    const missing = expected.filter((n) => !rs.some((r) => r.name === n));
+    const lines = [...ok.map(recordMetrics).map((x) => `${x.name.replace(/^codec-/, "")}: ${x.deliveredFps} fps, p95 ${x.latencyP95} ms`),
+      ...rs.filter((r) => !(r.decoded && r.grid)).map((r) => `${r.name.replace(/^codec-/, "")}: ${r.state === "unsupported" ? "not supported, H.264 guidance shown" : `${r.state || "no video"} ${r.reason || ""}`.trim()}`),
+      ...missing.map((n) => `${n.replace(/^codec-/, "")}: not measured`)];
+    if (failed.length) return { state: "FAIL", value: lines.join("; ") };
+    if (!ok.length && !missing.length) return { state: "UNSUPPORTED", value: "This computer cannot decode it; the tile shows H.264 guidance" };
+    const good = ok.map(recordMetrics).every((x) => x.deliveredRatio >= LIMITS.deliveredRatio);
+    return { state: missing.length || !good ? "PARTIAL" : "PASS", value: lines.join("; ") };
   };
-  const h265 = codecState(records.filter((r) => r.name?.startsWith("codec-h265") && r.engine === "retina"));
+  const codecsPlanned = (plannedSteps || []).includes("codecs");
+  const h265 = codecState(records.filter((r) => r.name?.startsWith("codec-h265") && r.engine === "retina"), codecsPlanned ? ["codec-h265-main-retina", "codec-h265-main10-retina"] : []);
   checks.push(check("h265", "H.265 Main and Main 10", h265.state, h265.value, "decodes, or clear guidance"));
-  const mj = records.filter((r) => r.name?.startsWith("mjpeg-") && r.grid).map(recordMetrics);
-  checks.push(check("mjpeg", "MJPEG (synthetic RFC 2435 fixture)", !by("mjpeg-").length ? "NOT TESTED" : !mj.length ? "FAIL" : stateFor(mj.map((m) => m.deliveredRatio), (v) => v >= LIMITS.deliveredRatio),
-    mj.map((m) => `${m.cams} × ${m.preset}: ${m.deliveredFps} fps, interval p95 ${m.intervalP95} ms`).join("; ") || null, "≥ 95% delivered"));
+  // A planned MJPEG scenario that never streamed is a measured failure, as for H.264 (audit L2).
+  const mjAll = by("mjpeg-");
+  const mj = mjAll.filter((r) => r.grid).map(recordMetrics);
+  const mjFailed = mjAll.filter((r) => !r.grid).length;
+  // A planned scenario without any record (the step stopped part-way) leaves the check incomplete.
+  const mjMissing = (plannedSteps || []).includes("mjpeg") ? EXPECTED_MJPEG.filter((n) => !mjAll.some((r) => r.name === n)) : [];
+  const mjState = !mjAll.length ? (mjMissing.length ? "PARTIAL" : "NOT TESTED") : mjFailed || !mj.length ? "FAIL" : covered1(stateFor(mj.map((m) => m.deliveredRatio), (v) => v >= LIMITS.deliveredRatio), mjMissing.length);
+  checks.push(check("mjpeg", "MJPEG (synthetic RFC 2435 fixture)", mjState,
+    [mj.map((m) => `${m.cams} × ${m.preset}: ${m.deliveredFps} fps, interval p95 ${m.intervalP95} ms`).join("; "), mjFailed ? `${mjFailed} scenario${mjFailed > 1 ? "s" : ""} never streamed` : "", mjMissing.length ? `not measured: ${mjMissing.map((n) => n.replace(/^mjpeg-/, "")).join(", ")}` : ""].filter(Boolean).join("; ") || null, "≥ 95% delivered"));
 
   // Hardware decoding evidence, per codec. Decoding under the hardware-only preference
   // is necessary but never sufficient: a PASS needs OS decoder telemetry showing
   // SentriFace Live's own GPU process using the Video Decode engine during that
   // codec's measurement window.
-  const hwH264 = hardwareCheck(records, "h264", telemetry, platform);
-  const hwH265 = hardwareCheck(records, "h265", telemetry, platform);
+  const hwPlanned = (plannedSteps || []).includes("hardware");
+  const hwH264 = hardwareCheck(records, "h264", telemetry, platform, hwPlanned);
+  const hwH265 = hardwareCheck(records, "h265", telemetry, platform, hwPlanned);
   checks.push(check("hw-h264", "Hardware H.264 decoding (decoder telemetry)", hwH264.state, hwH264.value, "decode-engine activity during the measurement", hwH264.detail));
   checks.push(check("hw-h265", "Hardware H.265 decoding (decoder telemetry)", hwH265.state, hwH265.value, "decode-engine activity during the measurement", hwH265.detail));
 
@@ -295,7 +313,20 @@ export function evaluate(records, { platform, arch, cpuModel = "", profile = "qu
 // Telemetry instance names look like "pid_1234_luid_..._engtype_VideoDecode".
 const instancePid = (name) => { const m = /pid_(\d+)_/i.exec(String(name || "")); return m ? Number(m[1]) : null; };
 
-export function hardwareCheck(records, codec, telemetry, platform = null) {
+// The hardware step's runs (bench/run.mjs suiteHardware).
+export const EXPECTED_HW = { h264: ["hw-1x1080p25-h264", "hw-4x1080p25-h264"], h265: ["hw-1x720p25-h265"] };
+
+export function hardwareCheck(records, codec, telemetry, platform = null, planned = false) {
+  const r0 = hardwareCheckRuns(records, codec, telemetry, platform);
+  // A planned hardware-only run without any record leaves the check incomplete (readiness R2b).
+  const missing = planned ? EXPECTED_HW[codec].filter((n) => !records.some((r) => r.name === n)) : [];
+  if (!missing.length) return r0;
+  const note = `Not measured: ${missing.join(", ")}.`;
+  if (r0.state === "PASS" || r0.state === "NOT TESTED") return { state: "PARTIAL", value: `inconclusive: ${missing.length} planned hardware-only run${missing.length > 1 ? "s" : ""} not measured`, detail: [r0.state === "PASS" ? r0.detail : "", note].filter(Boolean).join(" ") };
+  return { ...r0, detail: [r0.detail, note].filter(Boolean).join(" ") };
+}
+
+function hardwareCheckRuns(records, codec, telemetry, platform) {
   const name = codec === "h264" ? "H.264" : "H.265";
   const all = records.filter((r) => r.name?.startsWith("hw-") && (r.codec || "h264") === codec);
   if (!all.length) return { state: "NOT TESTED", value: null, detail: "The hardware-only decoding step was not part of this test." };
@@ -342,6 +373,12 @@ export function hardwareCheck(records, codec, telemetry, platform = null) {
   if (perRun.some((x) => !x.covered)) return { state: "PARTIAL", value: "inconclusive: telemetry did not cover the measurement", detail: `${preferOnly} Decoder telemetry has no samples for at least one ${name} measurement window.` };
   const peak = Math.max(...perRun.map((x) => x.peak));
   const systemWide = perRun.some((x) => x.systemWide);
+  // A hardware-only run of the same codec that did not stream is unexplained: the runs that
+  // decoded cannot pass the check for it (readiness follow-up R2b, same rule as the H.265 variants).
+  const notStreamed = rs.length - decoded.length;
+  if (perRun.every((x) => x.peak > 0) && notStreamed) {
+    return { state: "PARTIAL", value: `inconclusive: ${notStreamed} hardware-only ${name} run${notStreamed > 1 ? "s" : ""} did not stream`, detail: `The Video Decode engine was active during the ${decoded.length} run${decoded.length > 1 ? "s" : ""} that decoded, but ${notStreamed} of ${rs.length} hardware-only ${name} runs showed no video; the cause is in the run's log.` };
+  }
   if (perRun.every((x) => x.peak > 0)) {
     return { state: "PASS", value: `Video Decode engine active, peak ${peak}%`, detail: `During every hardware-only ${name} measurement the GPU Video Decode engine was busy${systemWide ? " (counters without process ids: system-wide)" : " in SentriFace Live's own processes"}.` };
   }

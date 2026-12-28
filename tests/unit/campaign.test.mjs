@@ -69,6 +69,151 @@ test("a stage that stops before measuring is retried once; a measured failure is
   assert.equal(stage(c, "hour").status, "completed", "independent stages still run after a measured failure");
 });
 
+test("a retried step never hides a measured failure in the same stage (readiness audit R1)", () => {
+  const results = tmp();
+  // In the full stage, codecs stops before measuring once and is retried alone; matrix measured a failure.
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: "codecs=fail-transient-once,matrix=fail-measured" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = state(results);
+  const full = stage(c, "full");
+  assert.equal(full.attempts, 2, "codecs was retried");
+  assert.match(r.stdout, /Retrying codecs once/);
+  assert.equal(full.result, "FAIL", "the stage keeps the matrix failure measured before the retry");
+  assert.equal(c.verdict, "FAIL");
+  // A clean retry keeps the first attempt's steps: the stage is judged on all planned steps.
+  const results2 = tmp();
+  const r2 = campaign(results2, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: "codecs=fail-transient-once" });
+  assert.equal(r2.status, 0, r2.stdout + r2.stderr);
+  const full2 = stage(state(results2), "full");
+  assert.equal(full2.attempts, 2);
+  assert.ok(full2.evaluatedSteps.includes("matrix") && full2.evaluatedSteps.includes("codecs"), full2.evaluatedSteps?.join(","));
+});
+
+test("the run's verdict follows the consolidated evaluation, not the per-profile partial verdicts (readiness audit R3)", async () => {
+  const { campaignVerdict } = await import("../../qualify/campaign.mjs");
+  const run = (results) => ({ stages: [...results.map((r, k) => ({ id: `s${k}`, kind: "profile", result: r })), { id: "final", kind: "final", result: "PASS" }] });
+  // Quick, full and one hour are PARTIAL alone by design (D-L30); together they can qualify.
+  assert.equal(campaignVerdict(run(["PASS", "PASS", "PARTIAL", "PARTIAL", "PARTIAL", "PASS", "PARTIAL"]), { verdict: "PASS" }), "PASS");
+  assert.equal(campaignVerdict(run(["PASS", "PASS", "PARTIAL", "PARTIAL", "PARTIAL", "PASS", "PARTIAL"]), { verdict: "PARTIAL" }), "PARTIAL");
+  assert.equal(campaignVerdict(run(["PASS", "PASS", "PARTIAL", "INTERRUPTED"]), { verdict: "PASS" }), "PARTIAL", "an interrupted stage");
+  assert.equal(campaignVerdict(run(["PASS", "PASS", "PARTIAL", "NOT TESTED"]), { verdict: "PASS" }), "PARTIAL", "a stage that did not run");
+  assert.equal(campaignVerdict(run(["PASS", "BLOCKED", "PARTIAL"]), { verdict: "PASS" }), "PARTIAL", "a blocked stage");
+  assert.equal(campaignVerdict(run(["PASS", "PASS", "FAIL"]), { verdict: "PASS" }), "FAIL");
+  assert.equal(campaignVerdict(run(["PASS", "PASS", "PARTIAL"]), { verdict: "FAIL" }), "FAIL");
+  assert.equal(campaignVerdict({ ...run(["PASS"]), rehearsal: true }, { verdict: "PASS" }), "REHEARSAL");
+  // The consolidated evaluation judges a retried step on its retry: the first attempt's error
+  // record no longer leaves shutdown and orphans incomplete.
+  const results = tmp();
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: "codecs=fail-transient-once" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const d = fs.readdirSync(results).find((x) => x.includes("-campaign-"));
+  const res = JSON.parse(fs.readFileSync(path.join(results, d, "export", "results.json"), "utf8"));
+  const combined = Object.fromEntries(res.evaluation.combined.checks.map((x) => [x.id, x.state]));
+  assert.equal(combined.orphans, "PASS");
+  assert.equal(combined.shutdown, "PASS");
+  assert.equal(combined.h265, "PASS");
+  assert.equal(res.stages.find((s) => s.id === "full").sessions.length, 2, "both attempts stay in the ZIP");
+});
+
+test("fully successful synthetic evidence reaches PASS; every other outcome keeps its state (readiness acceptance)", () => {
+  const results = tmp();
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_TELEMETRY: "1" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = state(results);
+  const d = fs.readdirSync(results).find((x) => x.includes("-campaign-"));
+  const res = JSON.parse(fs.readFileSync(path.join(results, d, "export", "results.json"), "utf8"));
+  const combined = res.evaluation.combined;
+  // Screen locks are reported on Windows and macOS only; elsewhere that one check stays NOT TESTED.
+  const locks = ["win32", "darwin"].includes(process.platform);
+  assert.deepEqual(combined.incomplete.map((x) => x.id), locks ? [] : ["uninterrupted"], JSON.stringify(combined.incomplete));
+  assert.equal(combined.verdict, locks ? "PASS" : "PARTIAL");
+  assert.equal(c.verdict, locks ? "PASS" : "PARTIAL", "the run's verdict follows the combined evaluation");
+  for (const id of ["delivery", "interval", "latency", "lock", "reconnect", "orphans", "shutdown", "worker-growth", "stalls", "long-growth", "h265", "mjpeg", "hw-h264", "hw-h265"]) {
+    assert.equal(combined.checks.find((x) => x.id === id).state, "PASS", id);
+  }
+  assert.equal(combined.checks.find((x) => x.id === "m3-memory").state, "NOT TESTED", "not an M3: untested, not passed");
+});
+
+test("packaged R2 cases: a Main 10 failure or an MJPEG scenario that never streamed fails the run", () => {
+  for (const [mode, id] of [["codecs=main10-error", "h265"], ["mjpeg=no-stream", "mjpeg"]]) {
+    const results = tmp();
+    const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: mode, SFL_FAKE_TELEMETRY: "1" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const c = state(results);
+    assert.equal(stage(c, "full").result, "FAIL", mode);
+    assert.equal(c.verdict, "FAIL", mode);
+    const d = fs.readdirSync(results).find((x) => x.includes("-campaign-"));
+    const res = JSON.parse(fs.readFileSync(path.join(results, d, "export", "results.json"), "utf8"));
+    assert.equal(res.evaluation.combined.checks.find((x) => x.id === id).state, "FAIL", mode);
+    assert.equal(stage(c, "day").status, "completed", "independent stages still run");
+  }
+});
+
+test("after a retry the endurance gate still sees a crash measured in the first attempt (readiness R1b)", () => {
+  const results = tmp();
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: "codecs=fail-transient-once,matrix=orphan", SFL_FAKE_TELEMETRY: "1" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = state(results);
+  assert.equal(stage(c, "full").attempts, 2);
+  assert.equal(stage(c, "full").result, "FAIL");
+  assert.equal(stage(c, "gate").result, "BLOCKED");
+  assert.match(stage(c, "gate").detail.join(" "), /left processes behind in the full stage/);
+  assert.equal(stage(c, "day").status, "not run");
+  assert.equal(c.verdict, "FAIL");
+});
+
+test("a first attempt stopped by low storage is never retried or passed (readiness R1b)", () => {
+  const results = tmp();
+  const r = spawnSync(process.execPath, [path.join(ROOT, "tests", "fixtures", "cancel-then-retry.mjs"), results], { cwd: ROOT, encoding: "utf8", timeout: 600_000 });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const o = JSON.parse(r.stdout.trim().split("\n").at(-1));
+  assert.deepEqual(o.first, { status: "cancelled", cancelReason: "storage low" }, "the storage guard cancelled the first attempt");
+  assert.equal(o.full.result, "INTERRUPTED");
+  assert.equal(o.full.attempts, 1, "no retry after a cancellation");
+  assert.equal(o.stopRequested, "free storage too low");
+  assert.equal(o.status, "stopped");
+  assert.deepEqual(o.later, ["not run", "not run"]);
+  assert.notEqual(o.verdict, "PASS");
+  assert.ok(o.verified);
+});
+
+test("a stage interrupted twice is judged on its last attempt only; superseded attempts stay in the ZIP (readiness R3b)", async () => {
+  const results = tmp();
+  const e = env(results, { SFL_FAKE_BENCH: "matrix=fail-measured-once,codecs=hang-twice", SFL_FAKE_TELEMETRY: "1" });
+  for (let k = 1; k <= 2; k++) {
+    const child = spawn(process.execPath, [ENGINE, "campaign", "--preset", "windows-complete", "--yes"], { cwd: ROOT, env: e, stdio: ["ignore", "pipe", "pipe"] });
+    const f = path.join(results, "counter.codecs");
+    for (let i = 0; i < 600 && !(fs.existsSync(f) && Number(fs.readFileSync(f, "utf8")) >= k); i++) await new Promise((res) => setTimeout(res, 100));
+    await new Promise((res) => setTimeout(res, 800));
+    child.kill("SIGKILL");
+    await new Promise((res) => child.on("exit", res));
+    await new Promise((res) => setTimeout(res, 1500));
+  }
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: "matrix=fail-measured-once,codecs=hang-twice", SFL_FAKE_TELEMETRY: "1" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = state(results);
+  const full = stage(c, "full");
+  assert.equal(full.result, "INTERRUPTED");
+  assert.equal(full.sessions.length, 2);
+  assert.deepEqual(full.effective, [{ i: 1, exclude: [] }]);
+  const d = fs.readdirSync(results).find((x) => x.includes("-campaign-"));
+  const res = JSON.parse(fs.readFileSync(path.join(results, d, "export", "results.json"), "utf8"));
+  assert.notEqual(res.evaluation.combined.checks.find((x) => x.id === "delivery").state, "FAIL", "the superseded attempt's failure is not judged");
+  assert.equal(c.verdict, "PARTIAL");
+  const { readZip } = await import("../../qualify/zip.mjs");
+  const names = readZip(fs.readFileSync(c.zip)).map((x) => x.name.split("/").slice(1).join("/"));
+  assert.ok(names.includes("stages/full-1/results.json") && names.includes("stages/full-2/results.json"), "both attempts are in the ZIP");
+});
+
+test("the full stage records both H.265 variants through the fixture bench", () => {
+  const results = tmp();
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const full = stage(state(results), "full");
+  const res = JSON.parse(fs.readFileSync(path.join(full.sessions.at(-1), "export", "results.json"), "utf8"));
+  assert.equal(res.evaluation.checks.find((c) => c.id === "h265").state, "PASS");
+});
+
 test("the 24-hour stage runs only when the earlier stages show it is reasonable", () => {
   const results = tmp();
   const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: "stability=interrupt" });
