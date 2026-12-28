@@ -456,3 +456,22 @@ test("L2 equivalents: missing configurations, failed streams, missing tiles and 
   const noMem = { ...partial, diagnostics: { minutesWithoutVideo: 0, stallsOver2s: 0 }, workerGrowth: null };
   assert.equal(get(evaluate([noMem], { platform: "win32", arch: "x64" }), "worker-growth").state, "NOT TESTED", "missing figures are not an interruption");
 });
+
+test("H.265 and MJPEG: one good result never passes a variant that failed or was not measured (readiness audit R2)", () => {
+  const grid = { tiles: { cam1: { deliveredFps: 25, deliveredRatio: 1, latencyP95: 60, intervalP95: 45 } } };
+  const main = { name: "codec-h265-main-retina", engine: "retina", environment: {}, decoded: true, grid, state: "playing" };
+  const main10Err = { name: "codec-h265-main10-retina", engine: "retina", environment: {}, decoded: false, grid: null, state: "error", reason: "decode_error" };
+  const main10Unsup = { ...main10Err, state: "unsupported", reason: "decoder_unsupported" };
+  const h = (recs, opts) => evaluate(recs, opts).checks.find((c) => c.id === "h265");
+  assert.equal(h([main, main10Err]).state, "FAIL", "Main decoded, Main 10 failed without guidance");
+  assert.match(h([main, main10Err]).value, /main10-retina: error decode_error/);
+  assert.equal(h([main, main10Unsup]).state, "PASS", "each variant decodes or shows guidance");
+  assert.equal(h([main], { plannedSteps: ["codecs"] }).state, "PARTIAL", "a planned variant without a record");
+  assert.equal(h([], { plannedSteps: ["codecs"] }).state, "PARTIAL", "the planned step produced no codec record");
+  assert.equal(h([main10Unsup, { ...main10Unsup, name: "codec-h265-main-retina" }], { plannedSteps: ["codecs"] }).state, "UNSUPPORTED");
+  const mj = (name, withGrid) => ({ name, environment: {}, cams: 1, preset: "720p25", codec: "mjpeg", grid: withGrid ? grid : null, ok: withGrid });
+  const m = (recs, opts) => evaluate(recs, opts).checks.find((c) => c.id === "mjpeg").state;
+  assert.equal(m([mj("mjpeg-1x720p25", true), mj("mjpeg-4x720p15", false)]), "FAIL", "a scenario that never streamed");
+  assert.equal(m([mj("mjpeg-1x720p25", true)]), "PASS");
+  assert.equal(m([], { plannedSteps: ["mjpeg"] }), "PARTIAL");
+});

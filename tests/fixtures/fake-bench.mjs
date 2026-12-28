@@ -47,6 +47,9 @@ if (suite === "quick") {
   save("quick-recovery", { ok: true, lock: { lockToHiddenMs: 35, canvasesWhileLocked: 0 }, interrupt5s: { recoveryAfterSourceMs: 2500 }, workerKill: { recoveryMs: 1800 }, end });
 } else if (suite === "matrix") {
   for (const [n, p] of [[1, "720p25"], [4, "720p25"], [4, "1080p25"], [2, "720p25"], [1, "1080p25"], [2, "1080p25"], [1, "720p30"], [4, "720p15"], [2, "1080p30"]]) scenario(`matrix-${n}x${p}-r1`, n, p, { timing: { lockToHiddenMs: 30, canvasesWhileLocked: 0 } });
+} else if (suite === "codecs") {
+  // The bench's codec records: Main and Main 10 through both engines.
+  for (const p of ["main", "main10"]) for (const e of ["retina", "ffmpeg"]) save(`codec-h265-${p}-${e}`, { ok: true, codec: "h265", profile: p, engine: e, decoded: true, grid: grid(1), state: "playing", end });
 } else if (suite === "hardware") {
   for (const c of ["h264", "h265"]) scenario(`hw-1x1080p25-${c}`, 1, "1080p25", { codec: c, diagnostics: { decoderPreference: "prefer-hardware" } });
 } else if (suite === "faults") {

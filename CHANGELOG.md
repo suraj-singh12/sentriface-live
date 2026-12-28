@@ -2,6 +2,16 @@
 
 Unreleased engineering history. There are no releases.
 
+## SL-A01b · readiness audit · 28 December 2026
+
+### Fixed (qualification tool only; D-L48)
+- A retried step in a multi-step stage replaced the stage's verdict, so a failure measured before the retry could be reported as PARTIAL (R1).
+- H.265 passed when Main decoded although Main 10 failed without guidance; MJPEG passed when one scenario never streamed (R2).
+- The unattended run could never report PASS, even when every measurement met its target, because it required each stage to pass alone (R3).
+
+### Not changed
+- The delivered Windows Complete kit at `daf4ed0` (see the tracker for why it is kept).
+
 ## SL-A01b · final pre-physical pass · 27 December 2026
 
 ### Fixed

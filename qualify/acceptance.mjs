@@ -220,22 +220,31 @@ export function evaluate(records, { platform, arch, cpuModel = "", profile = "qu
     !isMac ? "Applies to the Apple M3 only." : four && four.memoryBasis !== "footprint" ? "Physical footprint was not available." : isMac && !isM3 ? `This Mac reports ${cpuModel}, not an M3.` : "Activity Monitor's Memory column, summed over every SentriFace Live process."));
 
   // Codecs.
-  const codecState = (rs) => {
-    if (!rs.length) return { state: "NOT TESTED", value: null };
+  // Each variant must either decode or show the guidance. A variant that did neither is a
+  // measured failure, and a planned variant without a record leaves the check incomplete:
+  // one decoded variant never passes the check for the other (readiness audit R2).
+  const codecState = (rs, expected) => {
+    if (!rs.length) return { state: expected.length ? "PARTIAL" : "NOT TESTED", value: expected.length ? "not measured" : null };
     const ok = rs.filter((r) => r.decoded && r.grid);
-    if (ok.length) {
-      const m = ok.map(recordMetrics);
-      const good = m.every((x) => x.deliveredRatio >= LIMITS.deliveredRatio);
-      return { state: good ? "PASS" : "PARTIAL", value: m.map((x) => `${x.name.replace(/^codec-/, "")}: ${x.deliveredFps} fps, p95 ${x.latencyP95} ms`).join("; ") };
-    }
-    const unsupported = rs.every((r) => r.state === "unsupported");
-    return { state: unsupported ? "UNSUPPORTED" : "FAIL", value: unsupported ? "This computer cannot decode it; the tile shows H.264 guidance" : rs.map((r) => `${r.name}: ${r.state} ${r.reason || ""}`).join("; ") };
+    const failed = rs.filter((r) => !(r.decoded && r.grid) && r.state !== "unsupported");
+    const missing = expected.filter((n) => !rs.some((r) => r.name === n));
+    const lines = [...ok.map(recordMetrics).map((x) => `${x.name.replace(/^codec-/, "")}: ${x.deliveredFps} fps, p95 ${x.latencyP95} ms`),
+      ...rs.filter((r) => !(r.decoded && r.grid)).map((r) => `${r.name.replace(/^codec-/, "")}: ${r.state === "unsupported" ? "not supported, H.264 guidance shown" : `${r.state || "no video"} ${r.reason || ""}`.trim()}`),
+      ...missing.map((n) => `${n.replace(/^codec-/, "")}: not measured`)];
+    if (failed.length) return { state: "FAIL", value: lines.join("; ") };
+    if (!ok.length && !missing.length) return { state: "UNSUPPORTED", value: "This computer cannot decode it; the tile shows H.264 guidance" };
+    const good = ok.map(recordMetrics).every((x) => x.deliveredRatio >= LIMITS.deliveredRatio);
+    return { state: missing.length || !good ? "PARTIAL" : "PASS", value: lines.join("; ") };
   };
-  const h265 = codecState(records.filter((r) => r.name?.startsWith("codec-h265") && r.engine === "retina"));
+  const codecsPlanned = (plannedSteps || []).includes("codecs");
+  const h265 = codecState(records.filter((r) => r.name?.startsWith("codec-h265") && r.engine === "retina"), codecsPlanned ? ["codec-h265-main-retina", "codec-h265-main10-retina"] : []);
   checks.push(check("h265", "H.265 Main and Main 10", h265.state, h265.value, "decodes, or clear guidance"));
-  const mj = records.filter((r) => r.name?.startsWith("mjpeg-") && r.grid).map(recordMetrics);
-  checks.push(check("mjpeg", "MJPEG (synthetic RFC 2435 fixture)", !by("mjpeg-").length ? "NOT TESTED" : !mj.length ? "FAIL" : stateFor(mj.map((m) => m.deliveredRatio), (v) => v >= LIMITS.deliveredRatio),
-    mj.map((m) => `${m.cams} × ${m.preset}: ${m.deliveredFps} fps, interval p95 ${m.intervalP95} ms`).join("; ") || null, "≥ 95% delivered"));
+  // A planned MJPEG scenario that never streamed is a measured failure, as for H.264 (audit L2).
+  const mjAll = by("mjpeg-");
+  const mj = mjAll.filter((r) => r.grid).map(recordMetrics);
+  const mjFailed = mjAll.filter((r) => !r.grid).length;
+  checks.push(check("mjpeg", "MJPEG (synthetic RFC 2435 fixture)", !mjAll.length ? ((plannedSteps || []).includes("mjpeg") ? "PARTIAL" : "NOT TESTED") : mjFailed || !mj.length ? "FAIL" : stateFor(mj.map((m) => m.deliveredRatio), (v) => v >= LIMITS.deliveredRatio),
+    [mj.map((m) => `${m.cams} × ${m.preset}: ${m.deliveredFps} fps, interval p95 ${m.intervalP95} ms`).join("; "), mjFailed ? `${mjFailed} scenario${mjFailed > 1 ? "s" : ""} never streamed` : ""].filter(Boolean).join("; ") || null, "≥ 95% delivered"));
 
   // Hardware decoding evidence, per codec. Decoding under the hardware-only preference
   // is necessary but never sufficient: a PASS needs OS decoder telemetry showing

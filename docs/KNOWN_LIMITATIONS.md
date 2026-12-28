@@ -2,6 +2,19 @@
 
 [Project state](PROJECT_STATE.md) · [Performance](PERFORMANCE.md) · [Experiments](EXPERIMENTS.md)
 
+## Readiness audit before physical acceptance · 28 December 2026
+
+| Item | Finding | Disposition |
+|---|---|---|
+| R1 · retried steps | A retry of one step replaced the whole stage's verdict | **Fixed** (D-L48), fixture test |
+| R2 · H.265 variants, MJPEG | One decoded variant passed the H.265 check; an MJPEG scenario that never streamed was ignored | **Fixed** (D-L48), acceptance tests |
+| R3 · run verdict | The unattended run's verdict could only be PARTIAL or FAIL | **Fixed** (D-L48). Stage and combined results were always in the ZIP, so a run made with the `daf4ed0` kit can be re-judged from its records |
+| Kit at `daf4ed0` | Contains R1 to R3 | Kept as delivered: with R3 its headline verdict can never read PASS, so none of them can turn a failure into a headline PASS (R1 can show PARTIAL instead of FAIL; R2 can show the H.265 or MJPEG row as PASS). The reviewer applies D-L48 by hand to the returned ZIP: stage results, the combined checks and the per-variant codec records are all in it ([SOP](SOP.md#owner-qualification-results)) |
+| Sleep detection | Based on wall-clock gaps between one-minute samples: a large forward clock correction would read as sleep | Conservative (a false BLOCKED, never a false pass); not changed |
+| Step logs over 24 hours | Each step log keeps its current part and one earlier 20 MiB part | Measurements are in the records, not the logs; not changed |
+| Windows Update restarts | A forced restart interrupts the run; the agent's one command resumes it | Owner may pause updates for the run; the kit never changes the setting |
+| Machine-level PowerShell policy | `-ExecutionPolicy Bypass` cannot override a Group Policy setting | Not reproduced: hosted runners passed through Windows PowerShell 5.1; on the owner's PC the 9793bd8 Quick was set up through PowerShell 7 after a 5.1 attempt without `-ExecutionPolicy Bypass` was refused. If a machine policy refuses the launcher, PowerShell prints its own error and nothing runs |
+
 ## Unattended qualification and M3 follow-up · 27 December 2026
 
 | Item | Finding | Disposition |

@@ -213,12 +213,15 @@ async function stageProfile(c, stage) {
   };
   let r = await attempt(stage.only || null, null);
   const retry = c.stopRequested ? [] : transientFailures(r.dir);
+  let retryDirs = null;
   if (retry.length && (stage.retries || 0) < 1) {
     stage.retries = (stage.retries || 0) + 1;
     say(`Retrying ${retry.join(", ")} once: it stopped before measuring anything (for example the test laboratory did not start).`);
     await engine.cleanup({ quiet: true });
     await new Promise((res) => setTimeout(res, Number(process.env.SFL_CAMPAIGN_RETRY_DELAY_MS) || 10_000));
+    const first = r.dir;
     r = await attempt(retry, "retry");
+    retryDirs = { first, retry: r.dir, steps: retry };
   }
   // Low storage stops the whole run (later stages would not fit); it still ends with a report.
   try {
@@ -230,10 +233,45 @@ async function stageProfile(c, stage) {
   const results = stage.sessions.map(readStage).filter(Boolean);
   const last = results.at(-1);
   stage.verdict = last?.evaluation?.verdict ?? "NOT TESTED";
+  // A retry runs only the steps that stopped before measuring. Judge the stage on the first
+  // attempt's other steps plus the retry, so a failure measured before the retry is never
+  // dropped (readiness audit R1).
+  if (retryDirs) {
+    const j = judgeRetried(stage, retryDirs.first, retryDirs.retry, retryDirs.steps);
+    if (j) { stage.verdict = j.verdict; stage.evaluatedSteps = j.steps; }
+  }
+  // The sessions that stand for this stage in the consolidated evaluation: the last attempt, or
+  // the first attempt without its retried steps plus the retry. An attempt cut short and then
+  // run again is kept in the ZIP but no longer judged (readiness audit R3).
+  const n = stage.sessions.length;
+  stage.effective = retryDirs ? [{ i: n - 2, exclude: retryDirs.steps }, { i: n - 1, exclude: [] }] : [{ i: n - 1, exclude: [] }];
   stage.sessionStatus = last?.status ?? "unknown";
   stage.zips = stage.sessions.map((d) => path.join(engine.RESULTS, `SentriFace-Live-results-${path.basename(d)}.zip`)).filter((z) => fs.existsSync(z));
   stage.result = ["cancelled", "interrupted"].includes(stage.sessionStatus) ? "INTERRUPTED" : stage.verdict;
   return true;
+}
+
+// The verdict of a stage whose transient failures were retried: the first attempt's records
+// for every step that was not retried, plus the retry's records, against the first attempt's plan.
+export function judgeRetried(stage, firstDir, retryDir, retried) {
+  const read = (d) => { try { return JSON.parse(fs.readFileSync(path.join(d, "session.json"), "utf8")); } catch { return null; } };
+  const s1 = read(firstDir);
+  const s2 = read(retryDir);
+  if (!s1 || !s2) return null;
+  const a = engine.readRecords(path.join(firstDir, "raw"));
+  const b = engine.readRecords(path.join(retryDir, "raw"));
+  const records = [...a.records.filter((x) => !retried.includes(x.step)), ...b.records];
+  const tel = [a.telemetry, b.telemetry].filter(Boolean);
+  const telemetry = tel.length ? { files: tel.reduce((n, t) => n + t.files, 0), available: tel.some((t) => t.available) || null, decodeSamples: tel.reduce((n, t) => n + t.decodeSamples, 0),
+    decodeActive: tel.some((t) => t.decodeActive), decodePeakPct: Math.max(...tel.map((t) => t.decodePeakPct)), adapters: tel.find((t) => t.adapters?.length)?.adapters || [], samples: tel.flatMap((t) => t.samples) } : null;
+  let facts = {};
+  try { facts = JSON.parse(fs.readFileSync(path.join(firstDir, "raw", "computer.json"), "utf8")).facts || {}; } catch { /* none */ }
+  const samples = (s, d) => (s.monitoring?.system ? readSystemFile(path.join(d, "raw", "system.jsonl")).filter((x) => x.type === "sample").length : 0);
+  const plannedSteps = (s1.steps || []).map((st) => st.id);
+  const ev = evaluate(records, { platform: facts.platform, arch: facts.arch, cpuModel: facts.cpuModel || "", profile: s1.profile, telemetry, powerEvents: [...(s1.powerEvents || []), ...(s2.powerEvents || [])],
+    monitoring: { console: Boolean(s1.monitoring?.console || s2.monitoring?.console), systemSamples: samples(s1, firstDir) + samples(s2, retryDir) }, plannedSteps });
+  const verdict = s1.status === "blocked" || s2.status === "blocked" ? "BLOCKED" : ev.verdict;
+  return { verdict, steps: plannedSteps };
 }
 
 // Is continuing to the 24-hour test reasonable? Judged from what the earlier stages
@@ -298,12 +336,17 @@ export function reusableEvidence(profiles) {
 
 // ---------------------------------------------------------------- final
 
-function campaignVerdict(c) {
+// The run's verdict (readiness audit R3). Each profile stage is judged alone and is PARTIAL by
+// design when its profile does not cover every mandatory target (D-L30: a quick test is never a
+// qualification), so the stages cannot all be PASS. The run is judged on the consolidated
+// evaluation of every stage's measurements with the same rules, and a stage that was interrupted,
+// blocked or not run keeps the run from passing.
+export function campaignVerdict(c, combined) {
   if (c.rehearsal) return "REHEARSAL";
   const measured = c.stages.filter((s) => s.kind !== "final");
-  if (measured.some((s) => s.result === "FAIL")) return "FAIL";
-  if (measured.every((s) => s.result === "PASS")) return "PASS";
-  return "PARTIAL";
+  if (measured.some((s) => s.result === "FAIL") || combined?.verdict === "FAIL") return "FAIL";
+  if (measured.some((s) => !["PASS", "PARTIAL"].includes(s.result))) return "PARTIAL";
+  return combined?.verdict === "PASS" ? "PASS" : "PARTIAL";
 }
 
 export async function finalizeCampaign(c) {
@@ -318,6 +361,7 @@ export async function finalizeCampaign(c) {
   const powerEvents = [];
   const monitoring = { console: false, systemSamples: 0 };
   const plannedSteps = [];
+  const judged = [];
   const stageResults = {};
   for (const s of c.stages.filter((x) => x.sessions?.length)) {
     s.sessions.forEach((d, i) => {
@@ -327,16 +371,20 @@ export async function finalizeCampaign(c) {
       fs.cpSync(src, path.join(exp, "stages", name), { recursive: true });
       const { records, telemetry: t } = engine.readRecords(path.join(d, "raw"));
       allRecords.push(...records);
+      const r = readStage(d);
+      if (r) stageResults[name] = r;
+      // Older checkpoints have no effective list: every session counts, as before.
+      const eff = s.effective ? s.effective.find((e) => e.i === i) : { exclude: [] };
+      if (!eff) return;
+      judged.push(...records.filter((r) => !eff.exclude.includes(r.step)));
       if (t) { Object.assign(telemetry, { files: telemetry.files + t.files, available: telemetry.available || t.available, decodeSamples: telemetry.decodeSamples + t.decodeSamples, decodeActive: telemetry.decodeActive || t.decodeActive, decodePeakPct: Math.max(telemetry.decodePeakPct, t.decodePeakPct), adapters: t.adapters?.length ? t.adapters : telemetry.adapters }); telemetry.samples.push(...t.samples); }
       try {
         const sess = JSON.parse(fs.readFileSync(path.join(d, "session.json"), "utf8"));
         powerEvents.push(...(sess.powerEvents || []));
         if (sess.monitoring?.console) monitoring.console = true;
         if (sess.monitoring?.system) monitoring.systemSamples += readSystemFile(path.join(d, "raw", "system.jsonl")).filter((x) => x.type === "sample").length;
-        plannedSteps.push(...(sess.steps || []).map((st) => st.id));
+        if (!s.effective || eff === s.effective[0]) plannedSteps.push(...(sess.steps || []).map((st) => st.id));
       } catch { /* none */ }
-      const r = readStage(d);
-      if (r) stageResults[name] = r;
     });
   }
   // Reused earlier results (Mac Essential): copied byte for byte with their checksums.
@@ -346,8 +394,8 @@ export async function finalizeCampaign(c) {
   }
   const facts = c.computer || {};
   const maxStage = c.stages.find((s) => s.id === "day" && s.sessions?.length) ? "day" : c.stages.find((s) => s.id === "hour" && s.sessions?.length) ? "hour" : "full";
-  const combined = evaluate(allRecords, { platform: facts.platform, arch: facts.arch, cpuModel: facts.cpuModel || "", profile: maxStage, telemetry: telemetry.files ? telemetry : null, powerEvents, monitoring, plannedSteps });
-  c.verdict = campaignVerdict(c);
+  const combined = evaluate(judged, { platform: facts.platform, arch: facts.arch, cpuModel: facts.cpuModel || "", profile: maxStage, telemetry: telemetry.files ? telemetry : null, powerEvents, monitoring, plannedSteps });
+  c.verdict = campaignVerdict(c, combined);
   const systemAll = c.stages.flatMap((s) => (s.sessions || []).flatMap((d) => readSystemFile(path.join(d, "raw", "system.jsonl"))));
   const results = sanitizeJson({
     kind: "sentriface-live-owner-campaign", schema: 1, profile: `campaign:${c.preset}`, title: c.title, status: c.status, reviewed: false, rehearsal: c.rehearsal,

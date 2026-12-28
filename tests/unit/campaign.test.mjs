@@ -69,6 +69,61 @@ test("a stage that stops before measuring is retried once; a measured failure is
   assert.equal(stage(c, "hour").status, "completed", "independent stages still run after a measured failure");
 });
 
+test("a retried step never hides a measured failure in the same stage (readiness audit R1)", () => {
+  const results = tmp();
+  // In the full stage, codecs stops before measuring once and is retried alone; matrix measured a failure.
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: "codecs=fail-transient-once,matrix=fail-measured" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = state(results);
+  const full = stage(c, "full");
+  assert.equal(full.attempts, 2, "codecs was retried");
+  assert.match(r.stdout, /Retrying codecs once/);
+  assert.equal(full.result, "FAIL", "the stage keeps the matrix failure measured before the retry");
+  assert.equal(c.verdict, "FAIL");
+  // A clean retry keeps the first attempt's steps: the stage is judged on all planned steps.
+  const results2 = tmp();
+  const r2 = campaign(results2, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: "codecs=fail-transient-once" });
+  assert.equal(r2.status, 0, r2.stdout + r2.stderr);
+  const full2 = stage(state(results2), "full");
+  assert.equal(full2.attempts, 2);
+  assert.ok(full2.evaluatedSteps.includes("matrix") && full2.evaluatedSteps.includes("codecs"), full2.evaluatedSteps?.join(","));
+});
+
+test("the run's verdict follows the consolidated evaluation, not the per-profile partial verdicts (readiness audit R3)", async () => {
+  const { campaignVerdict } = await import("../../qualify/campaign.mjs");
+  const run = (results) => ({ stages: [...results.map((r, k) => ({ id: `s${k}`, kind: "profile", result: r })), { id: "final", kind: "final", result: "PASS" }] });
+  // Quick, full and one hour are PARTIAL alone by design (D-L30); together they can qualify.
+  assert.equal(campaignVerdict(run(["PASS", "PASS", "PARTIAL", "PARTIAL", "PARTIAL", "PASS", "PARTIAL"]), { verdict: "PASS" }), "PASS");
+  assert.equal(campaignVerdict(run(["PASS", "PASS", "PARTIAL", "PARTIAL", "PARTIAL", "PASS", "PARTIAL"]), { verdict: "PARTIAL" }), "PARTIAL");
+  assert.equal(campaignVerdict(run(["PASS", "PASS", "PARTIAL", "INTERRUPTED"]), { verdict: "PASS" }), "PARTIAL", "an interrupted stage");
+  assert.equal(campaignVerdict(run(["PASS", "PASS", "PARTIAL", "NOT TESTED"]), { verdict: "PASS" }), "PARTIAL", "a stage that did not run");
+  assert.equal(campaignVerdict(run(["PASS", "BLOCKED", "PARTIAL"]), { verdict: "PASS" }), "PARTIAL", "a blocked stage");
+  assert.equal(campaignVerdict(run(["PASS", "PASS", "FAIL"]), { verdict: "PASS" }), "FAIL");
+  assert.equal(campaignVerdict(run(["PASS", "PASS", "PARTIAL"]), { verdict: "FAIL" }), "FAIL");
+  assert.equal(campaignVerdict({ ...run(["PASS"]), rehearsal: true }, { verdict: "PASS" }), "REHEARSAL");
+  // The consolidated evaluation judges a retried step on its retry: the first attempt's error
+  // record no longer leaves shutdown and orphans incomplete.
+  const results = tmp();
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: "codecs=fail-transient-once" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const d = fs.readdirSync(results).find((x) => x.includes("-campaign-"));
+  const res = JSON.parse(fs.readFileSync(path.join(results, d, "export", "results.json"), "utf8"));
+  const combined = Object.fromEntries(res.evaluation.combined.checks.map((x) => [x.id, x.state]));
+  assert.equal(combined.orphans, "PASS");
+  assert.equal(combined.shutdown, "PASS");
+  assert.equal(combined.h265, "PASS");
+  assert.equal(res.stages.find((s) => s.id === "full").sessions.length, 2, "both attempts stay in the ZIP");
+});
+
+test("the full stage records both H.265 variants through the fixture bench", () => {
+  const results = tmp();
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const full = stage(state(results), "full");
+  const res = JSON.parse(fs.readFileSync(path.join(full.sessions.at(-1), "export", "results.json"), "utf8"));
+  assert.equal(res.evaluation.checks.find((c) => c.id === "h265").state, "PASS");
+});
+
 test("the 24-hour stage runs only when the earlier stages show it is reasonable", () => {
   const results = tmp();
   const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: "stability=interrupt" });
