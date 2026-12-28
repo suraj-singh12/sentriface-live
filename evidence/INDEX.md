@@ -12,9 +12,11 @@ Append-only. Each folder records its revision, environment, commands and limitat
 | [sl-a01b-prep/final-kit-r3/](sl-a01b-prep/final-kit-r3/README.md) | Kits at `279561e` (superseded by final-kit-r4), Windows Complete and Mac Essential, the Windows launcher fix verified on the hosted runner, failed runs preserved |
 | [sl-a01b-prep/windows-agent-2026-12-27/](sl-a01b-prep/windows-agent-2026-12-27/README.md) | Physical Windows PC (AMD Ryzen 5 5600H), Quick at `9793bd8` by the Windows qualification agent: every tested target PASS. Retrieved from the private draft and verified |
 | [sl-a01b-prep/final-kit-r4/](sl-a01b-prep/final-kit-r4/README.md) | **Delivered kits** at `daf4ed0` after the Linux audit fixes (L1, L2), verified on the hosted Windows runner (run 52156719991) including the Windows agent's exact download and command. Handoff record: `records/live-windows-ready.json` in the private repository, branch `handoff/agent-transfers` |
+| [sl-a01b-prep/history-audit-2026-12-28/](sl-a01b-prep/history-audit-2026-12-28/README.md) | Historical evidence audit SL-F01 to SL-A01b: every checksum list and link verified, all 52 runs classified, all 76 artifacts and their durable copies, supplementary checksums for folders that had none |
 | Branch `evidence/sl-a01a` | SL-A01a hosted and container measurements |
 
 Private material (owner M3 records, large payload manifests) is in `suraj-singh12/sentriface-research-assets`:
 
 - `evidence/sentriface/m3-20261227`: `qualification/2026-12-27/m3/records.json`. Owner M3 textual records, with source ZIP hashes; the hour run is mixed workload.
-- `evidence/sentriface-live/sl-a01b`: manifest of the payloads.
+- `evidence/sentriface-live/sl-a01b`: manifests of the payloads (`MANIFEST-4.md`: what is preserved where).
+- `temp/sentriface-live/preservation-daf4ed0` (`b734bcb`): durable copy of the kits at `daf4ed0`, all CI artifacts and job logs, and workspace-only deliverables.

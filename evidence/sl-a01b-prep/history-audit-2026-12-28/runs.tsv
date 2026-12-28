@@ -1,0 +1,53 @@
+created	run	revision	branch	event	conclusion	artifacts	cause or note
+2026-12-26T12:27:11Z	51947603627	3daf806	feature/sl-a01a-hosted-prototype	pull_request	failure	0	Linux display helper missing and Windows smoke timeout (SL-A01a CI bring-up); fixed before 9bd0b56
+2026-12-26T12:36:00Z	51948604271	c8ccecf	feature/sl-a01a-hosted-prototype	pull_request	failure	0	Linux /proc environ permission in a secret test, Windows smoke timeout (bring-up); fixed at 9bd0b56
+2026-12-26T12:43:26Z	51949410817	9bd0b56	feature/sl-a01a-hosted-prototype	pull_request	success	0	
+2026-12-26T13:01:10Z	51951351275	9bd0b56	bench/sl-a01a-hosted	push	success	3	
+2026-12-26T13:58:37Z	51957783069	bbfa57d	bench/sl-a01a-hosted	push	success	3	
+2026-12-26T13:58:39Z	51957785689	bbfa57d	feature/sl-a01a-hosted-prototype	pull_request	success	0	
+2026-12-26T14:58:46Z	51964693317	3f5b328	bench/sl-a01a-windows-diag	push	success	1	
+2026-12-26T14:58:47Z	51964695257	3f5b328	feature/sl-a01a-hosted-prototype	pull_request	success	0	
+2026-12-26T15:07:37Z	51965758911	16fcb8a	feature/sl-a01a-hosted-prototype	pull_request	success	0	
+2026-12-26T15:07:37Z	51965757691	16fcb8a	bench/sl-a01a-windows-diag	push	success	1	
+2026-12-26T15:11:56Z	51966286151	16fcb8a	bench/sl-a01a-hosted	push	success	3	
+2026-12-26T17:08:50Z	51980273330	ef661ac	bench/sl-a01a-compare	push	success	3	
+2026-12-26T17:08:50Z	51980272916	ef661ac	feature/sl-a01a-hosted-prototype	pull_request	cancelled	0	macOS job cancelled by a newer PR run (superseded)
+2026-12-26T17:11:27Z	51980594815	ec6ac32	bench/sl-a01a-endurance	push	cancelled	3	Windows 60-minute bench cancelled at the job time limit after a suite collect timeout; superseded by the Windows endurance runs 51996313823 to 52010544955
+2026-12-26T17:11:29Z	51980598189	ec6ac32	feature/sl-a01a-hosted-prototype	pull_request	success	0	
+2026-12-26T17:24:53Z	51982218560	4eb12e2	bench/sl-a01a-compare	push	success	3	
+2026-12-26T17:24:54Z	51982221329	4eb12e2	feature/sl-a01a-hosted-prototype	pull_request	failure	0	macOS runner not acquired (capacity), 3 attempts
+2026-12-26T19:21:29Z	51996313823	81deba5	bench/sl-a01a-windows-endurance	push	success	1	
+2026-12-26T19:21:30Z	51996315690	81deba5	feature/sl-a01a-hosted-prototype	pull_request	success	0	
+2026-12-26T20:50:57Z	52006873277	ef4128b	feature/sl-a01a-hosted-prototype	pull_request	success	0	
+2026-12-26T20:50:57Z	52006872962	ef4128b	bench/sl-a01a-windows-endurance	push	success	1	
+2026-12-26T21:22:16Z	52010545414	f13d4e2	feature/sl-a01a-hosted-prototype	pull_request	failure	0	macOS runner not acquired (capacity)
+2026-12-26T21:22:16Z	52010544955	f13d4e2	bench/sl-a01a-windows-endurance	push	success	1	
+2026-12-27T01:28:46Z	52038142542	b5f7cbe	feature/sl-a01a-hosted-prototype	pull_request	success	0	
+2026-12-27T01:32:20Z	52038531030	ddc1248	integration/standalone-live	push	success	0	
+2026-12-27T03:42:40Z	52052167659	58a93e2	feature/sl-a01b-prep-qualification-kit	push	failure	0	workflow file invalid at 58a93e2 (no jobs); fixed at eb620a3
+2026-12-27T03:42:42Z	52052171982	58a93e2	feature/sl-a01b-prep-qualification-kit	push	failure	0	workflow file invalid at 58a93e2 (no jobs); fixed at eb620a3
+2026-12-27T03:44:58Z	52052395167	eb620a3	bench/sl-a01b-campaign	push	failure	5	campaign: Windows kit self-test, FFmpeg missing after extraction (kit defect); corrected in round 564086d (run 52054844947)
+2026-12-27T04:09:10Z	52054844947	564086d	bench/sl-a01b-campaign-r2-kitonly-noendurance	push	success	4	
+2026-12-27T04:09:20Z	52054861884	564086d	feature/sl-a01b-prep-qualification-kit	pull_request	cancelled	1	Windows unit test: sanitizer test failure at 564086d; macOS cancelled by a newer run; fixed by a2e155f (run 52055750399 passed)
+2026-12-27T04:17:55Z	52055750399	a2e155f	feature/sl-a01b-prep-qualification-kit	pull_request	success	3	
+2026-12-27T04:53:30Z	52059333140	73e5690	feature/sl-a01b-prep-qualification-kit	pull_request	cancelled	0	cancelled by a newer push (superseded by 52059350446)
+2026-12-27T04:53:40Z	52059350446	3dacaa1	feature/sl-a01b-prep-qualification-kit	pull_request	success	3	
+2026-12-27T07:32:01Z	52075527592	6457d40	bench/sl-a01b-finalkit	push	failure	2	final-kit macOS runner not acquired (capacity); macOS kit acquired in 52084130821
+2026-12-27T07:32:02Z	52075529537	6457d40	feature/sl-a01b-prep-qualification-kit	pull_request	failure	2	macOS runner not acquired (capacity)
+2026-12-27T08:52:40Z	52084130821	9793bd8	bench/sl-a01b-finalkit-r2	push	success	4	
+2026-12-27T08:52:41Z	52084132358	9793bd8	feature/sl-a01b-prep-qualification-kit	pull_request	success	3	
+2026-12-27T09:08:54Z	52085934702	fa07f3a	feature/sl-a01b-prep-qualification-kit	pull_request	failure	2	PR #11 head fa07f3a: macOS runner not acquired; Windows and Linux passed (fa07f3a changed the workflow only after 9793bd8, whose PR CI 52084132358 passed on all three)
+2026-12-27T17:10:18Z	52142882644	eb071d8	docs/agent-evidence-live	pull_request	failure	0	PR #13 head eb071d8 (docs only): macOS runner not acquired
+2026-12-27T17:11:54Z	52143085481	d232bce	bench/sl-a01b-finalkit-r3-unattended	push	failure	4	final-kit d232bce: Windows launcher under PowerShell 7 could not find Get-FileHash (product defect, fixed 0f69457, D-L42); macOS Mac Essential passed
+2026-12-27T17:11:58Z	52143093687	d232bce	feature/sl-a01b-unattended-qualification	pull_request	cancelled	2	macOS cancelled by a newer PR run (superseded)
+2026-12-27T17:23:40Z	52144560062	b2525ff	feature/sl-a01b-unattended-qualification	pull_request	cancelled	0	cancelled by a newer push (superseded)
+2026-12-27T17:34:19Z	52145867290	0f69457	bench/sl-a01b-finalkit-r4-unattended-winonly	push	failure	2	final-kit 0f69457: the verification step kept the expected checksum failure exit code (workflow defect, fixed adfb8e2, correction round 1)
+2026-12-27T17:34:20Z	52145868719	0f69457	feature/sl-a01b-unattended-qualification	pull_request	success	3	
+2026-12-27T17:42:05Z	52146806826	adfb8e2	bench/sl-a01b-finalkit-r4-unattended-winonly	push	failure	2	final-kit adfb8e2: integrity stage looked for .exe.exe (product defect, fixed 279561e, correction round 2)
+2026-12-27T17:51:59Z	52147990276	279561e	bench/sl-a01b-finalkit-r4-unattended-winonly	push	success	2	
+2026-12-27T17:52:01Z	52147994408	279561e	feature/sl-a01b-unattended-qualification	pull_request	failure	1	PR CI 279561e: flaky first-sample check in sysmon.test.mjs on Windows (test-only, fixed a9d080d); macOS not acquired
+2026-12-27T18:25:23Z	52152133487	a9d080d	feature/sl-a01b-unattended-qualification	pull_request	cancelled	1	cancelled by a newer push (superseded by 52152472207)
+2026-12-27T18:28:08Z	52152472207	1951640	feature/sl-a01b-unattended-qualification	pull_request	failure	2	PR CI 1951640: macOS runner not acquired; Windows and Linux passed
+2026-12-27T19:03:22Z	52156719991	daf4ed0	bench/sl-a01b-finalkit-r5-winonly	push	success	2	
+2026-12-27T19:03:23Z	52156721467	daf4ed0	feature/sl-a01b-unattended-qualification	pull_request	success	3	
+2026-12-27T19:44:55Z	52161759900	8d996f8	feature/sl-a01b-unattended-qualification	pull_request	cancelled	0	PR CI 8d996f8 (docs only after the tested daf4ed0): cancelled on purpose
