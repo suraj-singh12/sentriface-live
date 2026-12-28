@@ -492,3 +492,17 @@ test("hardware-only runs and MJPEG scenarios: decoded runs never pass for one th
   assert.match(m([mj], { plannedSteps: ["mjpeg"] }).value, /not measured: 4x720p15/);
   assert.equal(m([mj, { ...mj, name: "mjpeg-4x720p15", cams: 4, preset: "720p15", grid: { tiles: Object.fromEntries([1, 2, 3, 4].map((i) => [`cam${i}`, grid.tiles.cam1])) } }], { plannedSteps: ["mjpeg"] }).state, "PASS");
 });
+
+test("a planned hardware-only run without any record cannot pass (readiness R2b)", () => {
+  const hw = (name, codec) => ({ name, environment: {}, codec, ok: true, cams: 1, preset: "1080p25", diagnostics: { decoderPreference: "prefer-hardware" },
+    grid: { tiles: { cam1: { deliveredFps: 25, deliveredRatio: 1 } }, window: { from: 1000, to: 11000 }, gpuPids: [500], appPids: [400] } });
+  const tel = { files: 1, available: true, decodeSamples: 3, decodeActive: true, decodePeakPct: 12, adapters: [], samples: [{ at: 5000, pid: 500, value: 12 }] };
+  const ev = (recs, planned) => evaluate(recs, { platform: "win32", arch: "x64", telemetry: tel, plannedSteps: planned }).checks;
+  const one = [hw("hw-1x1080p25-h264", "h264")];
+  assert.equal(ev(one, ["hardware"]).find((c) => c.id === "hw-h264").state, "PARTIAL", "hw-4x1080p25-h264 planned, not recorded");
+  assert.equal(ev(one, ["hardware"]).find((c) => c.id === "hw-h265").state, "PARTIAL", "hw-1x720p25-h265 planned, not recorded");
+  assert.equal(ev(one, null).find((c) => c.id === "hw-h265").state, "NOT TESTED", "not planned: untested, not partial");
+  const all = [...one, hw("hw-4x1080p25-h264", "h264"), hw("hw-1x720p25-h265", "h265")];
+  assert.equal(ev(all, ["hardware"]).find((c) => c.id === "hw-h264").state, "PASS");
+  assert.equal(ev(all, ["hardware"]).find((c) => c.id === "hw-h265").state, "PASS");
+});

@@ -258,8 +258,9 @@ export function evaluate(records, { platform, arch, cpuModel = "", profile = "qu
   // is necessary but never sufficient: a PASS needs OS decoder telemetry showing
   // SentriFace Live's own GPU process using the Video Decode engine during that
   // codec's measurement window.
-  const hwH264 = hardwareCheck(records, "h264", telemetry, platform);
-  const hwH265 = hardwareCheck(records, "h265", telemetry, platform);
+  const hwPlanned = (plannedSteps || []).includes("hardware");
+  const hwH264 = hardwareCheck(records, "h264", telemetry, platform, hwPlanned);
+  const hwH265 = hardwareCheck(records, "h265", telemetry, platform, hwPlanned);
   checks.push(check("hw-h264", "Hardware H.264 decoding (decoder telemetry)", hwH264.state, hwH264.value, "decode-engine activity during the measurement", hwH264.detail));
   checks.push(check("hw-h265", "Hardware H.265 decoding (decoder telemetry)", hwH265.state, hwH265.value, "decode-engine activity during the measurement", hwH265.detail));
 
@@ -312,7 +313,20 @@ export function evaluate(records, { platform, arch, cpuModel = "", profile = "qu
 // Telemetry instance names look like "pid_1234_luid_..._engtype_VideoDecode".
 const instancePid = (name) => { const m = /pid_(\d+)_/i.exec(String(name || "")); return m ? Number(m[1]) : null; };
 
-export function hardwareCheck(records, codec, telemetry, platform = null) {
+// The hardware step's runs (bench/run.mjs suiteHardware).
+export const EXPECTED_HW = { h264: ["hw-1x1080p25-h264", "hw-4x1080p25-h264"], h265: ["hw-1x720p25-h265"] };
+
+export function hardwareCheck(records, codec, telemetry, platform = null, planned = false) {
+  const r0 = hardwareCheckRuns(records, codec, telemetry, platform);
+  // A planned hardware-only run without any record leaves the check incomplete (readiness R2b).
+  const missing = planned ? EXPECTED_HW[codec].filter((n) => !records.some((r) => r.name === n)) : [];
+  if (!missing.length) return r0;
+  const note = `Not measured: ${missing.join(", ")}.`;
+  if (r0.state === "PASS" || r0.state === "NOT TESTED") return { state: "PARTIAL", value: `inconclusive: ${missing.length} planned hardware-only run${missing.length > 1 ? "s" : ""} not measured`, detail: [r0.state === "PASS" ? r0.detail : "", note].filter(Boolean).join(" ") };
+  return { ...r0, detail: [r0.detail, note].filter(Boolean).join(" ") };
+}
+
+function hardwareCheckRuns(records, codec, telemetry, platform) {
   const name = codec === "h264" ? "H.264" : "H.265";
   const all = records.filter((r) => r.name?.startsWith("hw-") && (r.codec || "h264") === codec);
   if (!all.length) return { state: "NOT TESTED", value: null, detail: "The hardware-only decoding step was not part of this test." };

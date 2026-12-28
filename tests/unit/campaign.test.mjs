@@ -149,6 +149,62 @@ test("packaged R2 cases: a Main 10 failure or an MJPEG scenario that never strea
   }
 });
 
+test("after a retry the endurance gate still sees a crash measured in the first attempt (readiness R1b)", () => {
+  const results = tmp();
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: "codecs=fail-transient-once,matrix=orphan", SFL_FAKE_TELEMETRY: "1" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = state(results);
+  assert.equal(stage(c, "full").attempts, 2);
+  assert.equal(stage(c, "full").result, "FAIL");
+  assert.equal(stage(c, "gate").result, "BLOCKED");
+  assert.match(stage(c, "gate").detail.join(" "), /left processes behind in the full stage/);
+  assert.equal(stage(c, "day").status, "not run");
+  assert.equal(c.verdict, "FAIL");
+});
+
+test("a first attempt stopped by low storage is never retried or passed (readiness R1b)", () => {
+  const results = tmp();
+  const r = spawnSync(process.execPath, [path.join(ROOT, "tests", "fixtures", "cancel-then-retry.mjs"), results], { cwd: ROOT, encoding: "utf8", timeout: 600_000 });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const o = JSON.parse(r.stdout.trim().split("\n").at(-1));
+  assert.deepEqual(o.first, { status: "cancelled", cancelReason: "storage low" }, "the storage guard cancelled the first attempt");
+  assert.equal(o.full.result, "INTERRUPTED");
+  assert.equal(o.full.attempts, 1, "no retry after a cancellation");
+  assert.equal(o.stopRequested, "free storage too low");
+  assert.equal(o.status, "stopped");
+  assert.deepEqual(o.later, ["not run", "not run"]);
+  assert.notEqual(o.verdict, "PASS");
+  assert.ok(o.verified);
+});
+
+test("a stage interrupted twice is judged on its last attempt only; superseded attempts stay in the ZIP (readiness R3b)", async () => {
+  const results = tmp();
+  const e = env(results, { SFL_FAKE_BENCH: "matrix=fail-measured-once,codecs=hang-twice", SFL_FAKE_TELEMETRY: "1" });
+  for (let k = 1; k <= 2; k++) {
+    const child = spawn(process.execPath, [ENGINE, "campaign", "--preset", "windows-complete", "--yes"], { cwd: ROOT, env: e, stdio: ["ignore", "pipe", "pipe"] });
+    const f = path.join(results, "counter.codecs");
+    for (let i = 0; i < 600 && !(fs.existsSync(f) && Number(fs.readFileSync(f, "utf8")) >= k); i++) await new Promise((res) => setTimeout(res, 100));
+    await new Promise((res) => setTimeout(res, 800));
+    child.kill("SIGKILL");
+    await new Promise((res) => child.on("exit", res));
+    await new Promise((res) => setTimeout(res, 1500));
+  }
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: "matrix=fail-measured-once,codecs=hang-twice", SFL_FAKE_TELEMETRY: "1" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = state(results);
+  const full = stage(c, "full");
+  assert.equal(full.result, "INTERRUPTED");
+  assert.equal(full.sessions.length, 2);
+  assert.deepEqual(full.effective, [{ i: 1, exclude: [] }]);
+  const d = fs.readdirSync(results).find((x) => x.includes("-campaign-"));
+  const res = JSON.parse(fs.readFileSync(path.join(results, d, "export", "results.json"), "utf8"));
+  assert.notEqual(res.evaluation.combined.checks.find((x) => x.id === "delivery").state, "FAIL", "the superseded attempt's failure is not judged");
+  assert.equal(c.verdict, "PARTIAL");
+  const { readZip } = await import("../../qualify/zip.mjs");
+  const names = readZip(fs.readFileSync(c.zip)).map((x) => x.name.split("/").slice(1).join("/"));
+  assert.ok(names.includes("stages/full-1/results.json") && names.includes("stages/full-2/results.json"), "both attempts are in the ZIP");
+});
+
 test("the full stage records both H.265 variants through the fixture bench", () => {
   const results = tmp();
   const r = campaign(results, ["--preset", "windows-complete", "--yes"]);
