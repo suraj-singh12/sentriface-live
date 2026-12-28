@@ -58,7 +58,7 @@ Quick and Full: every measured target met, including memory (362.8 MiB) and 4 ×
 
 ## Windows status (27 December 2026)
 
-Physical Quick at `9793bd8` on an AMD Ryzen 5 5600H (Windows qualification agent): every tested target PASS; Full interrupted, so no Full result. Windows Complete kit at `daf4ed0` verified on a hosted runner and named in the READY handoff record `records/live-windows-ready.json` (private). Physical Windows Complete: NOT EXECUTED.
+Physical Quick at `9793bd8` on an AMD Ryzen 5 5600H (Windows qualification agent): every tested target PASS; Full interrupted, so no Full result. Windows Complete kit at `daf4ed0` verified on a hosted runner, preserved durably (private branch `temp/sentriface-live/preservation-daf4ed0`) and named in the READY handoff record `records/live-windows-ready.json` (private). Physical Windows Complete: NOT EXECUTED. Review its ZIP with D-L48 ([SOP](SOP.md#reviewing-a-returned-windows-complete-or-mac-essential-zip-d-l48)).
 
 ## Unattended run
 
@@ -73,6 +73,19 @@ Physical Quick at `9793bd8` on an AMD Ryzen 5 5600H (Windows qualification agent
 5. Hardware decoding evidence on both machines; H.265 on Windows.
 6. The cause of unreadable HEVC stamps on macOS hardware decoding (records now carry miss reasons and the decoded frame format).
 7. Manual checks below.
+
+Physical acceptance still required, without a schedule (the owner decides when):
+
+| Requirement | Machine | Evidence that closes it |
+|---|---|---|
+| Windows Complete, all 8 stages | Owner's Windows PC | One verified ZIP, reviewed with D-L48 |
+| 4 × 1080p25 with hardware decoding shown by GPU Video Decode counters | Windows PC | `hw-h264` PASS in the Full stage |
+| H.265 decision on Windows (D7) | Windows PC | `hw-h265` PASS or UNSUPPORTED, H.265 rows per variant |
+| Windows worker memory over one hour and 24 hours | Windows PC | `worker-growth` and `long-growth` PASS or FAIL |
+| Intel integrated graphics reference (D17) | Not available (the owner's PC is AMD) | Owner decision |
+| M3 one hour without other load, and 24 hours | M3 | Owner-run, optional; the existing hour is mixed workload |
+| Cause of the H.265 stamp misses on Apple hardware decoding | M3 | Engineering diagnosis; does not block Windows |
+| Manual checks (Win+L, sleep and resume, DPI, Snap, keyboard) | Windows PC, M3 | Owner checklist below |
 
 ## Manual checks (2 minutes, after the quick test)
 

@@ -12,6 +12,10 @@ Unreleased engineering history. There are no releases.
 ### Not changed
 - The delivered Windows Complete kit at `daf4ed0` (see the tracker for why it is kept).
 
+### Documentation
+- SL-A02 integration plan (proposal): minimum integration, authorisation, locking, continuity, prototypes P1–P6, physical dependencies and Edge changes for G3 (`docs/SL-A02-PLAN.md`).
+- Durable preservation (D-L49), the D-L48 review procedure (SOP), remaining physical acceptance (HARDWARE_QUALIFICATION), the durable kit download (CODEX-WINDOWS), resume steps (AGENTS, HANDOFF).
+
 ## SL-A01b · final pre-physical pass · 27 December 2026
 
 ### Fixed

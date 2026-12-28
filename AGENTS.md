@@ -14,6 +14,8 @@ SentriFace Live is a separate, fully local camera viewing companion to [SentriFa
 8. **Preserve permanent verification evidence** on an `evidence/*` branch (see [docs/TESTING.md](docs/TESTING.md#evidence-custody)). Never rely only on expiring CI artifacts. Never put binaries, runtimes or large media in normal history.
 9. **Owner qualification results are not evidence until reviewed.** They arrive as results ZIPs from the kit; see [docs/SOP.md](docs/SOP.md#owner-qualification-results). Keep the kit's endurance-only overrides inside the test harness.
 10. **Never mark an incomplete milestone complete.** Report every target as PASS, FAIL, PARTIAL or NOT EXECUTED. Hosted or container software measurements never certify physical hardware.
+11. **The Windows handoff record is machine-read.** `records/live-windows-ready.json` (private `sentriface-research-assets`, branch `handoff/agent-transfers`) names the one kit the Windows agent may run. Change it only through the contents API with its current `sha`, keep its status truthful (PREPARING, READY or BLOCKED) and never point it at an older kit.
+12. **Preserve before expiry.** Inventory CI artifacts, logs and workspace-only files at start and before finishing; preserve them as described in [docs/SOP.md](docs/SOP.md#preserving-expiring-material) (D-L49) and claim preservation only after an independent readback.
 
 ## Branch lifecycle (temporary, owner direction of 26 December 2026)
 

@@ -35,7 +35,7 @@ Re-checked read-only on 27 December 2026: `main` and `dev` are unchanged. PR #24
 
 ## Next step
 
-The experiment is specified in [SL-A02-SPEC.md](SL-A02-SPEC.md) (proposal only, awaiting owner approval).
+The experiment is specified in [SL-A02-SPEC.md](SL-A02-SPEC.md) and planned in [SL-A02-PLAN.md](SL-A02-PLAN.md) (both proposals, awaiting owner approval). The plan was re-checked against Edge read-only on 28 December 2026; the pins are unchanged.
 
 
 SL-A02 runs SL-E01 from SL-F01: a harness in this repository composes an unmodified, pinned Edge checkout with a prototype Live Link listener, using synthetic records only. Edge changes come later and only through a separately approved Edge issue (SL-A03).

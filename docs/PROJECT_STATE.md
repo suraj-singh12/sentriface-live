@@ -4,6 +4,29 @@
 
 This is the live tracker. It follows the [Live Project Tracker Standard](SOP.md#live-project-tracker-standard-adopted-from-sentriface-edge). Add new dated entries above older ones and keep the older ones.
 
+## Live tracker · 28 December 2026 · preservation, history audit, readiness audit, SL-A02 plan
+
+**Verdict.** Every expiring artifact is now preserved durably and read back; the Windows handoff record stays READY with a durable download. The historical audit found no broken evidence. The readiness audit found three qualification-tool defects that affect classification (R1–R3); they are fixed on PR #15 with regression tests, and the delivered kit is kept, with a review rule for its results. SL-A02 now has an integration plan (proposal). No physical test was run.
+
+**Ledger**
+- **Preservation (D-L49).** Release-asset upload is still refused from this sandbox (HTTP 401; draft 499935943 empty). On the owner's instruction, the I20 precedent was followed: private orphan branch `temp/sentriface-live/preservation-daf4ed0`, commit `b734bcb`, 186 MB, 330 files.
+  - Kits: Windows Complete `daf4ed0` `74b33bfc…80d6`, Mac Essential `daf4ed0` `a8d9837a…61b8`, Mac Essential `279561e` `f4116e7a…7a36`.
+  - 74 of 76 CI artifacts, unchanged, each matching GitHub's server digest; the other 2 are the `9793bd8` kit wrappers, whose kits are in draft 499808096 (read back here, `ff003c5d…`, `2c017203…`).
+  - 134 job logs and metadata of all 52 `qualification` runs; the workspace-only deliverables tar (`e0dfe3e7…`) and the download files found nowhere else.
+  - Fresh clone: `sha256sum -c` 330 OK, every ZIP passes `unzip -t`; both kits read back through the contents API.
+  - Recorded in private `INVENTORY.md` (`3b801e6`), `MANIFEST-4.md` (`f858909`) and `records/live-windows-ready.json` schema 2 (`038a67d`, read back identical).
+- **History audit** (`evidence/sl-a01b-prep/history-audit-2026-12-28/`): 6 checksum lists pass on every evidence branch; 757 links resolve; 52 runs classified (28 success, 16 failure, 8 cancelled; 3 fixed product defects); 4 folders without checksums now covered by a supplement. PR #11's head `fa07f3a` never had macOS PR CI (runner not acquired); it changed the workflow only after `9793bd8`, which passed on all three platforms.
+- **Readiness audit (D-L48, PR #15, local tests only).** R1: a retried step replaced the stage verdict (a measured FAIL read PARTIAL). R2: H.265 passed when Main decoded and Main 10 failed; an MJPEG scenario that never streamed was ignored. R3: the unattended run could never report PASS. Also reviewed, no defect: sleep gaps, restart and resume, locks, clean-up, decoder attribution, low storage, the launcher. 98/98 unit tests, console tour.
+- **Kit decision.** The `daf4ed0` kit is not rebuilt: its headline can never read PASS (R3), so no defect can produce a false headline PASS; the reviewer applies D-L48 by hand (SOP). A rebuild needs #15 merged and an approved hosted run.
+- **SL-A02 plan** (`docs/SL-A02-PLAN.md`, proposal): minimum read-only integration, Edge account authority, authorisation, locking, profile summary and Open in Edge, continuity without Edge, containment and performance, prototypes P1–P6, physical dependencies, Edge changes for G3. Edge checked read-only; pins unchanged. Issue #5 quotes only the ≤ 15% co-residence target; the ≤ 10% Live Link target also applies.
+- **Documentation after the tested revision:** #16 and later commits change documents only, including `CODEX-WINDOWS.md`; the kit's own copy is the `daf4ed0` text, and the handoff record supersedes its expiry rule.
+
+**Integration.** #11 (merge commit) → #14 → #15 → #16; #13 independent. Each later PR is based on the previous branch and is retargeted to `integration/standalone-live` after the merge before it.
+
+**Next**
+- Owner: authorise the merges; decide when Windows Complete runs; decide on SL-A02.
+- Engineering agent: review the returned Windows ZIP with D-L48.
+
 ## Live tracker · 27 December 2026 · final pre-physical pass: audit L1 and L2 fixed, Windows kit READY
 
 **Verdict.** Pre-physical engineering is finished. The Windows Complete kit at `daf4ed0` passed the hosted final-kit verification on the first attempt, including the Windows agent's exact download and command. The handoff record `records/live-windows-ready.json` (private `sentriface-research-assets`, branch `handoff/agent-transfers`) is **READY** and read back byte-identical. The physical run is not started; that is the owner's decision.

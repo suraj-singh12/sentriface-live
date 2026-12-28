@@ -11,9 +11,11 @@ For the dedicated Windows x64 PC reached through Chrome Remote Desktop, with Cod
    gh run download RUN_ID -R suraj-singh12/sentriface-live -n ARTIFACT_NAME -D C:\SentriFace-Kit
    ```
 
-   Replace `RUN_ID` and `ARTIFACT_NAME` with `kit.workflowRunId` and `kit.artifactName` from the record. The download works the same in CMD, Windows PowerShell and PowerShell 7. It leaves `SentriFace-Live-Qualification-Kit-Windows-x64.zip` and its `.sha256` in `C:\SentriFace-Kit`. Check the ZIP's SHA-256 against `kit.sha256` in the record; the command below checks it against the `.sha256` file. If the record says `BLOCKED` or `PREPARING`, or the artifact has expired (`kit.artifactExpires`), do not start and do not use an older kit. The owner does not need to copy anything.
+   Replace `RUN_ID` and `ARTIFACT_NAME` with `kit.workflowRunId` and `kit.artifactName` from the record. The download works the same in CMD, Windows PowerShell and PowerShell 7. It leaves `SentriFace-Live-Qualification-Kit-Windows-x64.zip` and its `.sha256` in `C:\SentriFace-Kit`. Check the ZIP's SHA-256 against `kit.sha256` in the record; the command below checks it against the `.sha256` file. If the record says `BLOCKED` or `PREPARING`, do not start and do not use an older kit. The owner does not need to copy anything.
+
+   **Durable copy (record schema 2 and later).** The record's `acquire.download` and `acquire.downloadChecksumFile` fetch the same kit from the private preservation branch, which does not expire; use them first, from CMD (in Windows PowerShell 5.1 the `>` operator re-encodes binary output; wrap the line in `cmd /c "…"`). The CI artifact is an alternative until `kit.artifactExpires`; after that date the durable copy is the only route, and the record says so.
 2. **Screen lock (optional, the owner's choice).** If the PC locks the screen after a few minutes, set the screen lock and screen saver to a longer time for the whole run, about 26 hours (Settings → Personalisation → Lock screen → Screen saver). The kit never changes these settings. A lock is recorded and marks the stage BLOCKED; it is not bypassed.
-3. **Power and the remote session.** Keep the PC plugged in. The remote-desktop session may stay connected or be disconnected; a disconnection that locks the PC is recorded the same way.
+3. **Power and the remote session.** Keep the PC plugged in. Windows Update may restart the PC during a 26-hour run; the owner may pause updates for the run (the kit never changes that setting), and after a restart the one command below continues the run. The remote-desktop session may stay connected or be disconnected; a disconnection that locks the PC is recorded the same way.
 
 ## The one command for the agent (PowerShell)
 
