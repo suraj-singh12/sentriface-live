@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SentriFace Live · engineering report · corrected kits · 28 December 2026</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1b2430;--muted:#5b6675;--line:#dfe3e8;--pass:#1f7a3a;--fail:#b42318;--part:#a15c00;--nt:#5b6675;--blk:#6941c6;--acc:#1d4ed8}
+@media (prefers-color-scheme:dark){:root{--bg:#0f141a;--card:#161d25;--ink:#e6ebf1;--muted:#9aa6b4;--line:#2a3440;--pass:#4ade80;--fail:#f87171;--part:#fbbf24;--nt:#9aa6b4;--blk:#c4b5fd;--acc:#93c5fd}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:28px 32px 8px;max-width:1180px;margin:auto}h1{font-size:26px;margin:0 0 4px}header p{margin:0;color:var(--muted)}
+nav{max-width:1180px;margin:8px auto 0;padding:0 32px;display:flex;flex-wrap:wrap;gap:6px}nav a{font-size:13px;color:var(--acc);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:2px 10px;background:var(--card)}
+main{max-width:1180px;margin:auto;padding:12px 32px 48px}section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 22px;margin:16px 0}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:15px;margin:16px 0 6px}p{margin:6px 0}small,.muted{color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:6px 0}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{font-weight:600;color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.02em}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.b{display:inline-block;border-radius:6px;padding:0 7px;font-size:12px;font-weight:700;border:1px solid currentColor;white-space:nowrap}
+.PASS{color:var(--pass)}.FAIL{color:var(--fail)}.PARTIAL{color:var(--part)}.NT{color:var(--nt)}.BLOCKED{color:var(--blk)}.READY{color:var(--pass)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.tile{border:1px solid var(--line);border-radius:10px;padding:12px 14px}.tile .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}.tile .v{font-size:20px;font-weight:700;margin-top:2px}.tile .d{font-size:13px;color:var(--muted)}
+code{font:12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:color-mix(in srgb,var(--line) 45%,transparent);padding:0 4px;border-radius:4px;word-break:break-all}
+svg text{font:12px system-ui,sans-serif;fill:var(--ink)}svg .box{fill:var(--card);stroke:var(--line);stroke-width:1.5}svg .edge{stroke:var(--muted);stroke-width:1.4;fill:none}svg .zone{fill:none;stroke:var(--acc);stroke-dasharray:5 4}svg .lbl{fill:var(--muted);font-size:11px}
+ol li,ul li{margin:3px 0}footer{max-width:1180px;margin:auto;padding:0 32px 40px;color:var(--muted);font-size:12.5px}
+@media print{nav{display:none}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+<h1>SentriFace Live · engineering report</h1>
+<p>State on 28 December 2026, after the corrected kits at <code>80b5372</code>. Repository <code>suraj-singh12/sentriface-live</code>. Synthetic streams only. Hosted and container figures never certify physical hardware. Owner results are labelled as such.</p>
+</header>
+<nav><a href="#dash">Dashboard</a><a href="#corr">Corrected builds</a><a href="#arch">Architecture</a><a href="#ms">Milestones</a><a href="#meas">Measurements</a><a href="#lim">Limitations</a><a href="#custody">Custody</a><a href="#phys">Physical acceptance</a><a href="#seq">Sequence</a><a href="#dec">Owner decisions</a><a href="#agent">Next agent</a></nav>
+<main>
+
+<section id="dash"><h2>Engineering dashboard</h2>
+<div class="grid">
+<div class="tile"><div class="k">Windows handoff</div><div class="v READY">READY</div><div class="d"><code>records/live-windows-ready.json</code> (private), schema 3, durable download, Windows and Mac kits</div></div>
+<div class="tile"><div class="k">Tested kit</div><div class="v">80b5372</div><div class="d">Hosted final-kit run 52237168123 PASS on Windows and macOS, no correction round</div></div>
+<div class="tile"><div class="k">Windows Complete kit</div><div class="v" style="font-size:15px"><code>b65f1b83…c5fd</code></div><div class="d">1,435,130 bytes; Mac Essential <code>1bb967c5…98fd</code>; private branch <code>temp/sentriface-live/preservation-80b5372</code> <code>40ab562</code></div></div>
+<div class="tile"><div class="k">Physical Windows Complete</div><div class="v NT">NOT EXECUTED</div><div class="d">About 26 hours; the owner decides when</div></div>
+<div class="tile"><div class="k">Open PRs (merge order)</div><div class="v" style="font-size:16px">#11 → #14 → #15 → #16</div><div class="d">#13 independent. Nothing merged into integration since <code>ddc1248</code></div></div>
+<div class="tile"><div class="k">Readiness corrections</div><div class="v PASS" style="font-size:17px">7 defects fixed</div><div class="d">R1–R3 (D-L48) and R1b, R2b, R3b from an independent review (D-L50); in the delivered kit</div></div>
+<div class="tile"><div class="k">Packaged verdict cases</div><div class="v PASS" style="font-size:17px">all as expected</div><div class="d">PASS, FAIL, PARTIAL, BLOCKED, NOT TESTED, INTERRUPTED on the hosted Windows kit</div></div>
+<div class="tile"><div class="k">SL-A02</div><div class="v NT" style="font-size:17px">Planned, not approved</div><div class="d">Plan and specification are proposals; Edge untouched</div></div>
+</div>
+</section>
+
+<section id="corr"><h2>Corrected builds and their verification</h2>
+<table><thead><tr><th>Kit</th><th>Revision</th><th class="n">Bytes</th><th>SHA-256</th><th>Built</th></tr></thead><tbody>
+<tr><td>Windows Complete <code>SentriFace-Live-Qualification-Kit-Windows-x64.zip</code></td><td><code>80b5372</code></td><td class="n">1,435,130</td><td><code>b65f1b83cb3b74aa6da5a8bd50bf5ab13b99bcaf478678b3eca222df9c35c5fd</code></td><td>CI 52237168123, windows-latest</td></tr>
+<tr><td>Mac Essential <code>SentriFace-Live-Qualification-Kit-macOS-AppleSilicon.zip</code></td><td><code>80b5372</code></td><td class="n">1,553,506</td><td><code>1bb967c549d8002617d11011211ba36c94febed73870701773f95c03303698fd</code></td><td>CI 52237168123, macos-15 (attempt 2)</td></tr>
+</tbody></table>
+<p>Each kit: 155 files, 149 identical to the source at <code>80b5372</code>, 6 generated (manifest, quick start, read-me, two binaries and their checksums). macOS binaries rebuilt byte for byte; Windows binaries rebuilt (MSVC is not byte-reproducible).</p>
+<table><thead><tr><th>Packaged case (Windows, fixture bench, through the launcher)</th><th>Expected</th><th>Observed</th></tr></thead><tbody>
+<tr><td>Fully successful synthetic run</td><td>PASS</td><td><span class="b PASS">PASS</span> (combined PASS; m3-memory NOT TESTED)</td></tr>
+<tr><td>R1: matrix measured FAIL, codecs retried</td><td>FAIL</td><td><span class="b FAIL">FAIL</span></td></tr>
+<tr><td>R1b: crash measured before a retry</td><td>gate BLOCKED, 24 h NOT TESTED, FAIL</td><td><span class="b BLOCKED">BLOCKED</span> <span class="b NT">NOT TESTED</span> <span class="b FAIL">FAIL</span></td></tr>
+<tr><td>R2: H.265 Main 10 failure · MJPEG scenario never streamed</td><td>FAIL · FAIL</td><td><span class="b FAIL">FAIL</span> · <span class="b FAIL">FAIL</span></td></tr>
+<tr><td>Screen lock in the one-hour stage</td><td>gate BLOCKED, PARTIAL</td><td><span class="b BLOCKED">BLOCKED</span> <span class="b PARTIAL">PARTIAL</span></td></tr>
+<tr><td>Low storage</td><td>stopped, INTERRUPTED</td><td>stopped, quick INTERRUPTED, <span class="b PARTIAL">PARTIAL</span></td></tr>
+<tr><td>Stop · crash and resume · damaged kit, binary and results ZIP</td><td>safe stop · continues · refused</td><td>as expected; 0 processes left; no address in any ZIP</td></tr>
+<tr><td>Durable download line (PowerShell 5.1 and 7) · one command under 5.1</td><td>byte-exact · detached start</td><td>byte-exact · started, stopped, ZIP verified</td></tr>
+<tr><td>macOS: Mac Essential in the background, stop, crash and resume, damaged input</td><td>PARTIAL by design</td><td><span class="b PARTIAL">PARTIAL</span>; all ZIPs verified</td></tr>
+</tbody></table>
+<p class="muted">Hosted results check the procedure only (synthetic fixtures, no GPU). Durable copy read back by a fresh clone running <code>reproduce.sh</code>.</p>
+</section>
+
+<section id="arch"><h2>Architecture and system map</h2>
+<svg viewBox="0 0 1100 330" width="100%" role="img" aria-label="System map">
+<rect class="zone" x="10" y="10" width="640" height="310" rx="12"/><text x="24" y="30" class="lbl">SentriFace Live (separate application, same computer)</text>
+<rect class="zone" x="680" y="10" width="410" height="200" rx="12"/><text x="694" y="30" class="lbl">SentriFace Edge (read-only from Live; unchanged)</text>
+<rect class="box" x="30" y="50" width="190" height="70" rx="8"/><text x="42" y="72">Electron main process</text><text x="42" y="90" class="lbl">states: signed out, active, locked</text><text x="42" y="106" class="lbl">validates every renderer input</text>
+<rect class="box" x="250" y="50" width="190" height="70" rx="8"/><text x="262" y="72">Renderer (sandboxed)</text><text x="262" y="90" class="lbl">React, WebCodecs, Canvas 2D</text><text x="262" y="106" class="lbl">app://live, strict CSP, no Node</text>
+<rect class="box" x="470" y="50" width="160" height="70" rx="8"/><text x="482" y="72">GPU process</text><text x="482" y="90" class="lbl">hardware decoding</text><text x="482" y="106" class="lbl">(Chromium)</text>
+<rect class="box" x="30" y="160" width="190" height="70" rx="8"/><text x="42" y="182">Camera worker × N</text><text x="42" y="200" class="lbl">Rust, retina RTSP, one per camera</text><text x="42" y="216" class="lbl">encoded units, bounded queue</text>
+<rect class="box" x="30" y="260" width="190" height="48" rx="8"/><text x="42" y="282">Cameras (synthetic lab today)</text><text x="42" y="298" class="lbl">MediaMTX on loopback, test only</text>
+<rect class="box" x="250" y="160" width="190" height="70" rx="8"/><text x="262" y="182">Qualification kit</text><text x="262" y="200" class="lbl">engine, campaign, acceptance</text><text x="262" y="216" class="lbl">results ZIP, never uploaded</text>
+<rect class="box" x="470" y="160" width="160" height="70" rx="8"/><text x="482" y="182">Live Link client</text><text x="482" y="200" class="lbl">proposal (SL-A02)</text><text x="482" y="216" class="lbl">lease in memory only</text>
+<rect class="box" x="700" y="50" width="180" height="70" rx="8"/><text x="712" y="72">Edge backend</text><text x="712" y="90" class="lbl">accounts, Argon2id, lockout</text><text x="712" y="106" class="lbl">one window session</text>
+<rect class="box" x="900" y="50" width="170" height="70" rx="8"/><text x="912" y="72">Edge data</text><text x="912" y="90" class="lbl">encrypted library</text><text x="912" y="106" class="lbl">never opened by Live</text>
+<rect class="box" x="700" y="140" width="180" height="56" rx="8"/><text x="712" y="162">Live Link listener</text><text x="712" y="180" class="lbl">proposal; needs Edge approval (G3)</text>
+<path class="edge" d="M220 85 H250"/><path class="edge" d="M440 85 H470"/><path class="edge" d="M125 120 V160"/><path class="edge" d="M125 230 V260"/><path class="edge" d="M220 195 C 240 195, 240 110, 250 105"/>
+<path class="edge" d="M630 195 H700" stroke-dasharray="4 3"/><text x="640" y="188" class="lbl">pipe / socket</text><path class="edge" d="M790 120 V140"/><path class="edge" d="M880 85 H900"/>
+<text x="700" y="236" class="lbl">Live never reads Edge's database, keys, cookies,</text><text x="700" y="252" class="lbl">page token or launch proof. No TCP listener: Edge's</text>
+<text x="700" y="268" class="lbl">loopback bind, socket guard and outbound blocks stay.</text>
+<text x="700" y="284" class="lbl">Video continues until lease expiry if Edge stops;</text><text x="700" y="300" class="lbl">a Live restart without Edge fails closed.</text>
+</svg>
+<p class="muted">Solid: implemented in the prototype. Dashed: proposed for SL-A02, not implemented.</p>
+</section>
+
+<section id="ms"><h2>Completed milestones</h2>
+<table><thead><tr><th>Milestone</th><th>Tested revision</th><th>Result</th></tr></thead><tbody>
+<tr><td>SL-F01 feasibility</td><td>Edge <code>8b85d71c</code> / <code>94a7eca0</code> (study)</td><td>Feasible with three Edge additions and three experiments; D1–D18 open</td></tr>
+<tr><td>SL-A01a prototype, container and hosted</td><td><code>16fcb8a</code>, <code>4eb12e2</code>, <code>ec6ac32</code>, <code>f13d4e2</code></td><td><span class="b PARTIAL">B</span> PASS up to 4 × 720p and 2 × 1080p; 4 × 1080p25 PARTIAL on hosted Windows and macOS. Merged as PR #10 (<code>ddc1248</code>)</td></tr>
+<tr><td>SL-A01b preparation: kit, console, engine</td><td><code>eb620a3</code> → <code>564086d</code>, <code>6457d40</code>, <code>9793bd8</code></td><td>Kit verified on hosted Windows and macOS (PR #11)</td></tr>
+<tr><td>Physical Windows Quick (Windows agent)</td><td><code>9793bd8</code></td><td><span class="b PARTIAL">PARTIAL</span> 8 PASS, 0 FAIL, 8 NOT TESTED. Full interrupted</td></tr>
+<tr><td>Physical M3 Quick, Full, one hour (owner)</td><td><code>9793bd8</code></td><td>Every measured target met; hour <span class="b PARTIAL">PARTIAL</span> (mixed workload)</td></tr>
+<tr><td>Unattended qualification</td><td><code>d232bce</code> → <code>0f69457</code> → <code>adfb8e2</code> → <code>279561e</code></td><td>Two product defects found and fixed on hosted Windows (PR #14)</td></tr>
+<tr><td>Linux audit L1, L2 and final review</td><td><code>daf4ed0</code></td><td><span class="b PASS">PASS</span> hosted final-kit 52156719991, including the Windows agent's exact download and command</td></tr>
+<tr><td>Preservation, history audit, readiness audit, SL-A02 plan</td><td>PR #15 <code>c9301ee</code>, PR #16 (documents)</td><td>R1–R3 fixed; 186 MB preserved and read back; plan written</td></tr>
+<tr><td>Corrected kits after an independent review</td><td><code>80b5372</code> (PR #15)</td><td><span class="b PASS">PASS</span> hosted final-kit 52237168123 on Windows and macOS; preserved at <code>40ab562</code></td></tr>
+</tbody></table>
+</section>
+
+<section id="meas"><h2>Measurements and platform comparison</h2>
+<h3>Four 1080p25 cameras (limits: delivered ≥ 95%, interval p95 ≤ 60 ms, latency p95 ≤ 500 ms)</h3>
+<table><thead><tr><th>Platform</th><th>Revision</th><th class="n">Delivered</th><th class="n">Interval p95</th><th class="n">Latency p95</th><th class="n">Memory</th><th>Reading</th></tr></thead><tbody>
+<tr><td>Linux container, 8 vCPU, no GPU</td><td><code>9e405cb</code></td><td class="n">100%</td><td class="n">50.6 ms</td><td class="n">79.6 ms</td><td class="n">759 MiB PSS</td><td><span class="b PASS">PASS</span> software only</td></tr>
+<tr><td>Hosted Windows, 4 vCPU, no GPU</td><td><code>16fcb8a</code></td><td class="n">99.2% median</td><td class="n">47.5 ms median</td><td class="n">415 ms median</td><td class="n">—</td><td><span class="b PARTIAL">PARTIAL</span> one of five runs 87.6%</td></tr>
+<tr><td>Hosted macOS, virtual M1</td><td><code>eb620a3</code></td><td class="n">≈ 100%</td><td class="n">60.2 ms median</td><td class="n">85 ms median</td><td class="n">617–665 MiB footprint</td><td><span class="b PARTIAL">PARTIAL</span> interval at the limit</td></tr>
+<tr><td>Hosted Linux, 4 vCPU</td><td><code>16fcb8a</code></td><td class="n">52%</td><td class="n">80.0 ms</td><td class="n">840 ms</td><td class="n">—</td><td><span class="b FAIL">FAIL</span> CPU-bound</td></tr>
+<tr><td>Hosted Windows, EPYC 7763 (kit rehearsal)</td><td><code>daf4ed0</code></td><td class="n">—</td><td class="n">93.4 ms</td><td class="n">—</td><td class="n">—</td><td><span class="b FAIL">FAIL</span> software decoding; procedure check only</td></tr>
+<tr><td><b>Physical Windows, AMD Ryzen 5 5600H</b> (Windows agent, Quick)</td><td><code>9793bd8</code></td><td class="n">25 fps, min 99%</td><td class="n">58.8 ms</td><td class="n">88 ms</td><td class="n">348.3 MiB private</td><td><span class="b PASS">PASS</span> per target; hardware decoding unproven</td></tr>
+<tr><td><b>Physical Apple M3, 8 GB</b> (owner, Full)</td><td><code>9793bd8</code></td><td class="n">100%</td><td class="n">47.8 ms</td><td class="n">60 ms</td><td class="n">362.8 MiB footprint (limit 600)</td><td><span class="b PASS">PASS</span> per target; hardware decoding PARTIAL by design</td></tr>
+</tbody></table>
+<h3>Lifecycle on physical hardware</h3>
+<table><thead><tr><th>Check</th><th>Limit</th><th class="n">Windows (AMD)</th><th class="n">M3</th></tr></thead><tbody>
+<tr><td>Lock hides video</td><td>≤ 100 ms</td><td class="n">22 ms worst</td><td class="n">37.8 ms worst of 15</td></tr>
+<tr><td>Reconnection after source recovers</td><td>≤ 10 s</td><td class="n">2.32 s</td><td class="n">5.95 s worst of 7</td></tr>
+<tr><td>Shutdown</td><td>≤ 5 s</td><td class="n">514 ms</td><td class="n">≤ 168 ms</td></tr>
+<tr><td>Processes left after quitting</td><td>0</td><td class="n">0</td><td class="n">0 in 42 launches</td></tr>
+<tr><td>One hour, 4 × 1080p25</td><td>—</td><td class="n">not run</td><td class="n">0 lost source frames; mixed workload</td></tr>
+</tbody></table>
+<p class="muted">Sources: <code>docs/PERFORMANCE.md</code>, <code>evidence/sl-a01a</code>, <code>evidence/sl-a01b-prep/m3-owner-2026-12-27/</code>, <code>evidence/sl-a01b/2026-12-27-windows-9793bd8-154433Z/</code>, <code>final-kit-r4/</code>.</p>
+</section>
+
+<section id="lim"><h2>Qualification limitations</h2>
+<table><thead><tr><th>Limitation</th><th>Effect</th></tr></thead><tbody>
+<tr><td>Kits before <code>80b5372</code> (for example <code>daf4ed0</code>)</td><td>Superseded. A ZIP from one of them needs D-L48 applied by hand (SOP); the delivered kit applies it itself</td></tr>
+<tr><td>No hosted run has a hardware decoder</td><td>Hardware decoding is proven only by Windows GPU Video Decode counters on the physical PC</td></tr>
+<tr><td>macOS has no non-administrator decoder telemetry</td><td>M3 hardware decoding stays PARTIAL by design (IOKit observation only)</td></tr>
+<tr><td>H.265 stamps unreadable on 30–42% of M3 hardware-decoded frames</td><td>Latency from the rest; cause open (check-bit failures after a correct sync)</td></tr>
+<tr><td>The owner's Windows PC is AMD, not the Intel iGPU reference (D17)</td><td>Results qualify that PC, not the reference class</td></tr>
+<tr><td>Screen locks and sleep are recorded, never prevented</td><td>A lock in the hour or 24-hour stage gives BLOCKED; sleep detection by wall-clock gaps is conservative</td></tr>
+<tr><td>Windows Update or a restart can interrupt the 26-hour run</td><td>The same command resumes; the 24-hour stage is reported as interrupted, never as a pass</td></tr>
+<tr><td>Synthetic streams only</td><td>No physical cameras, ONVIF, USB capture or glass-to-glass latency</td></tr>
+</tbody></table>
+</section>
+
+<section id="custody"><h2>Evidence custody and expiry audit</h2>
+<table><thead><tr><th>Material</th><th>GitHub expiry</th><th>Durable copy</th><th>Readback</th></tr></thead><tbody>
+<tr><td><b>Corrected kits <code>80b5372</code></b>, run 52237168123 artifacts and logs</td><td>27 Jan 2027 (artifacts 18026207397, 18027049052)</td><td>Private <code>temp/sentriface-live/preservation-80b5372</code> <code>40ab562</code></td><td><span class="b PASS">verified</span> fresh clone, <code>reproduce.sh</code>, contents API</td></tr>
+<tr><td>Windows Complete kit <code>daf4ed0</code> (superseded)</td><td>26 Jan 2027 (artifact 17994413213)</td><td>Private <code>temp/sentriface-live/preservation-daf4ed0</code> <code>b734bcb</code>, <code>kits/daf4ed0/</code></td><td><span class="b PASS">verified</span> clone and contents API</td></tr>
+<tr><td>Mac Essential kits <code>daf4ed0</code>, <code>279561e</code></td><td>— (built locally)</td><td>Same branch, <code>kits/</code></td><td><span class="b PASS">verified</span></td></tr>
+<tr><td>26 console end-to-end artifacts</td><td>10 Jan 2027</td><td>Same branch, <code>ci/artifacts/</code></td><td><span class="b PASS">verified</span> server digests</td></tr>
+<tr><td>48 bench, campaign, kit and final-kit artifacts</td><td>25–26 Jan 2027</td><td>Same branch</td><td><span class="b PASS">verified</span></td></tr>
+<tr><td>2 kit artifacts at <code>9793bd8</code></td><td>26 Jan 2027</td><td>Inner kits in draft 499808096</td><td><span class="b PASS">verified</span> 28 Dec</td></tr>
+<tr><td>Job logs of 52 runs (134 logs)</td><td>Log retention</td><td>Same branch, <code>ci/logs/</code></td><td><span class="b PASS">verified</span></td></tr>
+<tr><td>Owner M3 ZIPs; Windows agent Quick</td><td>—</td><td>Drafts 499808096, 499828135</td><td>Retrieved and verified earlier</td></tr>
+<tr><td>Sanitized records, reports, this report</td><td>Permanent</td><td>Public <code>evidence/*</code> branches</td><td><span class="b PASS">verified</span> sha256sum -c</td></tr>
+<tr><td>Release-asset upload from the Kiro sandbox</td><td colspan="3"><span class="b BLOCKED">BLOCKED</span> <code>uploads.github.com</code> HTTP 401; drafts 499808114, 499808126, 499935943 are empty (cleanup needs owner approval)</td></tr>
+</tbody></table>
+</section>
+
+<section id="phys"><h2>Remaining physical acceptance (not scheduled)</h2>
+<table><thead><tr><th>Requirement</th><th>Machine</th><th>Closes when</th></tr></thead><tbody>
+<tr><td>Windows Complete, all 8 stages, kit <code>80b5372</code></td><td>Owner's Windows PC</td><td>One verified ZIP returned through a private draft</td></tr>
+<tr><td>4 × 1080p25 with hardware decoding shown by OS counters</td><td>Windows PC</td><td><code>hw-h264</code> PASS</td></tr>
+<tr><td>H.265 decision (D7)</td><td>Windows PC</td><td><code>hw-h265</code> PASS or UNSUPPORTED; each variant decodes or shows guidance</td></tr>
+<tr><td>Worker memory over one hour and 24 hours</td><td>Windows PC</td><td><code>worker-growth</code>, <code>long-growth</code> PASS or FAIL</td></tr>
+<tr><td>M3 one hour without other load; 24 hours</td><td>M3</td><td>Optional owner runs</td></tr>
+<tr><td>Manual checks: Win+L, sleep and resume, DPI 125% and 150%, Snap, keyboard</td><td>Windows PC, M3</td><td>Owner checklist</td></tr>
+</tbody></table>
+</section>
+
+<section id="seq"><h2>Future engineering sequence</h2>
+<ol>
+<li>Merge #11 (merge commit) → #14 → #15 → #16; #13 at any point. Retarget each stacked PR after the merge before it.</li>
+<li>Windows Complete on the owner's PC with kit <code>80b5372</code> (prompt <code>instructions/WINDOWS-CODEX-PROMPT.md</code> on the durable branch); review; accept onto <code>evidence/sl-a01b</code>; close the SL-A01b questions (stream strategy, H.265 policy).</li>
+<li>Optional: Mac Essential on the M3 with the same revision (<code>instructions/MAC-AGENT-PROMPT.md</code>).</li>
+<li>SL-A02 (after approval): P1 transport and P2 lease (no Edge), then P3 credential check and P4 projection on read-only pins, then P4 latency, P5 Edge responsiveness and P6 locking on Windows 11 and the M3. G2 report.</li>
+<li>G3: a separate Edge issue (SL-A03) for the Edge changes in the plan's section 11. Then SL-A04 (Live production), SL-A05 (physical cameras), SL-A06 (packaging).</li>
+</ol>
+</section>
+
+<section id="dec"><h2>Owner decisions</h2>
+<table><thead><tr><th>Decision</th><th>Recommended default</th><th>Blocks</th></tr></thead><tbody>
+<tr><td>Authorise merges #11 → #14 → #15 → #16 (and #13)</td><td>—</td><td>Integration</td></tr>
+<tr><td>When Windows Complete runs (about 26 hours); whether to pause Windows Update and lengthen the screen lock</td><td>Owner's choice</td><td>SL-A01b</td></tr>
+<tr><td>Whether to run Mac Essential on the M3 at <code>80b5372</code></td><td>Optional</td><td>Nothing</td></tr>
+<tr><td>Approve SL-A02 with read-only pins <code>94a7eca0</code> and <code>ce7ba2bc</code></td><td>Yes, read-only</td><td>SL-A02</td></tr>
+<tr><td>D1 roles · D2 lease 8 h · D3 offline unlock · D5 summary fields · D11 pairing · D12 desktop dependency</td><td>SL-F01 section 12 defaults</td><td>SL-A02</td></tr>
+<tr><td>Q-1 Edge workstation lock revokes Live leases</td><td>Yes when connected</td><td>P6</td></tr>
+<tr><td>Q-2 harness adapter importing Edge internals without modifying Edge</td><td>Yes for the experiment only</td><td>P3</td></tr>
+<tr><td>D17 reference Windows hardware</td><td>Intel Iris Xe 8 GB and UHD 620 class</td><td>Reference-class claims</td></tr>
+<tr><td>Cleanup of empty drafts and temporary branches</td><td>Keep until approved</td><td>Nothing</td></tr>
+</tbody></table>
+</section>
+
+<section id="agent"><h2>Next-agent instructions</h2>
+<ol>
+<li>Read <code>AGENTS.md</code>, <code>docs/PROJECT_STATE.md</code>, <code>docs/HANDOFF.md</code>, <code>docs/SOP.md</code>. Check live refs, PRs #11, #13–#16 and issues #1, #4, #5, #12.</li>
+<li>Read the handoff record: <code>gh api "repos/suraj-singh12/sentriface-research-assets/contents/records/live-windows-ready.json?ref=handoff/agent-transfers" -H "Accept: application/vnd.github.raw"</code>. Change it only through the contents API with its current <code>sha</code>.</li>
+<li>Verify the durable copy when needed: <code>git clone --depth 1 --single-branch --branch temp/sentriface-live/preservation-80b5372 https://github.com/suraj-singh12/sentriface-research-assets.git</code>, then <code>bash reproduce.sh</code>.</li>
+<li>When a Windows Complete ZIP arrives (draft <code>temp-sentriface-live-80b5372-windows</code>): download it, verify it, record a review note on <code>evidence/sl-a01b</code>, update #4.</li>
+<li>Do not start physical runs, merge, release, tag or change Edge without the owner's instruction. Report every target as PASS, FAIL, PARTIAL, UNSUPPORTED, NOT TESTED or BLOCKED.</li>
+</ol>
+</section>
+</main>
+<footer>Generated by the Kiro SentriFace Live agent from repository records; no personal data, credentials, addresses or real camera content. Report SHA-256 is listed in the folder's <code>SHA256SUMS</code>.</footer>
+</body>
+</html>

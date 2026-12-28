@@ -15,6 +15,7 @@ Append-only. Each folder records its revision, environment, commands and limitat
 | [sl-a01b-prep/history-audit-2026-12-28/](sl-a01b-prep/history-audit-2026-12-28/README.md) | Historical evidence audit SL-F01 to SL-A01b: every checksum list and link verified, all 52 runs classified, all 76 artifacts and their durable copies, supplementary checksums for folders that had none |
 | [sl-a01b-prep/report-2026-12-28/](sl-a01b-prep/report-2026-12-28/README.md) | Standalone offline HTML engineering report (dashboard, architecture, measurements, custody, physical acceptance, sequence, owner decisions) |
 | [sl-a01b-prep/final-kit-r5/](sl-a01b-prep/final-kit-r5/README.md) | **Delivered kits** at `80b5372` with the corrected acceptance (D-L48), hosted run 52237168123 PASS on Windows and macOS, packaged verdict cases. Durable copy: private `temp/sentriface-live/preservation-80b5372` |
+| [sl-a01b-prep/report-2026-12-28-corrected-kits/](sl-a01b-prep/report-2026-12-28-corrected-kits/README.md) | Standalone offline HTML report updated for the corrected kits |
 | Branch `evidence/sl-a01a` | SL-A01a hosted and container measurements |
 
 Private material (owner M3 records, large payload manifests) is in `suraj-singh12/sentriface-research-assets`:
