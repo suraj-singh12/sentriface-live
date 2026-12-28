@@ -475,3 +475,20 @@ test("H.265 and MJPEG: one good result never passes a variant that failed or was
   assert.equal(m([mj("mjpeg-1x720p25", true)]), "PASS");
   assert.equal(m([], { plannedSteps: ["mjpeg"] }), "PARTIAL");
 });
+
+test("hardware-only runs and MJPEG scenarios: decoded runs never pass for one that did not stream or was not measured (readiness follow-up R2b)", () => {
+  const win = (from, to) => ({ from, to });
+  const hw = (name, ok) => ({ name, environment: {}, codec: "h264", ok, cams: 1, preset: "1080p25", diagnostics: { decoderPreference: "prefer-hardware", decoderSupport: { "h264-high-1080p": { "prefer-hardware": true } } },
+    grid: ok ? { tiles: { cam1: { deliveredFps: 25, deliveredRatio: 1 } }, window: win(1000, 11000), gpuPids: [500], appPids: [400] } : null });
+  const tel = { files: 1, available: true, decodeSamples: 3, decodeActive: true, decodePeakPct: 12, adapters: [], samples: [{ at: 5000, pid: 500, value: 12 }] };
+  const h = (recs) => evaluate(recs, { platform: "win32", arch: "x64", telemetry: tel }).checks.find((c) => c.id === "hw-h264");
+  assert.equal(h([hw("hw-1x1080p25-h264", true)]).state, "PASS");
+  assert.equal(h([hw("hw-1x1080p25-h264", true), hw("hw-4x1080p25-h264", false)]).state, "PARTIAL", "the 4-camera hardware run did not stream");
+  assert.match(h([hw("hw-1x1080p25-h264", true), hw("hw-4x1080p25-h264", false)]).value, /1 hardware-only H.264 run did not stream/);
+  const grid = { tiles: { cam1: { deliveredFps: 25, deliveredRatio: 1, intervalP95: 45 } } };
+  const mj = { name: "mjpeg-1x720p25", environment: {}, cams: 1, preset: "720p25", codec: "mjpeg", grid };
+  const m = (recs, opts) => evaluate(recs, opts).checks.find((c) => c.id === "mjpeg");
+  assert.equal(m([mj], { plannedSteps: ["mjpeg"] }).state, "PARTIAL", "the 4-camera scenario has no record");
+  assert.match(m([mj], { plannedSteps: ["mjpeg"] }).value, /not measured: 4x720p15/);
+  assert.equal(m([mj, { ...mj, name: "mjpeg-4x720p15", cams: 4, preset: "720p15", grid: { tiles: Object.fromEntries([1, 2, 3, 4].map((i) => [`cam${i}`, grid.tiles.cam1])) } }], { plannedSteps: ["mjpeg"] }).state, "PASS");
+});

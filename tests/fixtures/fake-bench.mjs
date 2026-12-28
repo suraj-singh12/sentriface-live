@@ -5,6 +5,9 @@
 // Behaviour per suite from SFL_FAKE_BENCH, a comma list of suite=mode:
 //   ok (default) · fail-transient (exits without records) · fail-measured (records that miss targets)
 //   hang (waits for "cancel" on stdin) · interrupt (lock event in the records) · grow (memory rises in stability)
+//   main10-error (codecs: Main decodes, Main 10 fails without guidance) · no-stream (mjpeg: the 4-camera scenario never streams)
+// The hardware suite writes synthetic decoder telemetry for its own windows on Windows (or with SFL_FAKE_TELEMETRY=1),
+// so a fully successful synthetic run can reach PASS; never evidence.
 import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -49,9 +52,22 @@ if (suite === "quick") {
   for (const [n, p] of [[1, "720p25"], [4, "720p25"], [4, "1080p25"], [2, "720p25"], [1, "1080p25"], [2, "1080p25"], [1, "720p30"], [4, "720p15"], [2, "1080p30"]]) scenario(`matrix-${n}x${p}-r1`, n, p, { timing: { lockToHiddenMs: 30, canvasesWhileLocked: 0 } });
 } else if (suite === "codecs") {
   // The bench's codec records: Main and Main 10 through both engines.
-  for (const p of ["main", "main10"]) for (const e of ["retina", "ffmpeg"]) save(`codec-h265-${p}-${e}`, { ok: true, codec: "h265", profile: p, engine: e, decoded: true, grid: grid(1), state: "playing", end });
+  for (const p of ["main", "main10"]) for (const e of ["retina", "ffmpeg"]) {
+    const broken = mode === "main10-error" && p === "main10";
+    save(`codec-h265-${p}-${e}`, { ok: true, codec: "h265", profile: p, engine: e, decoded: !broken, grid: broken ? null : grid(1), state: broken ? "error" : "playing", reason: broken ? "decode_error (fixture)" : undefined, end });
+  }
+} else if (suite === "mjpeg") {
+  for (const [n, p] of [[1, "720p25"], [4, "720p15"]]) {
+    if (mode === "no-stream" && n === 4) save(`mjpeg-${n}x${p}`, { ok: false, cams: n, preset: p, codec: "mjpeg", stream: { ok: false }, end });
+    else scenario(`mjpeg-${n}x${p}`, n, p, { codec: "mjpeg" });
+  }
 } else if (suite === "hardware") {
   for (const c of ["h264", "h265"]) scenario(`hw-1x1080p25-${c}`, 1, "1080p25", { codec: c, diagnostics: { decoderPreference: "prefer-hardware" } });
+  if (process.platform === "win32" || process.env.SFL_FAKE_TELEMETRY === "1") {
+    // Video Decode engine samples for the fixture's own GPU process (pid 2) inside each window.
+    const samples = [0, 3, 6].map((s) => ({ time: new Date(Date.now() - 9000 + s * 1000).toISOString(), instance: "pid_2_luid_0x0_phys_0_eng_1_engtype_VideoDecode", value: 12 }));
+    fs.writeFileSync(path.join(o.out, "fixture-windows-gpu-telemetry.json"), JSON.stringify({ available: true, adapters: ["fixture adapter"], samples }));
+  }
 } else if (suite === "faults") {
   save("faults-2x720p25", { ok: true, lockCycles: { lockToHiddenMax: 50, canvasesWhileLockedTotal: 0 }, interrupt5s: { recoveryAfterSourceMs: 3000 }, workerKill: { recoveryMs: 2000 }, rendererCrash: { lockedAfterReload: true }, end });
 } else if (suite === "compare") {

@@ -115,6 +115,40 @@ test("the run's verdict follows the consolidated evaluation, not the per-profile
   assert.equal(res.stages.find((s) => s.id === "full").sessions.length, 2, "both attempts stay in the ZIP");
 });
 
+test("fully successful synthetic evidence reaches PASS; every other outcome keeps its state (readiness acceptance)", () => {
+  const results = tmp();
+  const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_TELEMETRY: "1" });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const c = state(results);
+  const d = fs.readdirSync(results).find((x) => x.includes("-campaign-"));
+  const res = JSON.parse(fs.readFileSync(path.join(results, d, "export", "results.json"), "utf8"));
+  const combined = res.evaluation.combined;
+  // Screen locks are reported on Windows and macOS only; elsewhere that one check stays NOT TESTED.
+  const locks = ["win32", "darwin"].includes(process.platform);
+  assert.deepEqual(combined.incomplete.map((x) => x.id), locks ? [] : ["uninterrupted"], JSON.stringify(combined.incomplete));
+  assert.equal(combined.verdict, locks ? "PASS" : "PARTIAL");
+  assert.equal(c.verdict, locks ? "PASS" : "PARTIAL", "the run's verdict follows the combined evaluation");
+  for (const id of ["delivery", "interval", "latency", "lock", "reconnect", "orphans", "shutdown", "worker-growth", "stalls", "long-growth", "h265", "mjpeg", "hw-h264", "hw-h265"]) {
+    assert.equal(combined.checks.find((x) => x.id === id).state, "PASS", id);
+  }
+  assert.equal(combined.checks.find((x) => x.id === "m3-memory").state, "NOT TESTED", "not an M3: untested, not passed");
+});
+
+test("packaged R2 cases: a Main 10 failure or an MJPEG scenario that never streamed fails the run", () => {
+  for (const [mode, id] of [["codecs=main10-error", "h265"], ["mjpeg=no-stream", "mjpeg"]]) {
+    const results = tmp();
+    const r = campaign(results, ["--preset", "windows-complete", "--yes"], { SFL_FAKE_BENCH: mode, SFL_FAKE_TELEMETRY: "1" });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const c = state(results);
+    assert.equal(stage(c, "full").result, "FAIL", mode);
+    assert.equal(c.verdict, "FAIL", mode);
+    const d = fs.readdirSync(results).find((x) => x.includes("-campaign-"));
+    const res = JSON.parse(fs.readFileSync(path.join(results, d, "export", "results.json"), "utf8"));
+    assert.equal(res.evaluation.combined.checks.find((x) => x.id === id).state, "FAIL", mode);
+    assert.equal(stage(c, "day").status, "completed", "independent stages still run");
+  }
+});
+
 test("the full stage records both H.265 variants through the fixture bench", () => {
   const results = tmp();
   const r = campaign(results, ["--preset", "windows-complete", "--yes"]);

@@ -110,6 +110,11 @@ export const EXPECTED_CONFIGS = {
   matrix: ["1x720p25", "4x720p25", "4x1080p25", "2x720p25", "1x1080p25", "2x1080p25", "1x720p30", "4x720p15", "2x1080p30"],
 };
 
+// The MJPEG step's scenarios (bench/run.mjs suiteMjpeg).
+const EXPECTED_MJPEG = ["mjpeg-1x720p25", "mjpeg-4x720p15"];
+// PASS becomes PARTIAL when something planned was not measured.
+const covered1 = (state, missing) => (missing && state === "PASS" ? "PARTIAL" : state);
+
 // Screen locks are reported only on macOS and Windows (Electron powerMonitor 'lock-screen').
 const LOCK_EVENTS = new Set(["darwin", "win32"]);
 
@@ -243,8 +248,11 @@ export function evaluate(records, { platform, arch, cpuModel = "", profile = "qu
   const mjAll = by("mjpeg-");
   const mj = mjAll.filter((r) => r.grid).map(recordMetrics);
   const mjFailed = mjAll.filter((r) => !r.grid).length;
-  checks.push(check("mjpeg", "MJPEG (synthetic RFC 2435 fixture)", !mjAll.length ? ((plannedSteps || []).includes("mjpeg") ? "PARTIAL" : "NOT TESTED") : mjFailed || !mj.length ? "FAIL" : stateFor(mj.map((m) => m.deliveredRatio), (v) => v >= LIMITS.deliveredRatio),
-    [mj.map((m) => `${m.cams} × ${m.preset}: ${m.deliveredFps} fps, interval p95 ${m.intervalP95} ms`).join("; "), mjFailed ? `${mjFailed} scenario${mjFailed > 1 ? "s" : ""} never streamed` : ""].filter(Boolean).join("; ") || null, "≥ 95% delivered"));
+  // A planned scenario without any record (the step stopped part-way) leaves the check incomplete.
+  const mjMissing = (plannedSteps || []).includes("mjpeg") ? EXPECTED_MJPEG.filter((n) => !mjAll.some((r) => r.name === n)) : [];
+  const mjState = !mjAll.length ? (mjMissing.length ? "PARTIAL" : "NOT TESTED") : mjFailed || !mj.length ? "FAIL" : covered1(stateFor(mj.map((m) => m.deliveredRatio), (v) => v >= LIMITS.deliveredRatio), mjMissing.length);
+  checks.push(check("mjpeg", "MJPEG (synthetic RFC 2435 fixture)", mjState,
+    [mj.map((m) => `${m.cams} × ${m.preset}: ${m.deliveredFps} fps, interval p95 ${m.intervalP95} ms`).join("; "), mjFailed ? `${mjFailed} scenario${mjFailed > 1 ? "s" : ""} never streamed` : "", mjMissing.length ? `not measured: ${mjMissing.map((n) => n.replace(/^mjpeg-/, "")).join(", ")}` : ""].filter(Boolean).join("; ") || null, "≥ 95% delivered"));
 
   // Hardware decoding evidence, per codec. Decoding under the hardware-only preference
   // is necessary but never sufficient: a PASS needs OS decoder telemetry showing
@@ -351,6 +359,12 @@ export function hardwareCheck(records, codec, telemetry, platform = null) {
   if (perRun.some((x) => !x.covered)) return { state: "PARTIAL", value: "inconclusive: telemetry did not cover the measurement", detail: `${preferOnly} Decoder telemetry has no samples for at least one ${name} measurement window.` };
   const peak = Math.max(...perRun.map((x) => x.peak));
   const systemWide = perRun.some((x) => x.systemWide);
+  // A hardware-only run of the same codec that did not stream is unexplained: the runs that
+  // decoded cannot pass the check for it (readiness follow-up R2b, same rule as the H.265 variants).
+  const notStreamed = rs.length - decoded.length;
+  if (perRun.every((x) => x.peak > 0) && notStreamed) {
+    return { state: "PARTIAL", value: `inconclusive: ${notStreamed} hardware-only ${name} run${notStreamed > 1 ? "s" : ""} did not stream`, detail: `The Video Decode engine was active during the ${decoded.length} run${decoded.length > 1 ? "s" : ""} that decoded, but ${notStreamed} of ${rs.length} hardware-only ${name} runs showed no video; the cause is in the run's log.` };
+  }
   if (perRun.every((x) => x.peak > 0)) {
     return { state: "PASS", value: `Video Decode engine active, peak ${peak}%`, detail: `During every hardware-only ${name} measurement the GPU Video Decode engine was busy${systemWide ? " (counters without process ids: system-wide)" : " in SentriFace Live's own processes"}.` };
   }
