@@ -8,6 +8,17 @@ What the kit does: it plays made-up (synthetic) test cameras in SentriFace Live 
 
 Your Quick, Full and One-hour results are already taken. To check this revision on the Mac, right-click **Run-Full-Qualification.command** → **Open** → **Open**, read the plan and press **Return**. It runs a quick regression check, hardware-only decoding with the macOS decoder observation and an eight-minute controlled check with the Mac otherwise idle (to compare with the one-hour run, which was taken while other applications were in use). Earlier verified results ZIPs in the kit's `results` folder are included unchanged. It ends with one ZIP: `results/SentriFace-Live-Mac-Essential-….zip`. Do not use the Mac for those 20 minutes.
 
+## With an automation agent on the Mac (Mac Essential, about 20 minutes)
+
+The handoff record `records/live-windows-ready.json` (private `sentriface-research-assets`, branch `handoff/agent-transfers`) also names the verified Mac kit under `mac`. In Terminal, with an authenticated GitHub CLI (`REF` and `DIR` from `mac.durable.branch` and `mac.durable.directory`; the record's `mac.acquire.download` has them filled in):
+
+```sh
+mkdir -p ~/SentriFace-Kit && cd ~/SentriFace-Kit && for f in SentriFace-Live-Qualification-Kit-macOS-AppleSilicon.zip SentriFace-Live-Qualification-Kit-macOS-AppleSilicon.zip.sha256; do gh api "repos/suraj-singh12/sentriface-research-assets/contents/DIR/$f?ref=REF" -H "Accept: application/vnd.github.raw" > "$f"; done
+shasum -a 256 -c SentriFace-Live-Qualification-Kit-macOS-AppleSilicon.zip.sha256 && ditto -x -k SentriFace-Live-Qualification-Kit-macOS-AppleSilicon.zip . && cd SentriFace-Live-Qualification-Kit-macOS-AppleSilicon && nohup ./Run-Full-Qualification.command --yes > ~/SentriFace-Kit/mac-essential.log 2>&1 &
+```
+
+Progress: `./Run-Full-Qualification.command --status`. Stop safely: `--stop`. After an interruption, run `./Run-Full-Qualification.command --yes` again; it continues. The ZIP to return is `results/SentriFace-Live-Mac-Essential-*.zip`; its verdict is PARTIAL by design (no one-hour run and no decoder telemetry on macOS). Keep the Mac awake, unlocked and otherwise unused for those 20 minutes. This background start, stop, crash and resume were run through the launcher on a hosted Mac by the `final-kit` job (fixture bench).
+
 ## 1 · Download
 
 1. Download **SentriFace-Live-Qualification-Kit-macOS-AppleSilicon.zip** and, if offered, its `.sha256` file.
