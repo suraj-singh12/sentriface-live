@@ -13,7 +13,7 @@ Producer: Kiro SentriFace Live agent. Read-only audit of every milestone, run an
 
 | Finding | Disposition |
 |---|---|
-| Four folders on this branch had no checksum list: `final-kit-r2/` (57 files), `m3-owner-2026-12-27/` (17), `unattended/` (68), `windows-agent-2026-12-27/` (6), plus `evidence/INDEX.md` | Added [SHA256SUMS-supplement](SHA256SUMS-supplement) (149 files, paths relative to this folder); the original folders are unchanged. Git blob IDs already protected them |
+| Four folders on this branch had no checksum list: `final-kit-r2/` (57 files), `m3-owner-2026-12-27/` (17), `unattended/` (68), `windows-agent-2026-12-27/` (6) (the index itself is a living file and is not checksummed) | Added [SHA256SUMS-supplement](SHA256SUMS-supplement) (148 files, paths relative to this folder); the original folders are unchanged. Git blob IDs already protected them |
 | PR #11's head `fa07f3a` has no complete PR CI: macOS was never acquired (run 52085934702). `fa07f3a` changed the workflow only after `9793bd8`, whose PR CI 52084132358 passed on all three platforms | Recorded; no code was tested at `fa07f3a` that was not tested at `9793bd8` |
 | Issue #5 states the Edge regression target as ≤ 15%; SL-F01 has two targets: ≤ 10% for Edge operator latency under Live Link load (SL-E01) and ≤ 15% for Edge latency with Live video running (SL-E02/E03) | Both kept, named separately in `docs/SL-A02-PLAN.md`; issue #5 corrected by comment |
 | The unattended run's headline verdict could never be PASS (readiness audit R3) | Fixed on PR #15 (D-L48); the stage and combined results in earlier ZIPs are unaffected |
