@@ -50,9 +50,16 @@ mindmap
         Sleep and lock recorded
         Results verify, whole-word sanitizer
         macOS IOKit observation, not proof
+      Readiness audit (D-L48)
+        Retries judged with the first attempt
+        H.265 variants one by one
+        Run verdict from the combined evaluation
+        Follow-ups R1b, R2b, R3b (D-L50)
+        Corrected kits 80b5372, hosted PASS
     Evidence
       evidence/sl-a01a
-      evidence/sl-a01b-prep
+      evidence/sl-a01b-prep, history audit
+      Private preservation branch, handoff record
       Owner results: unreviewed until accepted
     Open, physical only
       4 x 1080p on hardware
@@ -61,9 +68,12 @@ mindmap
       Windows worker memory
       Hardware decoding evidence
     Next
-      Owner runs kit on M3
-      SL-A01b review
-      SL-A02 Edge experiment, specified
+      Windows Complete on the owner's PC
+      SL-A01b review with D-L48
+      SL-A02 Edge experiment, specified and planned
+        P1 transport, P2 lease
+        P3 credential check, P4 projection
+        P5 Edge responsiveness, P6 locking
 ```
 
 ## Where to look
@@ -79,4 +89,4 @@ mindmap
 | How is it tested? | [TESTING](TESTING.md) |
 | What happens on real hardware next? | [HARDWARE_QUALIFICATION](HARDWARE_QUALIFICATION.md), [owner guides](../user-docs/qualification/README.md) |
 | Which experiments ran, and where are the records? | [EXPERIMENTS](EXPERIMENTS.md) |
-| How will Edge connect? | [EDGE_INTEGRATION](EDGE_INTEGRATION.md) (proposed), [SL-A02-SPEC](SL-A02-SPEC.md) (experiment, proposal) |
+| How will Edge connect? | [EDGE_INTEGRATION](EDGE_INTEGRATION.md) (proposed), [SL-A02-SPEC](SL-A02-SPEC.md) (experiment, proposal), [SL-A02-PLAN](SL-A02-PLAN.md) (plan, proposal) |
