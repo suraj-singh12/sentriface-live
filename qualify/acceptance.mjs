@@ -110,6 +110,11 @@ export const EXPECTED_CONFIGS = {
   matrix: ["1x720p25", "4x720p25", "4x1080p25", "2x720p25", "1x1080p25", "2x1080p25", "1x720p30", "4x720p15", "2x1080p30"],
 };
 
+// The MJPEG step's scenarios (bench/run.mjs suiteMjpeg).
+const EXPECTED_MJPEG = ["mjpeg-1x720p25", "mjpeg-4x720p15"];
+// PASS becomes PARTIAL when something planned was not measured.
+const covered1 = (state, missing) => (missing && state === "PASS" ? "PARTIAL" : state);
+
 // Screen locks are reported only on macOS and Windows (Electron powerMonitor 'lock-screen').
 const LOCK_EVENTS = new Set(["darwin", "win32"]);
 
@@ -243,15 +248,19 @@ export function evaluate(records, { platform, arch, cpuModel = "", profile = "qu
   const mjAll = by("mjpeg-");
   const mj = mjAll.filter((r) => r.grid).map(recordMetrics);
   const mjFailed = mjAll.filter((r) => !r.grid).length;
-  checks.push(check("mjpeg", "MJPEG (synthetic RFC 2435 fixture)", !mjAll.length ? ((plannedSteps || []).includes("mjpeg") ? "PARTIAL" : "NOT TESTED") : mjFailed || !mj.length ? "FAIL" : stateFor(mj.map((m) => m.deliveredRatio), (v) => v >= LIMITS.deliveredRatio),
-    [mj.map((m) => `${m.cams} × ${m.preset}: ${m.deliveredFps} fps, interval p95 ${m.intervalP95} ms`).join("; "), mjFailed ? `${mjFailed} scenario${mjFailed > 1 ? "s" : ""} never streamed` : ""].filter(Boolean).join("; ") || null, "≥ 95% delivered"));
+  // A planned scenario without any record (the step stopped part-way) leaves the check incomplete.
+  const mjMissing = (plannedSteps || []).includes("mjpeg") ? EXPECTED_MJPEG.filter((n) => !mjAll.some((r) => r.name === n)) : [];
+  const mjState = !mjAll.length ? (mjMissing.length ? "PARTIAL" : "NOT TESTED") : mjFailed || !mj.length ? "FAIL" : covered1(stateFor(mj.map((m) => m.deliveredRatio), (v) => v >= LIMITS.deliveredRatio), mjMissing.length);
+  checks.push(check("mjpeg", "MJPEG (synthetic RFC 2435 fixture)", mjState,
+    [mj.map((m) => `${m.cams} × ${m.preset}: ${m.deliveredFps} fps, interval p95 ${m.intervalP95} ms`).join("; "), mjFailed ? `${mjFailed} scenario${mjFailed > 1 ? "s" : ""} never streamed` : "", mjMissing.length ? `not measured: ${mjMissing.map((n) => n.replace(/^mjpeg-/, "")).join(", ")}` : ""].filter(Boolean).join("; ") || null, "≥ 95% delivered"));
 
   // Hardware decoding evidence, per codec. Decoding under the hardware-only preference
   // is necessary but never sufficient: a PASS needs OS decoder telemetry showing
   // SentriFace Live's own GPU process using the Video Decode engine during that
   // codec's measurement window.
-  const hwH264 = hardwareCheck(records, "h264", telemetry, platform);
-  const hwH265 = hardwareCheck(records, "h265", telemetry, platform);
+  const hwPlanned = (plannedSteps || []).includes("hardware");
+  const hwH264 = hardwareCheck(records, "h264", telemetry, platform, hwPlanned);
+  const hwH265 = hardwareCheck(records, "h265", telemetry, platform, hwPlanned);
   checks.push(check("hw-h264", "Hardware H.264 decoding (decoder telemetry)", hwH264.state, hwH264.value, "decode-engine activity during the measurement", hwH264.detail));
   checks.push(check("hw-h265", "Hardware H.265 decoding (decoder telemetry)", hwH265.state, hwH265.value, "decode-engine activity during the measurement", hwH265.detail));
 
@@ -304,7 +313,20 @@ export function evaluate(records, { platform, arch, cpuModel = "", profile = "qu
 // Telemetry instance names look like "pid_1234_luid_..._engtype_VideoDecode".
 const instancePid = (name) => { const m = /pid_(\d+)_/i.exec(String(name || "")); return m ? Number(m[1]) : null; };
 
-export function hardwareCheck(records, codec, telemetry, platform = null) {
+// The hardware step's runs (bench/run.mjs suiteHardware).
+export const EXPECTED_HW = { h264: ["hw-1x1080p25-h264", "hw-4x1080p25-h264"], h265: ["hw-1x720p25-h265"] };
+
+export function hardwareCheck(records, codec, telemetry, platform = null, planned = false) {
+  const r0 = hardwareCheckRuns(records, codec, telemetry, platform);
+  // A planned hardware-only run without any record leaves the check incomplete (readiness R2b).
+  const missing = planned ? EXPECTED_HW[codec].filter((n) => !records.some((r) => r.name === n)) : [];
+  if (!missing.length) return r0;
+  const note = `Not measured: ${missing.join(", ")}.`;
+  if (r0.state === "PASS" || r0.state === "NOT TESTED") return { state: "PARTIAL", value: `inconclusive: ${missing.length} planned hardware-only run${missing.length > 1 ? "s" : ""} not measured`, detail: [r0.state === "PASS" ? r0.detail : "", note].filter(Boolean).join(" ") };
+  return { ...r0, detail: [r0.detail, note].filter(Boolean).join(" ") };
+}
+
+function hardwareCheckRuns(records, codec, telemetry, platform) {
   const name = codec === "h264" ? "H.264" : "H.265";
   const all = records.filter((r) => r.name?.startsWith("hw-") && (r.codec || "h264") === codec);
   if (!all.length) return { state: "NOT TESTED", value: null, detail: "The hardware-only decoding step was not part of this test." };
@@ -351,6 +373,12 @@ export function hardwareCheck(records, codec, telemetry, platform = null) {
   if (perRun.some((x) => !x.covered)) return { state: "PARTIAL", value: "inconclusive: telemetry did not cover the measurement", detail: `${preferOnly} Decoder telemetry has no samples for at least one ${name} measurement window.` };
   const peak = Math.max(...perRun.map((x) => x.peak));
   const systemWide = perRun.some((x) => x.systemWide);
+  // A hardware-only run of the same codec that did not stream is unexplained: the runs that
+  // decoded cannot pass the check for it (readiness follow-up R2b, same rule as the H.265 variants).
+  const notStreamed = rs.length - decoded.length;
+  if (perRun.every((x) => x.peak > 0) && notStreamed) {
+    return { state: "PARTIAL", value: `inconclusive: ${notStreamed} hardware-only ${name} run${notStreamed > 1 ? "s" : ""} did not stream`, detail: `The Video Decode engine was active during the ${decoded.length} run${decoded.length > 1 ? "s" : ""} that decoded, but ${notStreamed} of ${rs.length} hardware-only ${name} runs showed no video; the cause is in the run's log.` };
+  }
   if (perRun.every((x) => x.peak > 0)) {
     return { state: "PASS", value: `Video Decode engine active, peak ${peak}%`, detail: `During every hardware-only ${name} measurement the GPU Video Decode engine was busy${systemWide ? " (counters without process ids: system-wide)" : " in SentriFace Live's own processes"}.` };
   }

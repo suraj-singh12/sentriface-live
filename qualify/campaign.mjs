@@ -211,8 +211,15 @@ async function stageProfile(c, stage) {
       onSession: (dir) => { stage.sessions = [...(stage.sessions || []), dir]; save(c); } });
     return r;
   };
+  const readSession = (d) => { try { return JSON.parse(fs.readFileSync(path.join(d, "session.json"), "utf8")); } catch { return null; } };
+  // Low storage stops the whole run (later stages would not fit); it still ends with a report.
+  // Read after every attempt, so a stop of the first attempt is never lost behind a retry.
+  const noteStop = (d) => { const s = readSession(d); if (s?.cancelReason === "storage low" && !c.stopRequested) c.stopRequested = "free storage too low"; return s; };
   let r = await attempt(stage.only || null, null);
-  const retry = c.stopRequested ? [] : transientFailures(r.dir);
+  const s1 = noteStop(r.dir);
+  // An attempt that was cancelled or cut short is never retried: it is INTERRUPTED (readiness R1b).
+  const cut = ["cancelled", "interrupted"].includes(s1?.status);
+  const retry = c.stopRequested || cut ? [] : transientFailures(r.dir);
   let retryDirs = null;
   if (retry.length && (stage.retries || 0) < 1) {
     stage.retries = (stage.retries || 0) + 1;
@@ -220,10 +227,14 @@ async function stageProfile(c, stage) {
     await engine.cleanup({ quiet: true });
     await new Promise((res) => setTimeout(res, Number(process.env.SFL_CAMPAIGN_RETRY_DELAY_MS) || 10_000));
     const first = r.dir;
+    // Saved before the retry starts, so an interruption during the retry still knows what it replaces.
+    stage.pendingRetry = { first: stage.sessions.length - 1, steps: retry };
+    save(c);
     r = await attempt(retry, "retry");
     retryDirs = { first, retry: r.dir, steps: retry };
+    noteStop(r.dir);
   }
-  // Low storage stops the whole run (later stages would not fit); it still ends with a report.
+  delete stage.pendingRetry;
   try {
     const sess = JSON.parse(fs.readFileSync(path.join(stage.sessions.at(-1), "session.json"), "utf8"));
     if (sess.cancelReason === "storage low" && !c.stopRequested) c.stopRequested = "free storage too low";
@@ -236,16 +247,19 @@ async function stageProfile(c, stage) {
   // A retry runs only the steps that stopped before measuring. Judge the stage on the first
   // attempt's other steps plus the retry, so a failure measured before the retry is never
   // dropped (readiness audit R1).
+  stage.judged = Object.fromEntries((last?.evaluation?.checks || []).map((x) => [x.id, x.state]));
   if (retryDirs) {
     const j = judgeRetried(stage, retryDirs.first, retryDirs.retry, retryDirs.steps);
-    if (j) { stage.verdict = j.verdict; stage.evaluatedSteps = j.steps; }
+    if (j) { stage.verdict = j.verdict; stage.evaluatedSteps = j.steps; stage.judged = j.checks; }
   }
   // The sessions that stand for this stage in the consolidated evaluation: the last attempt, or
   // the first attempt without its retried steps plus the retry. An attempt cut short and then
   // run again is kept in the ZIP but no longer judged (readiness audit R3).
   const n = stage.sessions.length;
   stage.effective = retryDirs ? [{ i: n - 2, exclude: retryDirs.steps }, { i: n - 1, exclude: [] }] : [{ i: n - 1, exclude: [] }];
-  stage.sessionStatus = last?.status ?? "unknown";
+  // Every judged attempt counts: a cut-short first attempt keeps the stage INTERRUPTED.
+  const judgedStatus = (retryDirs ? [retryDirs.first, retryDirs.retry] : [r.dir]).map((d) => readSession(d)?.status);
+  stage.sessionStatus = judgedStatus.find((x) => ["cancelled", "interrupted"].includes(x)) || last?.status || "unknown";
   stage.zips = stage.sessions.map((d) => path.join(engine.RESULTS, `SentriFace-Live-results-${path.basename(d)}.zip`)).filter((z) => fs.existsSync(z));
   stage.result = ["cancelled", "interrupted"].includes(stage.sessionStatus) ? "INTERRUPTED" : stage.verdict;
   return true;
@@ -271,7 +285,15 @@ export function judgeRetried(stage, firstDir, retryDir, retried) {
   const ev = evaluate(records, { platform: facts.platform, arch: facts.arch, cpuModel: facts.cpuModel || "", profile: s1.profile, telemetry, powerEvents: [...(s1.powerEvents || []), ...(s2.powerEvents || [])],
     monitoring: { console: Boolean(s1.monitoring?.console || s2.monitoring?.console), systemSamples: samples(s1, firstDir) + samples(s2, retryDir) }, plannedSteps });
   const verdict = s1.status === "blocked" || s2.status === "blocked" ? "BLOCKED" : ev.verdict;
-  return { verdict, steps: plannedSteps };
+  return { verdict, steps: plannedSteps, checks: Object.fromEntries(ev.checks.map((x) => [x.id, x.state])) };
+}
+
+// A check's state as the stage was judged (after a retry: first attempt plus retry, readiness R1b).
+// Older checkpoints have no judged map: the last session, as before.
+export function judgedCheck(stage, id) {
+  if (!stage?.sessions?.length) return null;
+  if (stage.judged && id in stage.judged) return stage.judged[id];
+  return readStage(stage.sessions.at(-1))?.evaluation?.checks?.find((x) => x.id === id)?.state ?? null;
 }
 
 // Is continuing to the 24-hour test reasonable? Judged from what the earlier stages
@@ -296,9 +318,7 @@ export function enduranceGate(c, { freeMiB = null } = {}) {
     if (Number.isFinite(growth) && Number.isFinite(avail) && growth * 24 > 0.5 * avail) reasons.push(`SentriFace Live's memory grew ${Math.round(growth)} MiB in the hour; over 24 hours that would use more than half of the ${avail} MiB that was free`);
   }
   for (const id of ["quick", "full"]) {
-    const s = c.stages.find((x) => x.id === id);
-    const v = s?.sessions?.length ? readStage(s.sessions.at(-1)) : null;
-    if (v?.evaluation?.checks?.find((x) => x.id === "orphans")?.state === "FAIL") reasons.push(`SentriFace Live crashed or left processes behind in the ${id} stage`);
+    if (judgedCheck(c.stages.find((x) => x.id === id), "orphans") === "FAIL") reasons.push(`SentriFace Live crashed or left processes behind in the ${id} stage`);
   }
   if (Number.isFinite(freeMiB) && freeMiB < 2048) reasons.push(`only ${freeMiB} MB of storage is free; the 24-hour test needs about 2 GB`);
   return { ok: reasons.length === 0, reasons };
@@ -451,7 +471,15 @@ export async function runCampaign({ preset, resume = "auto", rehearsal = false, 
       // A stage cut short is kept as it is. Stages of up to two hours run again once;
       // the 24-hour test does not restart by itself (its partial evidence is reported).
       s.interruptions = (s.interruptions || 0) + 1;
-      if (s.kind === "profile" && s.estimateS <= 7200 && s.interruptions <= 1) { s.status = "pending"; s.note = "interrupted, run again"; } else { s.status = "interrupted"; s.result = "INTERRUPTED"; }
+      if (s.kind === "profile" && s.estimateS <= 7200 && s.interruptions <= 1) { s.status = "pending"; s.note = "interrupted, run again"; delete s.pendingRetry; delete s.effective; delete s.judged; }
+      else {
+        s.status = "interrupted"; s.result = "INTERRUPTED";
+        // Judged: the attempt that was cut short (with the first attempt's other steps if it was a
+        // retry). Earlier attempts that were run again stay in the ZIP but are not judged (readiness R3b).
+        const n = s.sessions?.length || 0;
+        s.effective = !n ? [] : s.pendingRetry && s.pendingRetry.first < n - 1 ? [{ i: s.pendingRetry.first, exclude: s.pendingRetry.steps }, { i: n - 1, exclude: [] }] : [{ i: n - 1, exclude: [] }];
+        delete s.pendingRetry;
+      }
     }
   } else {
     if (unfinished) { unfinished.status = "abandoned"; const { dir, ...rest } = unfinished; fs.writeFileSync(path.join(dir, "campaign.json"), JSON.stringify(rest, null, 1)); }
@@ -486,7 +514,7 @@ export async function runCampaign({ preset, resume = "auto", rehearsal = false, 
       if (c.stopRequested && stage.kind !== "final") { stage.status = "not run"; stage.result = "NOT TESTED"; stage.note = `not run: ${c.stopRequested}`; continue; }
       const blocked = c.stages.find((s) => ["check", "integrity"].includes(s.kind) && s.result === "BLOCKED");
       if (blocked && stage.kind === "profile") { stage.status = "not run"; stage.result = "NOT TESTED"; stage.note = `not run: ${blocked.label} found a problem`; continue; }
-      const safety = c.stages.find((s) => s.safety && s.sessions?.length && readStage(s.sessions.at(-1))?.evaluation?.checks?.find((x) => x.id === "orphans")?.state === "FAIL");
+      const safety = c.stages.find((s) => s.safety && judgedCheck(s, "orphans") === "FAIL");
       if (safety && stage.kind === "profile" && stage.profile !== "quick") { stage.status = "not run"; stage.result = "NOT TESTED"; stage.note = "not run: SentriFace Live crashed or left processes behind in the quick check"; continue; }
       if (stage.needsGate) {
         const gate = c.stages.find((s) => s.kind === "gate");

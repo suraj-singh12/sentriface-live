@@ -412,6 +412,62 @@ jobs:
           bash ./Run-Full-Qualification.command --status 2>&1 | tee "$GITHUB_WORKSPACE/verify/rehearsal-status.txt"
           zip="$(ls results/SentriFace-Live-Mac-Essential-*.zip | head -1)"
           "$KNODE" qualify/engine.mjs verify --zip "$zip" | tee "$GITHUB_WORKSPACE/verify/rehearsal-verify.txt"
+      - name: Compressed-duration Mac Essential runs through the launcher (fixture bench; started as the Mac agent starts it; stop, crash and resume, damaged input)
+        if: always() && runner.os == 'macOS'
+        shell: bash
+        env:
+          SFL_QUALIFY_NO_GPU_PROBE: '1'
+          SFL_CAMPAIGN_RETRY_DELAY_MS: '10'
+        run: |
+          set -uo pipefail
+          cd "$KIT"
+          out="$GITHUB_WORKSPACE/verify/mac-fixture"; mkdir -p "$out"
+          # Test-only fixture bench from the kit itself, in a separate results folder (the rehearsal's results stay apart).
+          export SFL_BENCH_SCRIPT="$KIT/tests/fixtures/fake-bench.mjs" SFL_RESULTS_DIR="$RUNNER_TEMP/mac-fixture-results"
+          last() { ls -d "$SFL_RESULTS_DIR"/*-campaign-* | sort | tail -1; }
+          q() { "$KNODE" -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1]+"/campaign.json","utf8"));const v=(new Function("c","return "+process.argv[2]))(c);console.log(typeof v==="string"?v:JSON.stringify(v))' "$(last)" "$1"; }
+          waitstage() { for i in $(seq 1 300); do [ -n "$(ls -d "$SFL_RESULTS_DIR"/*-campaign-* 2>/dev/null)" ] && [ "$(q "c.stages.slice($1-1).some((s)=>s.status==='running')" 2>/dev/null)" = "true" ] && return 0; sleep 1; done; return 1; }
+          fail() { echo "FAILED: $*" | tee -a "$out/summary.txt"; q c > "$out/failed-campaign.json" 2>/dev/null; exit 1; }
+          # 1. A complete run, started in the background exactly as the Mac agent does. Mac Essential has no
+          #    one-hour run, so its verdict is PARTIAL by design (D-L30); every stage must complete and the ZIP verify.
+          nohup ./Run-Full-Qualification.command --yes > "$out/run.txt" 2>&1 &
+          wait $! || fail "the background run exited with an error"
+          [ "$(q 'c.verification.ok')" = "true" ] || fail "ZIP not verified"
+          [ "$(q 'c.stages.every((s)=>s.status==="completed")')" = "true" ] || fail "a stage did not complete"
+          [ "$(q 'c.verdict')" = "PARTIAL" ] || fail "verdict $(q 'c.verdict')"
+          echo "complete: stages $(q 'c.stages.map((s)=>s.id+"="+s.result).join(",")'), verdict $(q 'c.verdict'), ZIP verified" | tee "$out/summary.txt"
+          # 2. Safe stop from another shell while the eight-minute check runs.
+          export SFL_FAKE_BENCH="stability=hang"
+          nohup ./Run-Full-Qualification.command --yes --new > "$out/stop-run.txt" 2>&1 & p=$!
+          waitstage 5 || fail "stage 5 never started"
+          ./Run-Full-Qualification.command --stop 2>&1 | tee "$out/stop-request.txt"
+          wait $p
+          [ "$(q 'c.status')" = "stopped" ] && [ "$(q 'c.verification.ok')" = "true" ] || fail "stop: status $(q 'c.status')"
+          echo "stop: status $(q 'c.status'), soak $(q 'c.stages[4].result'), ZIP verified" | tee -a "$out/summary.txt"
+          # 3. Crash (engine killed) during stage 5, then the same command continues where it stopped.
+          nohup ./Run-Full-Qualification.command --yes --new > "$out/crash-run.txt" 2>&1 & p=$!
+          waitstage 5 || fail "stage 5 never started (crash run)"
+          pkill -9 -f "qualify/engine.mjs campaign"; kill -9 $p 2>/dev/null; sleep 4
+          ./Run-Full-Qualification.command --status 2>&1 | tee "$out/crash-status.txt"
+          grep -q "interrupted" "$out/crash-status.txt" || fail "status did not report the interruption"
+          unset SFL_FAKE_BENCH
+          ./Run-Full-Qualification.command --yes > "$out/resume-run.txt" 2>&1 || fail "resume run failed"
+          grep -q "Continuing the Mac Essential run" "$out/resume-run.txt" && [ "$(q 'c.resumes')" = "1" ] && [ "$(q 'c.verification.ok')" = "true" ] || fail "resume: unexpected"
+          echo "resume: resumes $(q 'c.resumes'), quick attempts $(q 'c.stages[2].attempts'), soak sessions $(q 'c.stages[4].sessions.length'), ZIP verified" | tee -a "$out/summary.txt"
+          # 4. Damaged input: a changed results ZIP is rejected; a damaged camera worker stops setup.
+          z="$(ls "$SFL_RESULTS_DIR"/SentriFace-Live-Mac-Essential-*.zip | head -1)"
+          cp "$z" "$RUNNER_TEMP/tampered.zip"; cp "$z.sha256" "$RUNNER_TEMP/tampered.zip.sha256"
+          printf 'x' | dd of="$RUNNER_TEMP/tampered.zip" bs=1 seek=2000 conv=notrunc 2>/dev/null
+          if "$KNODE" qualify/engine.mjs verify --zip "$RUNNER_TEMP/tampered.zip" > "$out/tampered-verify.txt" 2>&1; then fail "a damaged results ZIP was accepted"; fi
+          echo "damaged results ZIP rejected" | tee -a "$out/summary.txt"
+          w="kit/bin/darwin-arm64/sentriface-live-camera"; cp "$w" "$RUNNER_TEMP/w.bak"; printf 'x' >> "$w"
+          if bash scripts/kit/bootstrap.sh setup < /dev/null > "$out/damaged-setup.txt" 2>&1; then cp "$RUNNER_TEMP/w.bak" "$w"; fail "a damaged camera worker was accepted"; fi
+          cp "$RUNNER_TEMP/w.bak" "$w"
+          echo "damaged camera worker refused by setup" | tee -a "$out/summary.txt"
+          # 5. Nothing the kit started is left running; every consolidated ZIP verifies.
+          "$KNODE" -e 'import("./qualify/engine.mjs").then((m) => { const l = m.ownedProcesses(); console.log("left over", l.length); process.exit(l.length ? 1 : 0); })' 2>&1 | tee -a "$out/summary.txt" || fail "processes left over"
+          for z in "$SFL_RESULTS_DIR"/SentriFace-Live-Mac-Essential-*.zip; do "$KNODE" qualify/engine.mjs verify --zip "$z" | tee -a "$out/summary.txt" || fail "ZIP failed verification"; cp "$z" "$z.sha256" "$out/"; done
+          for d in "$SFL_RESULTS_DIR"/*-campaign-*; do cp "$d/campaign.json" "$out/$(basename "$d").json"; done
       - name: Windows PowerShell module path (cause of the 52143085481 failure, recorded)
         if: runner.os == 'Windows'
         shell: pwsh
@@ -516,6 +572,42 @@ jobs:
           if ($c.stages[5].result -ne "BLOCKED" -or $c.stages[6].status -ne "not run" -or $c.verdict -eq "PASS" -or -not $c.verification.ok) { $c | ConvertTo-Json -Depth 6; throw "interruption: unexpected state" }
           "interruption: lock in the one-hour stage, gate $($c.stages[5].result), 24-hour stage $($c.stages[6].status), verdict $($c.verdict), ZIP verified $($c.verification.ok)" | Tee-Object "$out/summary.txt" -Append
           Remove-Item Env:SFL_FAKE_BENCH
+          # Readiness acceptance on the packaged implementation (D-L48). Each case: a fresh run, its verdicts checked.
+          function Combined($c) { (Get-Content (Join-Path (Get-ChildItem results -Directory -Filter "*-campaign-*" | Sort-Object Name | Select-Object -Last 1).FullName "export/results.json") -Raw | ConvertFrom-Json).evaluation.combined }
+          function Check($cb, $id) { ($cb.checks | Where-Object { $_.id -eq $id }).state }
+          function Case($name, $bench, $extra) {
+            if ($bench) { $env:SFL_FAKE_BENCH = $bench } else { Remove-Item Env:SFL_FAKE_BENCH -ErrorAction SilentlyContinue }
+            $env:SFL_FAKE_BENCH_COUNTER = "$env:RUNNER_TEMP/counter-$name"
+            foreach ($k in $extra.Keys) { Set-Item "Env:$k" $extra[$k] }
+            cmd /c "Run-Full-Qualification.cmd --yes --new" 2>&1 | Out-File "$out/case-$name.txt"
+            foreach ($k in $extra.Keys) { Remove-Item "Env:$k" }
+            $c = Campaigns | Select-Object -Last 1
+            if (-not $c.verification.ok) { $c | ConvertTo-Json -Depth 6; throw "$($name): ZIP not verified" }
+            return $c
+          }
+          # 7. Fully successful synthetic evidence (the fixture writes decoder telemetry for its own GPU process): PASS.
+          $c = Case "pass" $null @{}; $cb = Combined $c
+          if ($c.verdict -ne "PASS" -or $cb.verdict -ne "PASS") { $cb.incomplete | ConvertTo-Json; throw "pass: verdict $($c.verdict), combined $($cb.verdict)" }
+          "pass: every stage $(($c.stages | ForEach-Object { "$($_.id)=$($_.result)" }) -join ','), verdict $($c.verdict), combined $($cb.verdict), m3-memory $(Check $cb 'm3-memory')" | Tee-Object "$out/summary.txt" -Append
+          # 8. R1: a retry never hides a failure measured earlier in the same stage.
+          $c = Case "r1" "codecs=fail-transient-once,matrix=fail-measured" @{}
+          if ($c.stages[3].attempts -ne 2 -or $c.stages[3].result -ne "FAIL" -or $c.verdict -ne "FAIL") { $c | ConvertTo-Json -Depth 6; throw "r1: unexpected" }
+          "r1: full retried ($($c.stages[3].attempts) attempts), full $($c.stages[3].result), verdict $($c.verdict)" | Tee-Object "$out/summary.txt" -Append
+          # 9. R1b: after a retry the gate still sees a crash measured in the first attempt.
+          $c = Case "r1b" "codecs=fail-transient-once,matrix=orphan" @{}
+          if ($c.stages[3].attempts -ne 2 -or $c.stages[5].result -ne "BLOCKED" -or $c.stages[6].status -ne "not run" -or $c.verdict -ne "FAIL") { $c | ConvertTo-Json -Depth 6; throw "r1b: unexpected" }
+          "r1b: full $($c.stages[3].result) after a retry, gate $($c.stages[5].result), 24-hour stage $($c.stages[6].status) ($($c.stages[6].result)), verdict $($c.verdict)" | Tee-Object "$out/summary.txt" -Append
+          # 10. R2: a Main 10 failure and an MJPEG scenario that never streamed are failures.
+          foreach ($m in @(@("r2-h265", "codecs=main10-error", "h265"), @("r2-mjpeg", "mjpeg=no-stream", "mjpeg"))) {
+            $c = Case $m[0] $m[1] @{}; $cb = Combined $c
+            if ($c.stages[3].result -ne "FAIL" -or $c.verdict -ne "FAIL" -or (Check $cb $m[2]) -ne "FAIL") { $c | ConvertTo-Json -Depth 6; throw "$($m[0]): unexpected" }
+            "$($m[0]): full $($c.stages[3].result), $($m[2]) $(Check $cb $m[2]), verdict $($c.verdict)" | Tee-Object "$out/summary.txt" -Append
+          }
+          # 11. Low storage: the run stops safely in its first measured stage and still makes a verified ZIP.
+          $c = Case "storage" "quick=hang" @{ SFL_QUALIFY_SIMULATE_FREE_MIB = "100"; SFL_QUALIFY_GUARD_MS = "200" }
+          if ($c.status -ne "stopped" -or $c.stages[2].cancelReason -ne "storage low" -or $c.stages[2].result -ne "INTERRUPTED" -or $c.stages[3].status -ne "not run" -or $c.verdict -eq "PASS") { $c | ConvertTo-Json -Depth 6; throw "storage: unexpected" }
+          "storage: status $($c.status), quick $($c.stages[2].result), full $($c.stages[3].status), verdict $($c.verdict)" | Tee-Object "$out/summary.txt" -Append
+          Remove-Item Env:SFL_FAKE_BENCH -ErrorAction SilentlyContinue
           # 4. Damaged evidence is rejected: a consolidated ZIP with one changed byte fails verification.
           $z = Get-ChildItem results -Filter "SentriFace-Live-Windows-Complete-*.zip" | Select-Object -First 1
           $bytes = [IO.File]::ReadAllBytes($z.FullName); $bytes[[int]($bytes.Length / 2)] = $bytes[[int]($bytes.Length / 2)] -bxor 0xFF
@@ -538,6 +630,36 @@ jobs:
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP/fixture-results" | Out-Null
           Get-ChildItem results -Force | Where-Object { $before -notcontains $_.Name } | Move-Item -Destination "$env:RUNNER_TEMP/fixture-results"
           Copy-Item "$env:RUNNER_TEMP/fixture-results/SentriFace-Live-Windows-Complete-*.zip*" $out
+          exit 0
+      - name: The durable kit download line from CODEX-WINDOWS.md, byte for byte, in Windows PowerShell 5.1 and PowerShell 7
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The private preservation branch is not readable from CI, so the line runs unmodified except for its
+          # first assignments: this public repository, this revision and two binary files from it.
+          $out = "$env:GITHUB_WORKSPACE/verify/durable-download"; New-Item -ItemType Directory -Force $out | Out-Null
+          $doc = Get-Content user-docs/qualification/CODEX-WINDOWS.md
+          $i = [array]::FindIndex($doc, [Predicate[string]] { param($l) $l -match '^\s*```ps1$' })
+          $line = $doc[$i + 1].Trim()
+          if ($line -notmatch "^\`$repo='suraj-singh12/sentriface-research-assets'; \`$ref='REF'; \`$dir='DIR'; \`$files=@\(") { throw "download line not found: $line" }
+          $line | Out-File "$out/line.txt"
+          $files = "'sentriface-icon-180.png','sentriface-icon-64.png'"
+          foreach ($shell in @("powershell.exe", "pwsh")) {
+            $target = "$env:RUNNER_TEMP\durable-$shell"
+            $t = $line.Replace("`$repo='suraj-singh12/sentriface-research-assets'", "`$repo='${{ github.repository }}'").Replace("`$ref='REF'", "`$ref='${{ github.sha }}'").Replace("`$dir='DIR'", "`$dir='app/renderer/public'")
+            $t = $t -replace "\`$files=@\([^)]*\)", "`$files=@($files)"
+            $t = $t.Replace("`$k='C:\SentriFace-Kit'", "`$k='$target'")
+            $t | Out-File "$env:RUNNER_TEMP/durable-$shell.ps1" -Encoding utf8
+            & $shell -NoProfile -ExecutionPolicy Bypass -File "$env:RUNNER_TEMP/durable-$shell.ps1" 2>&1 | Tee-Object "$out/$shell.txt"
+            if ($LASTEXITCODE -ne 0) { throw "$($shell): the download line failed" }
+            foreach ($f in @("sentriface-icon-180.png", "sentriface-icon-64.png")) {
+              $a = (Get-FileHash -Algorithm SHA256 "$target\$f").Hash; $b = (Get-FileHash -Algorithm SHA256 "app/renderer/public/$f").Hash
+              if ($a -ne $b) { throw "$($shell): $f differs ($a against $b)" }
+              "$($shell): $f byte for byte ($a)" | Tee-Object "$out/summary.txt" -Append
+            }
+          }
           exit 0
       - name: The Windows agent's exact steps from CODEX-WINDOWS.md (download this run's artifact, checksum, extract, detached start, then stop)
         if: runner.os == 'Windows'
